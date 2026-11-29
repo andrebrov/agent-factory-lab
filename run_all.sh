@@ -411,8 +411,20 @@ echo "── Experiment 92: Measure Before Trim ──"
 python3 experiments/92_measure_before_trim/run.py
 echo ""
 
+echo "── Experiment 93: Second Model Reviewer ──"
+python3 experiments/93_second_model_reviewer/run.py
+echo ""
+
+echo "── Experiment 94: Map-First Reading ──"
+python3 experiments/94_map_first_reading/run.py
+echo ""
+
+echo "── Experiment 95: Pinned Skills ──"
+python3 experiments/95_pinned_skills/run.py
+echo ""
+
 echo "=============================================="
-echo "All 92 experiments complete. See results.json"
+echo "All 95 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

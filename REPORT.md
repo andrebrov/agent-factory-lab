@@ -8,9 +8,9 @@
 
 ## Overview
 
-Ninety-two research findings about coding-agent improvements were collected
-from X and GitHub (in twenty-six batches), documented in `findings/`, and tested
-via runnable experiments. **Sixty-seven experiments produce real measurements**
+Ninety-five research findings about coding-agent improvements were collected
+from X and GitHub (in twenty-seven batches), documented in `findings/`, and tested
+via runnable experiments. **Seventy experiments produce real measurements**
 (token counts, execution times, sandboxing, mutation testing, verifier lanes,
 repo maps, linters, session migration, fold-restore, eval gates, spawn,
 mailbox review, pane guards, blocking reviewers, discovery tokens, combined gates, staleness checkers, MCP audits, needs-human queues, dashboards,
@@ -2424,6 +2424,88 @@ Real billed token measurement could not run. The 27–38% claim is unverified.
 
 ---
 
+## Nov 29 Digest Experiments (Findings 93–95)
+
+### Experiment 93: Second-Model Reviewer — File-Based Gate
+
+**Tests only the file-based gate logic.** Whether a second model catches more
+bugs: COULD NOT RUN (no second model available).
+
+**Method:** 8 cases with review files (pass, fail, needs_changes, missing,
+malformed, missing field, empty, invalid verdict). Cases constructed before
+the gate. **Status: MEASURED (gate logic)**
+
+| Metric | Value |
+|---|---|
+| Correct | **8/8** |
+| Bad/missing reviews blocked | 7/7 |
+| Good reviews accepted | 1/1 |
+| Model quality test | COULD NOT RUN |
+
+Differs from exp 88 (process rule): this tests the specific file-based
+handoff mechanism (JSON schema, verdict parsing).
+
+**Caveat:** The gate checks file presence, JSON validity, and verdict value.
+It cannot judge review quality. Whether a second model catches more bugs
+than a test gate is untested. 8 constructed cases.
+
+---
+
+### Experiment 94: Map-First File Reading
+
+**On real Flask repo (24 source files, 6K+ lines).** Compares grep-then-read-
+full against skeleton-map-then-targeted-read on 10 locate-the-code tasks.
+Tasks defined before strategy code. Tokscale: COULD NOT RUN.
+
+**Method:** Real grep, real file reads, tiktoken token counting. All figures
+are CONTENT TOKENS READ, not billed tokens.
+**Status: MEASURED (tiktoken)**
+
+| Metric | Baseline (grep) | Map-First |
+|---|---|---|
+| Total content tokens | 128,074 | 45,291 |
+| **Token savings** | — | **64.6%** |
+| File reads | 18 | 6 |
+| **File read savings** | — | **66.7%** |
+| Correct location found | **6/10** | **3/10** |
+| Map overhead | 0 | 967 tokens |
+
+**The map-first strategy saves 65% of tokens but finds only 3/10 locations
+vs the baseline's 6/10.** This is a real quality tradeoff: the skeleton map
+often doesn't contain enough detail to route to the correct file. For example,
+`def route` appears under `scaffold.py` in the map, but grep also finds
+relevant results in `app.py`. The map needs richer content (e.g., import
+chains, call graphs) to match grep's accuracy.
+
+**Caveat:** 10 tasks on Flask (24 files). The 65% savings comes at a 50%
+accuracy drop (6/10 → 3/10) — the strategy is not ready to adopt without
+improving the map's routing quality. Tokscale could not run.
+
+---
+
+### Experiment 95: Pinned Skills Against Trojaned Forks
+
+**Method:** Real git + sha256 hashing. 6 cases: pinned original, trojaned
+fork, upstream update, added file, renamed source, exact clone. Cases
+written before both checkers.
+**Status: MEASURED (real git + hashing)**
+
+| Checker | Correct | Catches Trojan | Catches Benign Update |
+|---|---|---|---|
+| **Lockfile (hash)** | **6/6** | **Yes** | Yes (by design) |
+| **Keyword scanner** | **6/6** | **Yes** | No (correct — benign) |
+
+Both checkers score 6/6. The lockfile catches ANY content change (trojans
+AND benign updates). The keyword scanner catches only known malicious
+patterns (curl|sh, os.system, etc.).
+
+**Caveat:** A hash pin proves content didn't change, NOT that the original
+is safe. If the official skill was already malicious, the lockfile would pass
+it. The keyword scanner misses novel attack patterns. Both checkers are
+complementary, not alternatives. 6 constructed cases with real git repos.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -2493,6 +2575,9 @@ Real billed token measurement could not run. The 27–38% claim is unverified.
 63. **Locked acceptance tests** — 8/8 (4 edits blocked, 4 clean allowed, 0 false), path-based gate (Exp 90)
 64. **Instruction checklist** — 9/10, 4/5 incomplete caught, 1 false accept, keyword checker (Exp 91)
 65. **Token logger** — 7/7 unit tests pass; MCP trimming saves 38–89% per role on fixtures (Exp 92)
+66. **Review file gate** — 8/8, blocks missing/malformed/failing reviews (Exp 93)
+67. **Pinned skills (lockfile)** — 6/6, catches trojans + benign updates (Exp 95)
+68. **Pinned skills (keyword)** — 6/6, catches only known patterns (Exp 95)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -2525,6 +2610,7 @@ Real billed token measurement could not run. The 27–38% claim is unverified.
 40. **1-hour cache for idle panes** — 95% hit rate, cheapest on fixture with 3 idle gaps (modeled, Exp 84)
 41. **Modern Web Guidance** — 510K tokens across 236 guides; Google reports 54%→94% (not verified, Exp 85)
 42. **Docs-vs-code mismatch checker** — 8/8 detection, deterministic only (Exp 86)
+43. **Map-first reading** — 65% token savings but 3/10 accuracy (vs 6/10 baseline) on Flask; needs better map (Exp 94)
 
 ### Longer-Term (design-stage / protocol-only)
 

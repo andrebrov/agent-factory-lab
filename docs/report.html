@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 92 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 95 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 92 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 95 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (92 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (95 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-11-28"
+    "dateModified": "2026-11-29"
   }
   </script>
 </head>
@@ -51,9 +51,9 @@
 
 <h2 id="overview">Overview</h2>
 
-<p>Ninety-two research findings about coding-agent improvements were collected</p>
-<p>from X and GitHub (in twenty-six batches), documented in <code>findings/</code>, and tested</p>
-<p>via runnable experiments. <strong>Sixty-seven experiments produce real measurements</strong></p>
+<p>Ninety-five research findings about coding-agent improvements were collected</p>
+<p>from X and GitHub (in twenty-seven batches), documented in <code>findings/</code>, and tested</p>
+<p>via runnable experiments. <strong>Seventy experiments produce real measurements</strong></p>
 <p>(token counts, execution times, sandboxing, mutation testing, verifier lanes,</p>
 <p>repo maps, linters, session migration, fold-restore, eval gates, spawn,</p>
 <p>mailbox review, pane guards, blocking reviewers, discovery tokens, combined gates, staleness checkers, MCP audits, needs-human queues, dashboards,</p>
@@ -4399,6 +4399,146 @@
 
 <hr>
 
+<h2 id="nov-29-digest-experiments-findings-93-95">Nov 29 Digest Experiments (Findings 93–95)</h2>
+
+<h3>Experiment 93: Second-Model Reviewer — File-Based Gate</h3>
+
+<p><strong>Tests only the file-based gate logic.</strong> Whether a second model catches more</p>
+<p>bugs: COULD NOT RUN (no second model available).</p>
+
+<p><strong>Method:</strong> 8 cases with review files (pass, fail, needs_changes, missing,</p>
+<p>malformed, missing field, empty, invalid verdict). Cases constructed before</p>
+<p>the gate. <strong>Status: MEASURED (gate logic)</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct</td>
+<td><strong>8/8</strong></td>
+</tr>
+<tr>
+<td>Bad/missing reviews blocked</td>
+<td>7/7</td>
+</tr>
+<tr>
+<td>Good reviews accepted</td>
+<td>1/1</td>
+</tr>
+<tr>
+<td>Model quality test</td>
+<td>COULD NOT RUN</td>
+</tr>
+</tbody></table>
+
+<p>Differs from exp 88 (process rule): this tests the specific file-based</p>
+<p>handoff mechanism (JSON schema, verdict parsing).</p>
+
+<p><strong>Caveat:</strong> The gate checks file presence, JSON validity, and verdict value.</p>
+<p>It cannot judge review quality. Whether a second model catches more bugs</p>
+<p>than a test gate is untested. 8 constructed cases.</p>
+
+<hr>
+
+<h3>Experiment 94: Map-First File Reading</h3>
+
+<p><strong>On real Flask repo (24 source files, 6K+ lines).</strong> Compares grep-then-read-</p>
+<p>full against skeleton-map-then-targeted-read on 10 locate-the-code tasks.</p>
+<p>Tasks defined before strategy code. Tokscale: COULD NOT RUN.</p>
+
+<p><strong>Method:</strong> Real grep, real file reads, tiktoken token counting. All figures</p>
+<p>are CONTENT TOKENS READ, not billed tokens.</p>
+<p><strong>Status: MEASURED (tiktoken)</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Baseline (grep)</th>
+<th>Map-First</th>
+</tr></thead><tbody>
+<tr>
+<td>Total content tokens</td>
+<td>128,074</td>
+<td>45,291</td>
+</tr>
+<tr>
+<td><strong>Token savings</strong></td>
+<td>—</td>
+<td><strong>64.6%</strong></td>
+</tr>
+<tr>
+<td>File reads</td>
+<td>18</td>
+<td>6</td>
+</tr>
+<tr>
+<td><strong>File read savings</strong></td>
+<td>—</td>
+<td><strong>66.7%</strong></td>
+</tr>
+<tr>
+<td>Correct location found</td>
+<td><strong>6/10</strong></td>
+<td><strong>3/10</strong></td>
+</tr>
+<tr>
+<td>Map overhead</td>
+<td>0</td>
+<td>967 tokens</td>
+</tr>
+</tbody></table>
+
+<p>**The map-first strategy saves 65% of tokens but finds only 3/10 locations</p>
+<p>vs the baseline&#x27;s 6/10.** This is a real quality tradeoff: the skeleton map</p>
+<p>often doesn&#x27;t contain enough detail to route to the correct file. For example,</p>
+<p><code>def route</code> appears under <code>scaffold.py</code> in the map, but grep also finds</p>
+<p>relevant results in <code>app.py</code>. The map needs richer content (e.g., import</p>
+<p>chains, call graphs) to match grep&#x27;s accuracy.</p>
+
+<p><strong>Caveat:</strong> 10 tasks on Flask (24 files). The 65% savings comes at a 50%</p>
+<p>accuracy drop (6/10 → 3/10) — the strategy is not ready to adopt without</p>
+<p>improving the map&#x27;s routing quality. Tokscale could not run.</p>
+
+<hr>
+
+<h3>Experiment 95: Pinned Skills Against Trojaned Forks</h3>
+
+<p><strong>Method:</strong> Real git + sha256 hashing. 6 cases: pinned original, trojaned</p>
+<p>fork, upstream update, added file, renamed source, exact clone. Cases</p>
+<p>written before both checkers.</p>
+<p><strong>Status: MEASURED (real git + hashing)</strong></p>
+
+<table><thead><tr>
+<th>Checker</th>
+<th>Correct</th>
+<th>Catches Trojan</th>
+<th>Catches Benign Update</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Lockfile (hash)</strong></td>
+<td><strong>6/6</strong></td>
+<td><strong>Yes</strong></td>
+<td>Yes (by design)</td>
+</tr>
+<tr>
+<td><strong>Keyword scanner</strong></td>
+<td><strong>6/6</strong></td>
+<td><strong>Yes</strong></td>
+<td>No (correct — benign)</td>
+</tr>
+</tbody></table>
+
+<p>Both checkers score 6/6. The lockfile catches ANY content change (trojans</p>
+<p>AND benign updates). The keyword scanner catches only known malicious</p>
+<p>patterns (curl|sh, os.system, etc.).</p>
+
+<p><strong>Caveat:</strong> A hash pin proves content didn&#x27;t change, NOT that the original</p>
+<p>is safe. If the official skill was already malicious, the lockfile would pass</p>
+<p>it. The keyword scanner misses novel attack patterns. Both checkers are</p>
+<p>complementary, not alternatives. 6 constructed cases with real git repos.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -4468,6 +4608,9 @@
 <li><strong>Locked acceptance tests</strong> — 8/8 (4 edits blocked, 4 clean allowed, 0 false), path-based gate (Exp 90)</li>
 <li><strong>Instruction checklist</strong> — 9/10, 4/5 incomplete caught, 1 false accept, keyword checker (Exp 91)</li>
 <li><strong>Token logger</strong> — 7/7 unit tests pass; MCP trimming saves 38–89% per role on fixtures (Exp 92)</li>
+<li><strong>Review file gate</strong> — 8/8, blocks missing/malformed/failing reviews (Exp 93)</li>
+<li><strong>Pinned skills (lockfile)</strong> — 6/6, catches trojans + benign updates (Exp 95)</li>
+<li><strong>Pinned skills (keyword)</strong> — 6/6, catches only known patterns (Exp 95)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -4500,6 +4643,7 @@
 <li><strong>1-hour cache for idle panes</strong> — 95% hit rate, cheapest on fixture with 3 idle gaps (modeled, Exp 84)</li>
 <li><strong>Modern Web Guidance</strong> — 510K tokens across 236 guides; Google reports 54%→94% (not verified, Exp 85)</li>
 <li><strong>Docs-vs-code mismatch checker</strong> — 8/8 detection, deterministic only (Exp 86)</li>
+<li><strong>Map-first reading</strong> — 65% token savings but 3/10 accuracy (vs 6/10 baseline) on Flask; needs better map (Exp 94)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -4536,7 +4680,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-11-28</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-11-29</p>
   </div>
 </footer>
 </body>
