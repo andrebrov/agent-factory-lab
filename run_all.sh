@@ -423,8 +423,20 @@ echo "── Experiment 95: Pinned Skills ──"
 python3 experiments/95_pinned_skills/run.py
 echo ""
 
+echo "── Experiment 96: Resource Limit ──"
+python3 experiments/96_resource_limit/run.py
+echo ""
+
+echo "── Experiment 97: Large File Hook ──"
+python3 experiments/97_large_file_hook/run.py
+echo ""
+
+echo "── Experiment 98: Overhead Audit ──"
+python3 experiments/98_overhead_audit/run.py
+echo ""
+
 echo "=============================================="
-echo "All 95 experiments complete. See results.json"
+echo "All 98 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

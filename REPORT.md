@@ -8,9 +8,9 @@
 
 ## Overview
 
-Ninety-five research findings about coding-agent improvements were collected
-from X and GitHub (in twenty-seven batches), documented in `findings/`, and tested
-via runnable experiments. **Seventy experiments produce real measurements**
+Ninety-eight research findings about coding-agent improvements were collected
+from X and GitHub (in twenty-eight batches), documented in `findings/`, and tested
+via runnable experiments. **Seventy-three experiments produce real measurements**
 (token counts, execution times, sandboxing, mutation testing, verifier lanes,
 repo maps, linters, session migration, fold-restore, eval gates, spawn,
 mailbox review, pane guards, blocking reviewers, discovery tokens, combined gates, staleness checkers, MCP audits, needs-human queues, dashboards,
@@ -2506,6 +2506,93 @@ complementary, not alternatives. 6 constructed cases with real git repos.
 
 ---
 
+## Nov 30 Digest Experiments (Findings 96–98)
+
+### Experiment 96: Resource Limit for Heavy Jobs
+
+**Method:** Real threading for queue concurrency (6 jobs, 2 slots). Resource
+flagging on 3 fixture snapshots (not real worktrees).
+**Status: queue MEASURED (threading); resources FIXTURE only; NOT herdr**
+
+| Metric | Unlimited | 2-Slot Limit |
+|---|---|---|
+| Peak concurrent | 6 | **2** |
+| Wall time | 0.102s | 0.301s |
+| Max wait | 0s | 0.199s |
+| Completed | 6/6 | 6/6 |
+
+Resource flagging: 3/3 correct on fixtures (high CPU, high memory, normal).
+
+**Caveat:** Did NOT run on herdr or real worktrees. The queue uses Python
+threading; a real implementation would use OS-level process groups. Resource
+fixtures are hand-labeled, not from real processes. 6 jobs / 2 slots / 3
+fixture snapshots.
+
+---
+
+### Experiment 97: Hook for Large Files
+
+**Method:** Gate blocks direct reads of files >350 lines. For large files,
+uses a DETERMINISTIC EXTRACTIVE SUMMARY (module docstring + function/class
+signatures) — NOT a cheap-model summary. Tested on real Flask (24 files).
+Same 10 tasks as exp 94. Brumate: COULD NOT RUN.
+**Status: MEASURED (tiktoken, real Flask). The ~90% source claim is UNVERIFIED.**
+
+| Metric | Full Read | Hook (extractive) |
+|---|---|---|
+| Content tokens | 178,302 | 25,886 |
+| **Token savings** | — | **85.5%** |
+| File reads | 33 | 33 |
+| **Correct location** | **8/10** | **8/10** |
+
+Unlike exp 94 (map-first, 65% savings but 3/10 accuracy), this hook saves
+85% with **NO accuracy drop** (8/10 → 8/10). The extractive summary
+(docstrings + signatures) retains enough detail for query matching, while
+the exp 94 skeleton map was too sparse.
+
+**Caveat:** The summary is deterministic text extraction, NOT a model. A real
+cheap-model summary might perform differently (better or worse). The 85%
+figure is content tokens read, not billed tokens. The ~90% source claim is
+unverified. 10 tasks on Flask (24 files, 9 above threshold). Brumate-style
+freezing could not run.
+
+---
+
+### Experiment 98: Overhead Audit and Reusable Checks
+
+**Method:** Keyword tagger on 12 pre-labeled fixtures (labels fixed before
+tagger). Check gate on 6 cases. Real token share: COULD NOT RUN.
+**Status: MEASURED (tagger + gate). The source's 4%/84% figures NOT reproduced.**
+
+**Part A: Tagger**
+
+| Metric | Value |
+|---|---|
+| Accuracy | **10/12** |
+| Misclassified | 2 (ft7: "Update AGENTS.md" → product; ft12: "Debug CI" → product) |
+
+The 2 errors: "Update AGENTS.md with new lint rules" has "update" (product
+keyword) but is upkeep. "Debug flaky CI pipeline timeout" has "debug"
+(product) but is upkeep. These are ambiguous cases where keyword matching
+fails.
+
+**Part B: Check Gate**
+
+| Metric | Value |
+|---|---|
+| Correct | **6/6** |
+| Missing check → reject | Yes |
+| Failing check → reject | Yes |
+| No checks required → accept | Yes |
+
+**Caveat:** Tagger is keyword-based, not a model — it misclassifies tasks
+where product keywords appear in upkeep descriptions. Real token share
+between product and upkeep could not be measured (no live session logs).
+The source's 4% product / 84% orchestrator-only figures are someone else's
+audit, not reproduced here. 12 fixture tasks, 6 gate cases.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -2578,6 +2665,9 @@ complementary, not alternatives. 6 constructed cases with real git repos.
 66. **Review file gate** — 8/8, blocks missing/malformed/failing reviews (Exp 93)
 67. **Pinned skills (lockfile)** — 6/6, catches trojans + benign updates (Exp 95)
 68. **Pinned skills (keyword)** — 6/6, catches only known patterns (Exp 95)
+69. **Large-file hook (extractive)** — 85% token savings, 8/10 accuracy = baseline (Exp 97)
+70. **Job queue (2-slot limit)** — enforced, overflow waits, 6/6 complete (Exp 96)
+71. **Check gate** — 6/6 (missing/failing rejected, no-checks accepted) (Exp 98)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -2611,6 +2701,7 @@ complementary, not alternatives. 6 constructed cases with real git repos.
 41. **Modern Web Guidance** — 510K tokens across 236 guides; Google reports 54%→94% (not verified, Exp 85)
 42. **Docs-vs-code mismatch checker** — 8/8 detection, deterministic only (Exp 86)
 43. **Map-first reading** — 65% token savings but 3/10 accuracy (vs 6/10 baseline) on Flask; needs better map (Exp 94)
+44. **Product/upkeep tagger** — 10/12 on keyword matching, 2 ambiguous misses (Exp 98)
 
 ### Longer-Term (design-stage / protocol-only)
 

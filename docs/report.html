@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 95 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 98 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 95 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 98 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (95 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (98 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-11-29"
+    "dateModified": "2026-11-30"
   }
   </script>
 </head>
@@ -51,9 +51,9 @@
 
 <h2 id="overview">Overview</h2>
 
-<p>Ninety-five research findings about coding-agent improvements were collected</p>
-<p>from X and GitHub (in twenty-seven batches), documented in <code>findings/</code>, and tested</p>
-<p>via runnable experiments. <strong>Seventy experiments produce real measurements</strong></p>
+<p>Ninety-eight research findings about coding-agent improvements were collected</p>
+<p>from X and GitHub (in twenty-eight batches), documented in <code>findings/</code>, and tested</p>
+<p>via runnable experiments. <strong>Seventy-three experiments produce real measurements</strong></p>
 <p>(token counts, execution times, sandboxing, mutation testing, verifier lanes,</p>
 <p>repo maps, linters, session migration, fold-restore, eval gates, spawn,</p>
 <p>mailbox review, pane guards, blocking reviewers, discovery tokens, combined gates, staleness checkers, MCP audits, needs-human queues, dashboards,</p>
@@ -4539,6 +4539,157 @@
 
 <hr>
 
+<h2 id="nov-30-digest-experiments-findings-96-98">Nov 30 Digest Experiments (Findings 96–98)</h2>
+
+<h3>Experiment 96: Resource Limit for Heavy Jobs</h3>
+
+<p><strong>Method:</strong> Real threading for queue concurrency (6 jobs, 2 slots). Resource</p>
+<p>flagging on 3 fixture snapshots (not real worktrees).</p>
+<p><strong>Status: queue MEASURED (threading); resources FIXTURE only; NOT herdr</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Unlimited</th>
+<th>2-Slot Limit</th>
+</tr></thead><tbody>
+<tr>
+<td>Peak concurrent</td>
+<td>6</td>
+<td><strong>2</strong></td>
+</tr>
+<tr>
+<td>Wall time</td>
+<td>0.102s</td>
+<td>0.301s</td>
+</tr>
+<tr>
+<td>Max wait</td>
+<td>0s</td>
+<td>0.199s</td>
+</tr>
+<tr>
+<td>Completed</td>
+<td>6/6</td>
+<td>6/6</td>
+</tr>
+</tbody></table>
+
+<p>Resource flagging: 3/3 correct on fixtures (high CPU, high memory, normal).</p>
+
+<p><strong>Caveat:</strong> Did NOT run on herdr or real worktrees. The queue uses Python</p>
+<p>threading; a real implementation would use OS-level process groups. Resource</p>
+<p>fixtures are hand-labeled, not from real processes. 6 jobs / 2 slots / 3</p>
+<p>fixture snapshots.</p>
+
+<hr>
+
+<h3>Experiment 97: Hook for Large Files</h3>
+
+<p><strong>Method:</strong> Gate blocks direct reads of files &gt;350 lines. For large files,</p>
+<p>uses a DETERMINISTIC EXTRACTIVE SUMMARY (module docstring + function/class</p>
+<p>signatures) — NOT a cheap-model summary. Tested on real Flask (24 files).</p>
+<p>Same 10 tasks as exp 94. Brumate: COULD NOT RUN.</p>
+<p><strong>Status: MEASURED (tiktoken, real Flask). The ~90% source claim is UNVERIFIED.</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Full Read</th>
+<th>Hook (extractive)</th>
+</tr></thead><tbody>
+<tr>
+<td>Content tokens</td>
+<td>178,302</td>
+<td>25,886</td>
+</tr>
+<tr>
+<td><strong>Token savings</strong></td>
+<td>—</td>
+<td><strong>85.5%</strong></td>
+</tr>
+<tr>
+<td>File reads</td>
+<td>33</td>
+<td>33</td>
+</tr>
+<tr>
+<td><strong>Correct location</strong></td>
+<td><strong>8/10</strong></td>
+<td><strong>8/10</strong></td>
+</tr>
+</tbody></table>
+
+<p>Unlike exp 94 (map-first, 65% savings but 3/10 accuracy), this hook saves</p>
+<p>85% with <strong>NO accuracy drop</strong> (8/10 → 8/10). The extractive summary</p>
+<p>(docstrings + signatures) retains enough detail for query matching, while</p>
+<p>the exp 94 skeleton map was too sparse.</p>
+
+<p><strong>Caveat:</strong> The summary is deterministic text extraction, NOT a model. A real</p>
+<p>cheap-model summary might perform differently (better or worse). The 85%</p>
+<p>figure is content tokens read, not billed tokens. The ~90% source claim is</p>
+<p>unverified. 10 tasks on Flask (24 files, 9 above threshold). Brumate-style</p>
+<p>freezing could not run.</p>
+
+<hr>
+
+<h3>Experiment 98: Overhead Audit and Reusable Checks</h3>
+
+<p><strong>Method:</strong> Keyword tagger on 12 pre-labeled fixtures (labels fixed before</p>
+<p>tagger). Check gate on 6 cases. Real token share: COULD NOT RUN.</p>
+<p><strong>Status: MEASURED (tagger + gate). The source&#x27;s 4%/84% figures NOT reproduced.</strong></p>
+
+<p><strong>Part A: Tagger</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Accuracy</td>
+<td><strong>10/12</strong></td>
+</tr>
+<tr>
+<td>Misclassified</td>
+<td>2 (ft7: &quot;Update AGENTS.md&quot; → product; ft12: &quot;Debug CI&quot; → product)</td>
+</tr>
+</tbody></table>
+
+<p>The 2 errors: &quot;Update AGENTS.md with new lint rules&quot; has &quot;update&quot; (product</p>
+<p>keyword) but is upkeep. &quot;Debug flaky CI pipeline timeout&quot; has &quot;debug&quot;</p>
+<p>(product) but is upkeep. These are ambiguous cases where keyword matching</p>
+<p>fails.</p>
+
+<p><strong>Part B: Check Gate</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct</td>
+<td><strong>6/6</strong></td>
+</tr>
+<tr>
+<td>Missing check → reject</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Failing check → reject</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>No checks required → accept</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Tagger is keyword-based, not a model — it misclassifies tasks</p>
+<p>where product keywords appear in upkeep descriptions. Real token share</p>
+<p>between product and upkeep could not be measured (no live session logs).</p>
+<p>The source&#x27;s 4% product / 84% orchestrator-only figures are someone else&#x27;s</p>
+<p>audit, not reproduced here. 12 fixture tasks, 6 gate cases.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -4611,6 +4762,9 @@
 <li><strong>Review file gate</strong> — 8/8, blocks missing/malformed/failing reviews (Exp 93)</li>
 <li><strong>Pinned skills (lockfile)</strong> — 6/6, catches trojans + benign updates (Exp 95)</li>
 <li><strong>Pinned skills (keyword)</strong> — 6/6, catches only known patterns (Exp 95)</li>
+<li><strong>Large-file hook (extractive)</strong> — 85% token savings, 8/10 accuracy = baseline (Exp 97)</li>
+<li><strong>Job queue (2-slot limit)</strong> — enforced, overflow waits, 6/6 complete (Exp 96)</li>
+<li><strong>Check gate</strong> — 6/6 (missing/failing rejected, no-checks accepted) (Exp 98)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -4644,6 +4798,7 @@
 <li><strong>Modern Web Guidance</strong> — 510K tokens across 236 guides; Google reports 54%→94% (not verified, Exp 85)</li>
 <li><strong>Docs-vs-code mismatch checker</strong> — 8/8 detection, deterministic only (Exp 86)</li>
 <li><strong>Map-first reading</strong> — 65% token savings but 3/10 accuracy (vs 6/10 baseline) on Flask; needs better map (Exp 94)</li>
+<li><strong>Product/upkeep tagger</strong> — 10/12 on keyword matching, 2 ambiguous misses (Exp 98)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -4680,7 +4835,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-11-29</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-11-30</p>
   </div>
 </footer>
 </body>
