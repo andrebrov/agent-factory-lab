@@ -6,7 +6,7 @@
 
 Agent Factory Lab collects research findings on coding-agent optimization from X, turns each into a runnable experiment, and reports honest results — real measurements where possible, clearly labeled simulations where not. The lab targets two agents: **Gwaihir** (orchestrator for the [herdr](https://herdr.dev) multi-agent coding tool) and **Landroval** (orchestrator for the Rex coding factory).
 
-## Headline Results (98 experiments)
+## Headline Results (101 experiments)
 
 | Technique | Result | Measurement |
 |---|---|---|
@@ -109,6 +109,10 @@ Agent Factory Lab collects research findings on coding-agent optimization from X
 | **Large-file hook** | **85% savings, 8/10 accuracy = baseline** (extractive, not model) | Measured (Flask, tiktoken) |
 | Overhead tagger | 10/12 product/upkeep on keyword fixtures | Measured (keyword) |
 | **Check gate** | **6/6** (missing/failing rejected) | Measured |
+| **Block test tamper** | **9/10** (5/5 blocked, 1 false reject on assert edit) | Measured (real git) |
+| File-overlap check | **7/8** (1 false overlap from prefix bug) | Measured (logic) |
+| **Log offloading** | **93% savings** (616→43 content tokens) | Measured (tiktoken) |
+| Skill trimming | 45% savings on fixture (not live usage) | Fixture |
 
 ## Quick Start
 
@@ -124,7 +128,7 @@ Each experiment writes `results.json` and prints a human-readable summary. See t
 ## Structure
 
 ```
-findings/                          98 research findings (markdown, sourced from X + GitHub)
+findings/                          101 research findings (markdown, sourced from X + GitHub)
 experiments/
   sample_codebase/                 10-bug Python library + test suite
   01_writer_reviewer/              Monte Carlo: single-agent vs pipeline
@@ -225,8 +229,11 @@ experiments/
   96_resource_limit/               Job queue with slot limit (measured, threading)
   97_large_file_hook/              Large-file extractive summary hook (measured, Flask)
   98_overhead_audit/               Product/upkeep tagger + check gate (measured, fixtures)
+  99_block_test_tamper/            Test-tampering diff gate (measured, real git)
+  100_file_overlap/                Lane file-overlap detection (measured, logic)
+  101_context_waste/               Skill tax + log offload + REVIEW.md (measured + fixture)
 docs/                              Static site for GitHub Pages (SEO + GEO)
-run_all.sh                         Run all 98 experiments end-to-end
+run_all.sh                         Run all 101 experiments end-to-end
 REPORT.md                          Full experiment report with conclusions
 ```
 

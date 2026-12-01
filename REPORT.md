@@ -8,9 +8,9 @@
 
 ## Overview
 
-Ninety-eight research findings about coding-agent improvements were collected
-from X and GitHub (in twenty-eight batches), documented in `findings/`, and tested
-via runnable experiments. **Seventy-three experiments produce real measurements**
+One hundred and one research findings about coding-agent improvements were
+collected from X and GitHub (in twenty-nine batches), documented in `findings/`, and tested
+via runnable experiments. **Seventy-six experiments produce real measurements**
 (token counts, execution times, sandboxing, mutation testing, verifier lanes,
 repo maps, linters, session migration, fold-restore, eval gates, spawn,
 mailbox review, pane guards, blocking reviewers, discovery tokens, combined gates, staleness checkers, MCP audits, needs-human queues, dashboards,
@@ -2593,6 +2593,71 @@ audit, not reproduced here. 12 fixture tasks, 6 gate cases.
 
 ---
 
+## Dec 1 Digest Experiments (Findings 99–101)
+
+### Experiment 99: Block Test Tampering
+
+**Method:** Diff gate on real git. 10 cases (5 should-reject, 4 should-allow,
+1 task-permitted), fixed before gate code. Did NOT run on Rex or herdr.
+**Status: MEASURED (real git diffs)**
+
+| Metric | Value |
+|---|---|
+| Correct | **9/10** |
+| Tampers blocked | **5/5** |
+| Clean diffs allowed | 4/5 |
+| False allows | **0** |
+| False rejects | **1** ("fix_test": changing an assert value triggers "removed_assert" because the old assert line appears as a deletion) |
+| Task-permitted skip allowed | 1/1 |
+
+**Caveat:** The 1 false reject shows the gate treats ANY assert-line removal
+as tampering, even legitimate assertion changes. Known loopholes: renaming
+a test to hide deletion, editing test helpers outside `test_*` paths,
+weakening an assert without removing it. 10 cases. Not Rex/herdr.
+
+---
+
+### Experiment 100: File-Overlap Check Across Lanes
+
+**Method:** Declaration + merge-time overlap detection on 4 lanes, 8 labeled
+checks. Labels fixed before detection code. Did NOT run on herdr worktrees.
+**Status: MEASURED (logic on labeled cases)**
+
+| Metric | Value |
+|---|---|
+| Correct | **7/8** |
+| Error | 1 ("no_overlap_AB": false overlap — the folder-level check matched `src/` prefix across lanes with different files in `src/`) |
+
+**Caveat:** The 1 error is a real bug in the folder-overlap check: lanes
+declaring files in the same directory (e.g., `src/auth.py` and `src/api.py`)
+can false-alarm because the prefix match is too broad. Does not prove the
+check catches real herdr conflicts. 4 lanes, 8 checks.
+
+---
+
+### Experiment 101: Cut Context Waste at Session Start
+
+**Method:** Skill tax on 16 fixture descriptors. Log offloading on a fixture
+transcript. REVIEW.md loader. rxr: COULD NOT RUN (no Rex).
+**Status: skill tax FIXTURE; log offload MEASURED (tiktoken); REVIEW.md
+MEASURED; rxr COULD NOT RUN. The 94% source claim is UNVERIFIED.**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Skill tax | All descriptions | 249 tokens |
+| | Fired-only (7/16) | 136 tokens (**45% savings**) |
+| | Names only | 27 tokens (89% savings) |
+| B: Log offload | Full log in chat | 616 tokens |
+| | Summary only | 43 tokens (**93% savings**) |
+| C: REVIEW.md | Rules loaded | 4 (38 tokens) |
+| D: rxr | — | COULD NOT RUN |
+
+**Caveat:** "Never fired" is from a fixture (7 of 16 fired), not live
+session analysis. The 45% skill savings and 93% log savings are content
+tokens, not billed. The 94% source claim is unverified. rxr needs Rex.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -2668,6 +2733,8 @@ audit, not reproduced here. 12 fixture tasks, 6 gate cases.
 69. **Large-file hook (extractive)** — 85% token savings, 8/10 accuracy = baseline (Exp 97)
 70. **Job queue (2-slot limit)** — enforced, overflow waits, 6/6 complete (Exp 96)
 71. **Check gate** — 6/6 (missing/failing rejected, no-checks accepted) (Exp 98)
+72. **Block test tampering** — 9/10 (5/5 tampers blocked, 1 false reject on assert change) (Exp 99)
+73. **Log offloading** — 93% chat-token savings (616→43, content tokens) (Exp 101)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -2702,6 +2769,8 @@ audit, not reproduced here. 12 fixture tasks, 6 gate cases.
 42. **Docs-vs-code mismatch checker** — 8/8 detection, deterministic only (Exp 86)
 43. **Map-first reading** — 65% token savings but 3/10 accuracy (vs 6/10 baseline) on Flask; needs better map (Exp 94)
 44. **Product/upkeep tagger** — 10/12 on keyword matching, 2 ambiguous misses (Exp 98)
+45. **File-overlap check** — 7/8 (1 false overlap from broad prefix match; not herdr) (Exp 100)
+46. **Skill trimming** — 45% savings on fixture (never-fired from fixture, not live; Exp 101)
 
 ### Longer-Term (design-stage / protocol-only)
 

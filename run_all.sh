@@ -435,8 +435,20 @@ echo "── Experiment 98: Overhead Audit ──"
 python3 experiments/98_overhead_audit/run.py
 echo ""
 
+echo "── Experiment 99: Block Test Tamper ──"
+python3 experiments/99_block_test_tamper/run.py
+echo ""
+
+echo "── Experiment 100: File Overlap ──"
+python3 experiments/100_file_overlap/run.py
+echo ""
+
+echo "── Experiment 101: Context Waste ──"
+python3 experiments/101_context_waste/run.py
+echo ""
+
 echo "=============================================="
-echo "All 98 experiments complete. See results.json"
+echo "All 101 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

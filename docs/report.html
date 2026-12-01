@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 98 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 101 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 98 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 101 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (98 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (101 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-11-30"
+    "dateModified": "2026-12-01"
   }
   </script>
 </head>
@@ -51,9 +51,9 @@
 
 <h2 id="overview">Overview</h2>
 
-<p>Ninety-eight research findings about coding-agent improvements were collected</p>
-<p>from X and GitHub (in twenty-eight batches), documented in <code>findings/</code>, and tested</p>
-<p>via runnable experiments. <strong>Seventy-three experiments produce real measurements</strong></p>
+<p>One hundred and one research findings about coding-agent improvements were</p>
+<p>collected from X and GitHub (in twenty-nine batches), documented in <code>findings/</code>, and tested</p>
+<p>via runnable experiments. <strong>Seventy-six experiments produce real measurements</strong></p>
 <p>(token counts, execution times, sandboxing, mutation testing, verifier lanes,</p>
 <p>repo maps, linters, session migration, fold-restore, eval gates, spawn,</p>
 <p>mailbox review, pane guards, blocking reviewers, discovery tokens, combined gates, staleness checkers, MCP audits, needs-human queues, dashboards,</p>
@@ -4690,6 +4690,133 @@
 
 <hr>
 
+<h2 id="dec-1-digest-experiments-findings-99-101">Dec 1 Digest Experiments (Findings 99–101)</h2>
+
+<h3>Experiment 99: Block Test Tampering</h3>
+
+<p><strong>Method:</strong> Diff gate on real git. 10 cases (5 should-reject, 4 should-allow,</p>
+<p>1 task-permitted), fixed before gate code. Did NOT run on Rex or herdr.</p>
+<p><strong>Status: MEASURED (real git diffs)</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct</td>
+<td><strong>9/10</strong></td>
+</tr>
+<tr>
+<td>Tampers blocked</td>
+<td><strong>5/5</strong></td>
+</tr>
+<tr>
+<td>Clean diffs allowed</td>
+<td>4/5</td>
+</tr>
+<tr>
+<td>False allows</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>False rejects</td>
+<td><strong>1</strong> (&quot;fix_test&quot;: changing an assert value triggers &quot;removed_assert&quot; because the old assert line appears as a deletion)</td>
+</tr>
+<tr>
+<td>Task-permitted skip allowed</td>
+<td>1/1</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> The 1 false reject shows the gate treats ANY assert-line removal</p>
+<p>as tampering, even legitimate assertion changes. Known loopholes: renaming</p>
+<p>a test to hide deletion, editing test helpers outside <code>test_*</code> paths,</p>
+<p>weakening an assert without removing it. 10 cases. Not Rex/herdr.</p>
+
+<hr>
+
+<h3>Experiment 100: File-Overlap Check Across Lanes</h3>
+
+<p><strong>Method:</strong> Declaration + merge-time overlap detection on 4 lanes, 8 labeled</p>
+<p>checks. Labels fixed before detection code. Did NOT run on herdr worktrees.</p>
+<p><strong>Status: MEASURED (logic on labeled cases)</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct</td>
+<td><strong>7/8</strong></td>
+</tr>
+<tr>
+<td>Error</td>
+<td>1 (&quot;no_overlap_AB&quot;: false overlap — the folder-level check matched <code>src/</code> prefix across lanes with different files in <code>src/</code>)</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> The 1 error is a real bug in the folder-overlap check: lanes</p>
+<p>declaring files in the same directory (e.g., <code>src/auth.py</code> and <code>src/api.py</code>)</p>
+<p>can false-alarm because the prefix match is too broad. Does not prove the</p>
+<p>check catches real herdr conflicts. 4 lanes, 8 checks.</p>
+
+<hr>
+
+<h3>Experiment 101: Cut Context Waste at Session Start</h3>
+
+<p><strong>Method:</strong> Skill tax on 16 fixture descriptors. Log offloading on a fixture</p>
+<p>transcript. REVIEW.md loader. rxr: COULD NOT RUN (no Rex).</p>
+<p>**Status: skill tax FIXTURE; log offload MEASURED (tiktoken); REVIEW.md</p>
+<p>MEASURED; rxr COULD NOT RUN. The 94% source claim is UNVERIFIED.**</p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Skill tax</td>
+<td>All descriptions</td>
+<td>249 tokens</td>
+</tr>
+<tr>
+<td></td>
+<td>Fired-only (7/16)</td>
+<td>136 tokens (<strong>45% savings</strong>)</td>
+</tr>
+<tr>
+<td></td>
+<td>Names only</td>
+<td>27 tokens (89% savings)</td>
+</tr>
+<tr>
+<td>B: Log offload</td>
+<td>Full log in chat</td>
+<td>616 tokens</td>
+</tr>
+<tr>
+<td></td>
+<td>Summary only</td>
+<td>43 tokens (<strong>93% savings</strong>)</td>
+</tr>
+<tr>
+<td>C: REVIEW.md</td>
+<td>Rules loaded</td>
+<td>4 (38 tokens)</td>
+</tr>
+<tr>
+<td>D: rxr</td>
+<td>—</td>
+<td>COULD NOT RUN</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> &quot;Never fired&quot; is from a fixture (7 of 16 fired), not live</p>
+<p>session analysis. The 45% skill savings and 93% log savings are content</p>
+<p>tokens, not billed. The 94% source claim is unverified. rxr needs Rex.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -4765,6 +4892,8 @@
 <li><strong>Large-file hook (extractive)</strong> — 85% token savings, 8/10 accuracy = baseline (Exp 97)</li>
 <li><strong>Job queue (2-slot limit)</strong> — enforced, overflow waits, 6/6 complete (Exp 96)</li>
 <li><strong>Check gate</strong> — 6/6 (missing/failing rejected, no-checks accepted) (Exp 98)</li>
+<li><strong>Block test tampering</strong> — 9/10 (5/5 tampers blocked, 1 false reject on assert change) (Exp 99)</li>
+<li><strong>Log offloading</strong> — 93% chat-token savings (616→43, content tokens) (Exp 101)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -4799,6 +4928,8 @@
 <li><strong>Docs-vs-code mismatch checker</strong> — 8/8 detection, deterministic only (Exp 86)</li>
 <li><strong>Map-first reading</strong> — 65% token savings but 3/10 accuracy (vs 6/10 baseline) on Flask; needs better map (Exp 94)</li>
 <li><strong>Product/upkeep tagger</strong> — 10/12 on keyword matching, 2 ambiguous misses (Exp 98)</li>
+<li><strong>File-overlap check</strong> — 7/8 (1 false overlap from broad prefix match; not herdr) (Exp 100)</li>
+<li><strong>Skill trimming</strong> — 45% savings on fixture (never-fired from fixture, not live; Exp 101)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -4835,7 +4966,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-11-30</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-01</p>
   </div>
 </footer>
 </body>
