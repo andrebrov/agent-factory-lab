@@ -447,8 +447,20 @@ echo "── Experiment 101: Context Waste ──"
 python3 experiments/101_context_waste/run.py
 echo ""
 
+echo "── Experiment 102: Rex-Pack Delegation ──"
+python3 experiments/102_rex_pack/run.py
+echo ""
+
+echo "── Experiment 103: KEEP/MOVE/CUT Audit ──"
+python3 experiments/103_keep_move_cut/run.py
+echo ""
+
+echo "── Experiment 104: Try Several, Keep Winner ──"
+python3 experiments/104_try_several/run.py
+echo ""
+
 echo "=============================================="
-echo "All 101 experiments complete. See results.json"
+echo "All 104 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

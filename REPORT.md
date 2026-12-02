@@ -2658,6 +2658,98 @@ tokens, not billed. The 94% source claim is unverified. rxr needs Rex.
 
 ---
 
+### Experiment 102: rex-pack-style Delegation and Restart
+
+**Method:** Python/process coordinator (STAND-IN, not Rex panes) runs 5
+tasks through 2 concurrent workers. systemd unit file validated with
+systemd-analyze verify. Rex, Pi, rex-pack, systemctl: COULD NOT RUN.
+**Status: coordinator MEASURED (real subprocesses); unit MEASURED
+(systemd-analyze); Rex/Pi/systemctl COULD NOT RUN.**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Coordinator | Tasks completed | 4/5 (1 deliberate failure) |
+| | Concurrent workers | 2 |
+| | Total time | 0.102s |
+| B: systemd unit | Valid | Yes (systemd-analyze verify) |
+| C: Rex | — | COULD NOT RUN |
+| C: Pi reconnect | — | COULD NOT RUN |
+| C: systemctl restart | — | COULD NOT RUN |
+
+**Caveat:** The Python coordinator is a STAND-IN, not Rex panes. It proves
+concurrent dispatch and failure tracking in ~100ms, but says nothing about
+Rex session reconnection or Pi integration. The unit file validates but
+cannot run (no D-Bus). A real trial needs Rex + 2 running sessions on
+macOS, `systemctl --user restart rex`, and verification that sessions
+reconnect in ~2s with context intact.
+
+---
+
+### Experiment 103: KEEP/MOVE/CUT Audit + HTML-Comment Trap + Single Source
+
+**Method:** Regex auditor classifies 8 fixture sections as KEEP/MOVE/CUT.
+Expected labels declared BEFORE auditor was written. HTML-comment strip on
+4 cases. Symlink CLAUDE.md → AGENTS.md on real filesystem. No Claude Code
+or Codex run. Token counts via tiktoken (gpt-4o / o200k_base).
+**Status: MEASURED (fixture classification, strip, symlink).**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Auditor | Correct | 8/8 |
+| | Baseline (naive >100 chars) | 5/8 |
+| | Fixture tokens | 140 |
+| | KEEP | 25 tokens |
+| | MOVE | 28 tokens |
+| | CUT | 87 tokens (62%) |
+| B: HTML strip | Correct | 4/4 |
+| C: Symlink | Same content both names | Yes |
+| | Edit through one visible via other | Yes |
+| | Divergent baseline (two files) | Yes |
+
+**Caveat:** 8 fixture sections are not representative of real CLAUDE.md
+files, which may have hundreds of lines and ambiguous boundaries. The
+auditor uses hardcoded regex patterns matched to the fixture categories;
+real rules files would need LLM classification or more sophisticated NLP.
+The 62% CUT savings is on fixture tokens, not a real project. HTML
+stripping was not tested against Claude Code or Codex; we only proved the
+regex strips correctly.
+
+---
+
+### Experiment 104: Try Several, Keep the Winner (+ Fix Exp 100 Bug)
+
+**Method:** Part A: Fix exp 100's folder-overlap prefix bug (string-prefix
+matching false-alarmed on `src/auth.py` vs `src/api.py`). Fixed with
+proper file-identity and directory-containment checks. 6 pairwise
+regression tests. Part B: 3 isolated temp checkouts (NOT herdr worktrees)
+apply different fixes to mathlib.py's factorial bug, real pytest selects
+the winner.
+**Status: MEASURED (Part A: pairwise overlap; Part B: real pytest).**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Overlap fix | Correct | 6/6 |
+| | Old exp 100 | 7/8 (1 false positive) |
+| | Regression: same-file | OVERLAP (correct) |
+| | Regression: same-dir different-file | clean (correct, was false alarm) |
+| | Regression: file-in-dir | OVERLAP (correct) |
+| | Regression: closed-lane | clean (correct) |
+| B: Multi-attempt | Attempts | 3 |
+| | Tests passed | 2/3 |
+| | Winner | attempt-correct |
+| | Baseline (single) passed | True |
+| | Multi better than single | False |
+
+**Caveat:** Part A's 6/6 is on pairwise fixtures, not real herdr lanes.
+Part B: 3 attempts on 1 toy bug. The baseline (first attempt) already
+passed, so multi-attempt was not better here. `attempt-wrong-1` with
+`range(2, n+1)` also passes because multiplying by 1 is a no-op — the
+test does not catch this off-by-one variant. NOT herdr worktrees — these
+are plain temp checkouts. A real trial needs multiple hard tasks where the
+first attempt fails.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -2735,6 +2827,10 @@ tokens, not billed. The 94% source claim is unverified. rxr needs Rex.
 71. **Check gate** — 6/6 (missing/failing rejected, no-checks accepted) (Exp 98)
 72. **Block test tampering** — 9/10 (5/5 tampers blocked, 1 false reject on assert change) (Exp 99)
 73. **Log offloading** — 93% chat-token savings (616→43, content tokens) (Exp 101)
+74. **KEEP/MOVE/CUT auditor** — 8/8 on fixture, 62% token savings from CUT rules (Exp 103)
+75. **HTML-comment strip** — 4/4 cases, strips hidden injections (Exp 103)
+76. **Symlink single-source** — edits visible through both names, eliminates drift (Exp 103)
+77. **Fixed file-overlap check** — 6/6 pairwise (fixes exp 100's prefix false alarm) (Exp 104)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -2769,8 +2865,9 @@ tokens, not billed. The 94% source claim is unverified. rxr needs Rex.
 42. **Docs-vs-code mismatch checker** — 8/8 detection, deterministic only (Exp 86)
 43. **Map-first reading** — 65% token savings but 3/10 accuracy (vs 6/10 baseline) on Flask; needs better map (Exp 94)
 44. **Product/upkeep tagger** — 10/12 on keyword matching, 2 ambiguous misses (Exp 98)
-45. **File-overlap check** — 7/8 (1 false overlap from broad prefix match; not herdr) (Exp 100)
+45. **File-overlap check** — 7/8 (1 false overlap from broad prefix match; not herdr) (Exp 100); fixed to 6/6 in Exp 104
 46. **Skill trimming** — 45% savings on fixture (never-fired from fixture, not live; Exp 101)
+47. **Multi-attempt winner selection** — 2/3 passed, correct winner picked; baseline also passed on this task (Exp 104)
 
 ### Longer-Term (design-stage / protocol-only)
 
@@ -2781,6 +2878,7 @@ tokens, not billed. The 94% source claim is unverified. rxr needs Rex.
 25. **Firecracker/forgerun microVMs** — requires KVM host (Exp 18, 24)
 26. **VM snapshot fork for agent races** — requires vendor APIs (Exp 23)
 27. **Evaluate TokenEconomizer for Gwaihir** — offline tests pass, paper claims 18-31% savings, unverified (Exp 27)
+28. **rex-pack coordinator** — Python stand-in dispatches 4/5 tasks; Rex/Pi/systemctl COULD NOT RUN (Exp 102)
 
 ---
 

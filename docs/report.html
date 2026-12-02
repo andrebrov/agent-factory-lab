@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 101 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 104 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 101 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 104 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (101 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (104 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-01"
+    "dateModified": "2026-12-02"
   }
   </script>
 </head>
@@ -4817,6 +4817,222 @@
 
 <hr>
 
+<h3>Experiment 102: rex-pack-style Delegation and Restart</h3>
+
+<p><strong>Method:</strong> Python/process coordinator (STAND-IN, not Rex panes) runs 5</p>
+<p>tasks through 2 concurrent workers. systemd unit file validated with</p>
+<p>systemd-analyze verify. Rex, Pi, rex-pack, systemctl: COULD NOT RUN.</p>
+<p>**Status: coordinator MEASURED (real subprocesses); unit MEASURED</p>
+<p>(systemd-analyze); Rex/Pi/systemctl COULD NOT RUN.**</p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Coordinator</td>
+<td>Tasks completed</td>
+<td>4/5 (1 deliberate failure)</td>
+</tr>
+<tr>
+<td></td>
+<td>Concurrent workers</td>
+<td>2</td>
+</tr>
+<tr>
+<td></td>
+<td>Total time</td>
+<td>0.102s</td>
+</tr>
+<tr>
+<td>B: systemd unit</td>
+<td>Valid</td>
+<td>Yes (systemd-analyze verify)</td>
+</tr>
+<tr>
+<td>C: Rex</td>
+<td>—</td>
+<td>COULD NOT RUN</td>
+</tr>
+<tr>
+<td>C: Pi reconnect</td>
+<td>—</td>
+<td>COULD NOT RUN</td>
+</tr>
+<tr>
+<td>C: systemctl restart</td>
+<td>—</td>
+<td>COULD NOT RUN</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> The Python coordinator is a STAND-IN, not Rex panes. It proves</p>
+<p>concurrent dispatch and failure tracking in ~100ms, but says nothing about</p>
+<p>Rex session reconnection or Pi integration. The unit file validates but</p>
+<p>cannot run (no D-Bus). A real trial needs Rex + 2 running sessions on</p>
+<p>macOS, <code>systemctl --user restart rex</code>, and verification that sessions</p>
+<p>reconnect in ~2s with context intact.</p>
+
+<hr>
+
+<h3>Experiment 103: KEEP/MOVE/CUT Audit + HTML-Comment Trap + Single Source</h3>
+
+<p><strong>Method:</strong> Regex auditor classifies 8 fixture sections as KEEP/MOVE/CUT.</p>
+<p>Expected labels declared BEFORE auditor was written. HTML-comment strip on</p>
+<p>4 cases. Symlink CLAUDE.md → AGENTS.md on real filesystem. No Claude Code</p>
+<p>or Codex run. Token counts via tiktoken (gpt-4o / o200k_base).</p>
+<p><strong>Status: MEASURED (fixture classification, strip, symlink).</strong></p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Auditor</td>
+<td>Correct</td>
+<td>8/8</td>
+</tr>
+<tr>
+<td></td>
+<td>Baseline (naive &gt;100 chars)</td>
+<td>5/8</td>
+</tr>
+<tr>
+<td></td>
+<td>Fixture tokens</td>
+<td>140</td>
+</tr>
+<tr>
+<td></td>
+<td>KEEP</td>
+<td>25 tokens</td>
+</tr>
+<tr>
+<td></td>
+<td>MOVE</td>
+<td>28 tokens</td>
+</tr>
+<tr>
+<td></td>
+<td>CUT</td>
+<td>87 tokens (62%)</td>
+</tr>
+<tr>
+<td>B: HTML strip</td>
+<td>Correct</td>
+<td>4/4</td>
+</tr>
+<tr>
+<td>C: Symlink</td>
+<td>Same content both names</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td></td>
+<td>Edit through one visible via other</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td></td>
+<td>Divergent baseline (two files)</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> 8 fixture sections are not representative of real CLAUDE.md</p>
+<p>files, which may have hundreds of lines and ambiguous boundaries. The</p>
+<p>auditor uses hardcoded regex patterns matched to the fixture categories;</p>
+<p>real rules files would need LLM classification or more sophisticated NLP.</p>
+<p>The 62% CUT savings is on fixture tokens, not a real project. HTML</p>
+<p>stripping was not tested against Claude Code or Codex; we only proved the</p>
+<p>regex strips correctly.</p>
+
+<hr>
+
+<h3>Experiment 104: Try Several, Keep the Winner (+ Fix Exp 100 Bug)</h3>
+
+<p><strong>Method:</strong> Part A: Fix exp 100&#x27;s folder-overlap prefix bug (string-prefix</p>
+<p>matching false-alarmed on <code>src/auth.py</code> vs <code>src/api.py</code>). Fixed with</p>
+<p>proper file-identity and directory-containment checks. 6 pairwise</p>
+<p>regression tests. Part B: 3 isolated temp checkouts (NOT herdr worktrees)</p>
+<p>apply different fixes to mathlib.py&#x27;s factorial bug, real pytest selects</p>
+<p>the winner.</p>
+<p><strong>Status: MEASURED (Part A: pairwise overlap; Part B: real pytest).</strong></p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Overlap fix</td>
+<td>Correct</td>
+<td>6/6</td>
+</tr>
+<tr>
+<td></td>
+<td>Old exp 100</td>
+<td>7/8 (1 false positive)</td>
+</tr>
+<tr>
+<td></td>
+<td>Regression: same-file</td>
+<td>OVERLAP (correct)</td>
+</tr>
+<tr>
+<td></td>
+<td>Regression: same-dir different-file</td>
+<td>clean (correct, was false alarm)</td>
+</tr>
+<tr>
+<td></td>
+<td>Regression: file-in-dir</td>
+<td>OVERLAP (correct)</td>
+</tr>
+<tr>
+<td></td>
+<td>Regression: closed-lane</td>
+<td>clean (correct)</td>
+</tr>
+<tr>
+<td>B: Multi-attempt</td>
+<td>Attempts</td>
+<td>3</td>
+</tr>
+<tr>
+<td></td>
+<td>Tests passed</td>
+<td>2/3</td>
+</tr>
+<tr>
+<td></td>
+<td>Winner</td>
+<td>attempt-correct</td>
+</tr>
+<tr>
+<td></td>
+<td>Baseline (single) passed</td>
+<td>True</td>
+</tr>
+<tr>
+<td></td>
+<td>Multi better than single</td>
+<td>False</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Part A&#x27;s 6/6 is on pairwise fixtures, not real herdr lanes.</p>
+<p>Part B: 3 attempts on 1 toy bug. The baseline (first attempt) already</p>
+<p>passed, so multi-attempt was not better here. <code>attempt-wrong-1</code> with</p>
+<p><code>range(2, n+1)</code> also passes because multiplying by 1 is a no-op — the</p>
+<p>test does not catch this off-by-one variant. NOT herdr worktrees — these</p>
+<p>are plain temp checkouts. A real trial needs multiple hard tasks where the</p>
+<p>first attempt fails.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -4894,6 +5110,10 @@
 <li><strong>Check gate</strong> — 6/6 (missing/failing rejected, no-checks accepted) (Exp 98)</li>
 <li><strong>Block test tampering</strong> — 9/10 (5/5 tampers blocked, 1 false reject on assert change) (Exp 99)</li>
 <li><strong>Log offloading</strong> — 93% chat-token savings (616→43, content tokens) (Exp 101)</li>
+<li><strong>KEEP/MOVE/CUT auditor</strong> — 8/8 on fixture, 62% token savings from CUT rules (Exp 103)</li>
+<li><strong>HTML-comment strip</strong> — 4/4 cases, strips hidden injections (Exp 103)</li>
+<li><strong>Symlink single-source</strong> — edits visible through both names, eliminates drift (Exp 103)</li>
+<li><strong>Fixed file-overlap check</strong> — 6/6 pairwise (fixes exp 100&#x27;s prefix false alarm) (Exp 104)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -4928,8 +5148,9 @@
 <li><strong>Docs-vs-code mismatch checker</strong> — 8/8 detection, deterministic only (Exp 86)</li>
 <li><strong>Map-first reading</strong> — 65% token savings but 3/10 accuracy (vs 6/10 baseline) on Flask; needs better map (Exp 94)</li>
 <li><strong>Product/upkeep tagger</strong> — 10/12 on keyword matching, 2 ambiguous misses (Exp 98)</li>
-<li><strong>File-overlap check</strong> — 7/8 (1 false overlap from broad prefix match; not herdr) (Exp 100)</li>
+<li><strong>File-overlap check</strong> — 7/8 (1 false overlap from broad prefix match; not herdr) (Exp 100); fixed to 6/6 in Exp 104</li>
 <li><strong>Skill trimming</strong> — 45% savings on fixture (never-fired from fixture, not live; Exp 101)</li>
+<li><strong>Multi-attempt winner selection</strong> — 2/3 passed, correct winner picked; baseline also passed on this task (Exp 104)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -4940,6 +5161,7 @@
 <li><strong>Firecracker/forgerun microVMs</strong> — requires KVM host (Exp 18, 24)</li>
 <li><strong>VM snapshot fork for agent races</strong> — requires vendor APIs (Exp 23)</li>
 <li><strong>Evaluate TokenEconomizer for Gwaihir</strong> — offline tests pass, paper claims 18-31% savings, unverified (Exp 27)</li>
+<li><strong>rex-pack coordinator</strong> — Python stand-in dispatches 4/5 tasks; Rex/Pi/systemctl COULD NOT RUN (Exp 102)</li>
 
 <hr>
 
@@ -4966,7 +5188,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-01</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-02</p>
   </div>
 </footer>
 </body>
