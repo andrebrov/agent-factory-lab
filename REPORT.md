@@ -2750,6 +2750,106 @@ first attempt fails.
 
 ---
 
+### Experiment 105: Rex from the Phone + One Pane per Unrelated Task
+
+**Method:** Process stand-in dispatcher (NOT Rex panes): when task B
+arrives mid-run, it opens in a separate named directory with its own
+TODO/context/decisions files. Baseline: both tasks pile into one shared
+session, overwriting A's files. Rex, phone, Tailscale, omarchy-spaces:
+COULD NOT RUN.
+**Status: MEASURED (file isolation); Rex/phone/Tailscale COULD NOT RUN.**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Isolated | Task A polluted by B | No (all 3 checks clean) |
+| | Task B polluted by A | No |
+| | A workspace tokens | 80 |
+| | B workspace tokens | 76 |
+| B: Piled baseline | A TODO overwritten | Yes |
+| | A context overwritten | Yes |
+| | A decisions overwritten | Yes |
+| C: Rex | — | COULD NOT RUN |
+| C: Phone app | — | COULD NOT RUN |
+| C: Tailscale | — | COULD NOT RUN |
+
+**Caveat:** This is a PROCESS STAND-IN using temp directories, not Rex
+panes. It proves file-level isolation works but says nothing about Rex
+session reconnection, phone monitoring, or Tailscale pairing. A real trial
+needs: Rex installed with omarchy-spaces, Tailscale pair over existing
+tailnet, long run monitored from phone without disturbing desktop, second
+task in a new Rex pane with confirmed isolation.
+
+---
+
+### Experiment 106: Survive Auto-Compaction + Log Cost per Merged PR
+
+**Method:** Part A: "Survive compaction" protocol — write decisions to
+CLAUDE.md and TODOs to TODO.md before a long run. Discard the in-chat
+transcript (simulating compaction). Check recovery from durable files.
+Baseline: decisions only in chat transcript, then lost. Part B:
+Per-merged-PR usage log on 5 fixture PR records with fixture cost rates.
+No real Claude Code compaction, no factory billing data.
+**Status: Part A MEASURED (file I/O); Part B FIXTURE COMPUTATION (not
+real billing).**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Durable protocol | Decisions recovered | 4/4 |
+| | Next TODO recovered | Yes |
+| | Durable file tokens | 116 (tiktoken) |
+| A: Baseline (chat-only) | Decisions recovered | 0/4 |
+| | Next TODO recovered | No |
+| B: PR cost log | Merged PRs | 4/5 |
+| | Avg tokens/merged PR | 31,500 |
+| | Avg fixture cost/merged PR | $0.20 |
+| | Real dollar baseline | COULD NOT RUN |
+
+**Caveat:** Part A's "compaction" is simulated by discarding a string, not
+real Claude Code auto-compaction at 400K tokens. The durable protocol is
+trivially effective because it's a file read — the real question is
+whether an agent consistently writes to durable files before compaction
+hits, which requires a live session. Part B's $0.20/PR is a FIXTURE
+number using made-up token counts and rates; it is not comparable to
+didit's reported $5/PR or any real factory metric. The log format and
+computation are real; the data is not.
+
+---
+
+### Experiment 107: Skeptical Review Gate + Hook Re-Check + Session Titles
+
+**Method:** Part A: Review gate checks diffs against REVIEW.md rules (5
+rules, 8 fixture diffs, pre-declared expected results). Baseline: review
+without REVIEW.md. Part B: Handoff hook re-check gate — forked session
+must have all parent hooks present. 4 pre-declared cases. Part C: Session
+title parser — first line of prompt vs buried in body. 4 cases.
+No Claude Code /code-review, no herdr.
+**Status: MEASURED (rule-based gates on pre-declared fixtures).**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Review gate | Correct | 8/8 |
+| | Baseline (no REVIEW.md) | 4/8 |
+| | REVIEW.md + CLAUDE.md tokens | 86 |
+| | Rules checked | 5 (console.log, docstring, TODO, SQL inject, secrets) |
+| B: Hook re-check | Correct | 4/4 |
+| | Missing hooks detected | Yes |
+| | Extra hooks detected | Yes |
+| C: Title (first-line) | Correct | 2/4 |
+| C: Title (anywhere) | Correct | 0/4 |
+
+**Caveat:** Part A's review gate uses hardcoded regex patterns, not an LLM.
+Real code review catches subtler issues (logic errors, naming, design).
+The 8/8 score is on fixture diffs designed to have clear textual markers;
+real diffs would have lower accuracy. The 4/8 baseline shows that without
+rules, only the most obvious issue (hardcoded secret) is caught. Part B's
+hook check is name matching, not execution — it proves the gate logic but
+not that hooks actually run. Part C: first-line parser works only when the
+title is on line 1 (2/4); the "anywhere" regex fails all 4 because it
+captures surrounding context. The first-line convention is better by
+design — it's the herdr recommendation.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -2831,6 +2931,9 @@ first attempt fails.
 75. **HTML-comment strip** — 4/4 cases, strips hidden injections (Exp 103)
 76. **Symlink single-source** — edits visible through both names, eliminates drift (Exp 103)
 77. **Fixed file-overlap check** — 6/6 pairwise (fixes exp 100's prefix false alarm) (Exp 104)
+78. **Durable-file survive-compaction protocol** — 4/4 decisions recovered after transcript loss (Exp 106)
+79. **Review gate with REVIEW.md** — 8/8 vs 4/8 baseline, regex-based (Exp 107)
+80. **Handoff hook re-check gate** — 4/4, catches missing/extra hooks (Exp 107)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -2868,6 +2971,8 @@ first attempt fails.
 45. **File-overlap check** — 7/8 (1 false overlap from broad prefix match; not herdr) (Exp 100); fixed to 6/6 in Exp 104
 46. **Skill trimming** — 45% savings on fixture (never-fired from fixture, not live; Exp 101)
 47. **Multi-attempt winner selection** — 2/3 passed, correct winner picked; baseline also passed on this task (Exp 104)
+48. **Per-merged-PR cost log** — fixture avg $0.20/PR (FIXTURE cost, not real billing; Exp 106)
+49. **Session title on first line** — 2/4 (works when title is on line 1; anywhere parser 0/4; Exp 107)
 
 ### Longer-Term (design-stage / protocol-only)
 
@@ -2879,6 +2984,7 @@ first attempt fails.
 26. **VM snapshot fork for agent races** — requires vendor APIs (Exp 23)
 27. **Evaluate TokenEconomizer for Gwaihir** — offline tests pass, paper claims 18-31% savings, unverified (Exp 27)
 28. **rex-pack coordinator** — Python stand-in dispatches 4/5 tasks; Rex/Pi/systemctl COULD NOT RUN (Exp 102)
+29. **Rex phone + isolated panes** — file isolation works; Rex/phone/Tailscale COULD NOT RUN (Exp 105)
 
 ---
 

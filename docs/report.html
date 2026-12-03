@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 104 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 107 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 104 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 107 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (104 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (107 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-02"
+    "dateModified": "2026-12-03"
   }
   </script>
 </head>
@@ -5033,6 +5033,230 @@
 
 <hr>
 
+<h3>Experiment 105: Rex from the Phone + One Pane per Unrelated Task</h3>
+
+<p><strong>Method:</strong> Process stand-in dispatcher (NOT Rex panes): when task B</p>
+<p>arrives mid-run, it opens in a separate named directory with its own</p>
+<p>TODO/context/decisions files. Baseline: both tasks pile into one shared</p>
+<p>session, overwriting A&#x27;s files. Rex, phone, Tailscale, omarchy-spaces:</p>
+<p>COULD NOT RUN.</p>
+<p><strong>Status: MEASURED (file isolation); Rex/phone/Tailscale COULD NOT RUN.</strong></p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Isolated</td>
+<td>Task A polluted by B</td>
+<td>No (all 3 checks clean)</td>
+</tr>
+<tr>
+<td></td>
+<td>Task B polluted by A</td>
+<td>No</td>
+</tr>
+<tr>
+<td></td>
+<td>A workspace tokens</td>
+<td>80</td>
+</tr>
+<tr>
+<td></td>
+<td>B workspace tokens</td>
+<td>76</td>
+</tr>
+<tr>
+<td>B: Piled baseline</td>
+<td>A TODO overwritten</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td></td>
+<td>A context overwritten</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td></td>
+<td>A decisions overwritten</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>C: Rex</td>
+<td>—</td>
+<td>COULD NOT RUN</td>
+</tr>
+<tr>
+<td>C: Phone app</td>
+<td>—</td>
+<td>COULD NOT RUN</td>
+</tr>
+<tr>
+<td>C: Tailscale</td>
+<td>—</td>
+<td>COULD NOT RUN</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> This is a PROCESS STAND-IN using temp directories, not Rex</p>
+<p>panes. It proves file-level isolation works but says nothing about Rex</p>
+<p>session reconnection, phone monitoring, or Tailscale pairing. A real trial</p>
+<p>needs: Rex installed with omarchy-spaces, Tailscale pair over existing</p>
+<p>tailnet, long run monitored from phone without disturbing desktop, second</p>
+<p>task in a new Rex pane with confirmed isolation.</p>
+
+<hr>
+
+<h3>Experiment 106: Survive Auto-Compaction + Log Cost per Merged PR</h3>
+
+<p><strong>Method:</strong> Part A: &quot;Survive compaction&quot; protocol — write decisions to</p>
+<p>CLAUDE.md and TODOs to TODO.md before a long run. Discard the in-chat</p>
+<p>transcript (simulating compaction). Check recovery from durable files.</p>
+<p>Baseline: decisions only in chat transcript, then lost. Part B:</p>
+<p>Per-merged-PR usage log on 5 fixture PR records with fixture cost rates.</p>
+<p>No real Claude Code compaction, no factory billing data.</p>
+<p>**Status: Part A MEASURED (file I/O); Part B FIXTURE COMPUTATION (not</p>
+<p>real billing).**</p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Durable protocol</td>
+<td>Decisions recovered</td>
+<td>4/4</td>
+</tr>
+<tr>
+<td></td>
+<td>Next TODO recovered</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td></td>
+<td>Durable file tokens</td>
+<td>116 (tiktoken)</td>
+</tr>
+<tr>
+<td>A: Baseline (chat-only)</td>
+<td>Decisions recovered</td>
+<td>0/4</td>
+</tr>
+<tr>
+<td></td>
+<td>Next TODO recovered</td>
+<td>No</td>
+</tr>
+<tr>
+<td>B: PR cost log</td>
+<td>Merged PRs</td>
+<td>4/5</td>
+</tr>
+<tr>
+<td></td>
+<td>Avg tokens/merged PR</td>
+<td>31,500</td>
+</tr>
+<tr>
+<td></td>
+<td>Avg fixture cost/merged PR</td>
+<td>$0.20</td>
+</tr>
+<tr>
+<td></td>
+<td>Real dollar baseline</td>
+<td>COULD NOT RUN</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Part A&#x27;s &quot;compaction&quot; is simulated by discarding a string, not</p>
+<p>real Claude Code auto-compaction at 400K tokens. The durable protocol is</p>
+<p>trivially effective because it&#x27;s a file read — the real question is</p>
+<p>whether an agent consistently writes to durable files before compaction</p>
+<p>hits, which requires a live session. Part B&#x27;s $0.20/PR is a FIXTURE</p>
+<p>number using made-up token counts and rates; it is not comparable to</p>
+<p>didit&#x27;s reported $5/PR or any real factory metric. The log format and</p>
+<p>computation are real; the data is not.</p>
+
+<hr>
+
+<h3>Experiment 107: Skeptical Review Gate + Hook Re-Check + Session Titles</h3>
+
+<p><strong>Method:</strong> Part A: Review gate checks diffs against REVIEW.md rules (5</p>
+<p>rules, 8 fixture diffs, pre-declared expected results). Baseline: review</p>
+<p>without REVIEW.md. Part B: Handoff hook re-check gate — forked session</p>
+<p>must have all parent hooks present. 4 pre-declared cases. Part C: Session</p>
+<p>title parser — first line of prompt vs buried in body. 4 cases.</p>
+<p>No Claude Code /code-review, no herdr.</p>
+<p><strong>Status: MEASURED (rule-based gates on pre-declared fixtures).</strong></p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Review gate</td>
+<td>Correct</td>
+<td>8/8</td>
+</tr>
+<tr>
+<td></td>
+<td>Baseline (no REVIEW.md)</td>
+<td>4/8</td>
+</tr>
+<tr>
+<td></td>
+<td>REVIEW.md + CLAUDE.md tokens</td>
+<td>86</td>
+</tr>
+<tr>
+<td></td>
+<td>Rules checked</td>
+<td>5 (console.log, docstring, TODO, SQL inject, secrets)</td>
+</tr>
+<tr>
+<td>B: Hook re-check</td>
+<td>Correct</td>
+<td>4/4</td>
+</tr>
+<tr>
+<td></td>
+<td>Missing hooks detected</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td></td>
+<td>Extra hooks detected</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>C: Title (first-line)</td>
+<td>Correct</td>
+<td>2/4</td>
+</tr>
+<tr>
+<td>C: Title (anywhere)</td>
+<td>Correct</td>
+<td>0/4</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Part A&#x27;s review gate uses hardcoded regex patterns, not an LLM.</p>
+<p>Real code review catches subtler issues (logic errors, naming, design).</p>
+<p>The 8/8 score is on fixture diffs designed to have clear textual markers;</p>
+<p>real diffs would have lower accuracy. The 4/8 baseline shows that without</p>
+<p>rules, only the most obvious issue (hardcoded secret) is caught. Part B&#x27;s</p>
+<p>hook check is name matching, not execution — it proves the gate logic but</p>
+<p>not that hooks actually run. Part C: first-line parser works only when the</p>
+<p>title is on line 1 (2/4); the &quot;anywhere&quot; regex fails all 4 because it</p>
+<p>captures surrounding context. The first-line convention is better by</p>
+<p>design — it&#x27;s the herdr recommendation.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -5114,6 +5338,9 @@
 <li><strong>HTML-comment strip</strong> — 4/4 cases, strips hidden injections (Exp 103)</li>
 <li><strong>Symlink single-source</strong> — edits visible through both names, eliminates drift (Exp 103)</li>
 <li><strong>Fixed file-overlap check</strong> — 6/6 pairwise (fixes exp 100&#x27;s prefix false alarm) (Exp 104)</li>
+<li><strong>Durable-file survive-compaction protocol</strong> — 4/4 decisions recovered after transcript loss (Exp 106)</li>
+<li><strong>Review gate with REVIEW.md</strong> — 8/8 vs 4/8 baseline, regex-based (Exp 107)</li>
+<li><strong>Handoff hook re-check gate</strong> — 4/4, catches missing/extra hooks (Exp 107)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -5151,6 +5378,8 @@
 <li><strong>File-overlap check</strong> — 7/8 (1 false overlap from broad prefix match; not herdr) (Exp 100); fixed to 6/6 in Exp 104</li>
 <li><strong>Skill trimming</strong> — 45% savings on fixture (never-fired from fixture, not live; Exp 101)</li>
 <li><strong>Multi-attempt winner selection</strong> — 2/3 passed, correct winner picked; baseline also passed on this task (Exp 104)</li>
+<li><strong>Per-merged-PR cost log</strong> — fixture avg $0.20/PR (FIXTURE cost, not real billing; Exp 106)</li>
+<li><strong>Session title on first line</strong> — 2/4 (works when title is on line 1; anywhere parser 0/4; Exp 107)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -5162,6 +5391,7 @@
 <li><strong>VM snapshot fork for agent races</strong> — requires vendor APIs (Exp 23)</li>
 <li><strong>Evaluate TokenEconomizer for Gwaihir</strong> — offline tests pass, paper claims 18-31% savings, unverified (Exp 27)</li>
 <li><strong>rex-pack coordinator</strong> — Python stand-in dispatches 4/5 tasks; Rex/Pi/systemctl COULD NOT RUN (Exp 102)</li>
+<li><strong>Rex phone + isolated panes</strong> — file isolation works; Rex/phone/Tailscale COULD NOT RUN (Exp 105)</li>
 
 <hr>
 
@@ -5188,7 +5418,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-02</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-03</p>
   </div>
 </footer>
 </body>

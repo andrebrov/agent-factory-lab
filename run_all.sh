@@ -459,8 +459,20 @@ echo "── Experiment 104: Try Several, Keep Winner ──"
 python3 experiments/104_try_several/run.py
 echo ""
 
+echo "── Experiment 105: Rex Phone + One Pane ──"
+python3 experiments/105_rex_phone_pane/run.py
+echo ""
+
+echo "── Experiment 106: Survive Compaction + PR Cost ──"
+python3 experiments/106_survive_compaction/run.py
+echo ""
+
+echo "── Experiment 107: Review Gate + Hook Re-Check ──"
+python3 experiments/107_review_gate_handoff/run.py
+echo ""
+
 echo "=============================================="
-echo "All 104 experiments complete. See results.json"
+echo "All 107 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="
