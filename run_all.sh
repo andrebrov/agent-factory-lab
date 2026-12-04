@@ -471,8 +471,20 @@ echo "── Experiment 107: Review Gate + Hook Re-Check ──"
 python3 experiments/107_review_gate_handoff/run.py
 echo ""
 
+echo "── Experiment 108: Cap Tool Output ──"
+python3 experiments/108_cap_tool_output/run.py
+echo ""
+
+echo "── Experiment 109: Restore Sessions ──"
+python3 experiments/109_restore_sessions/run.py
+echo ""
+
+echo "── Experiment 110: Fresh-Context Review ──"
+python3 experiments/110_fresh_context_review/run.py
+echo ""
+
 echo "=============================================="
-echo "All 107 experiments complete. See results.json"
+echo "All 110 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

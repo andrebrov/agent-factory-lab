@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 107 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 110 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 107 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 110 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (107 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (110 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-03"
+    "dateModified": "2026-12-04"
   }
   </script>
 </head>
@@ -5257,6 +5257,222 @@
 
 <hr>
 
+<h3>Experiment 108: Cap Tool Output at ~2,000 Tokens</h3>
+
+<p><strong>Method:</strong> Compare three cap strategies on 4 pre-declared fixture tasks:</p>
+<p>(a) uncapped, (b) first-2K tokens only, (c) head+tail totalling ~2K.</p>
+<p>Tasks include outputs where the important detail (the &quot;needle&quot;) is at the</p>
+<p>end, top, middle, or everywhere. Token counts via tiktoken (gpt-4o).</p>
+<p>&quot;Accuracy&quot; means the needed line was still visible, NOT model accuracy.</p>
+<p>HarnessTax 14–26% (Codex only) is an EXTERNAL CLAIM; not reproduced.</p>
+<p>**Status: MEASURED (tiktoken counts, string search). Codex: COULD NOT</p>
+<p>RUN.**</p>
+
+<table><thead><tr>
+<th>Task</th>
+<th>Needle at</th>
+<th>uncapped (tok)</th>
+<th>first-2K (tok)</th>
+<th>head+tail (tok)</th>
+<th>first-2K needle</th>
+<th>head+tail needle</th>
+</tr></thead><tbody>
+<tr>
+<td>t1: pytest 200+1 fail</td>
+<td>end</td>
+<td>2,506</td>
+<td>2,012</td>
+<td>2,007</td>
+<td>LOST</td>
+<td>found</td>
+</tr>
+<tr>
+<td>t2: build error</td>
+<td>top</td>
+<td>4,567</td>
+<td>2,011</td>
+<td>2,007</td>
+<td>found</td>
+<td>found</td>
+</tr>
+<tr>
+<td>t3: OOM in middle</td>
+<td>middle</td>
+<td>7,150</td>
+<td>2,012</td>
+<td>2,007</td>
+<td>LOST</td>
+<td>LOST</td>
+</tr>
+<tr>
+<td>t4: short output</td>
+<td>all</td>
+<td>35</td>
+<td>35</td>
+<td>35</td>
+<td>found</td>
+<td>found</td>
+</tr>
+<tr>
+<td><strong>Totals</strong></td>
+<td></td>
+<td><strong>14,258</strong></td>
+<td><strong>6,070</strong></td>
+<td><strong>6,056</strong></td>
+<td><strong>2/4</strong></td>
+<td><strong>3/4</strong></td>
+</tr>
+</tbody></table>
+
+<p><strong>Modeled savings:</strong> first-2K 57.4%, head+tail 57.5% (across 4 fixture</p>
+<p>tasks — not a Codex benchmark).</p>
+
+<p><strong>Caveat:</strong> 4 fixture tasks, not real agent runs. first-2K drops the</p>
+<p>failing assertion when it&#x27;s at the bottom (t1) or the crash is in the</p>
+<p>middle (t3). head+tail preserves the end needle but still loses the middle</p>
+<p>one — neither 1K head nor 1K tail reaches it on a 7K log. A smarter</p>
+<p>strategy (e.g. head + error-grep + tail) would address the middle case.</p>
+<p>The HarnessTax 14–26% result is Codex-specific and was not reproduced.</p>
+
+<hr>
+
+<h3>Experiment 109: Restore Agent Sessions After Reboot + Lead Opens Helpers</h3>
+
+<p><strong>Method:</strong> Part A: File-backed session registry (PROCESS STAND-IN, not</p>
+<p>Rex). 5 pre-declared sessions (3 with resume hooks, 2 without). After</p>
+<p>simulated restart, resume available sessions and report missing hooks.</p>
+<p>Part B baseline: no registry — all sessions lost. Part C: lead session</p>
+<p>opens 3 named helpers in separate directories. Rex, Claude Code, Codex,</p>
+<p>real reboot: COULD NOT RUN.</p>
+<p>**Status: MEASURED (file I/O, pre-declared cases); Rex/CLI: COULD NOT</p>
+<p>RUN.**</p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Registry</td>
+<td>Sessions loaded after restart</td>
+<td>5</td>
+</tr>
+<tr>
+<td></td>
+<td>Resumed (has hook)</td>
+<td>3</td>
+</tr>
+<tr>
+<td></td>
+<td>No hook (reported clearly)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>B: Baseline</td>
+<td>Sessions loaded</td>
+<td>0</td>
+</tr>
+<tr>
+<td></td>
+<td>Sessions restored</td>
+<td>0</td>
+</tr>
+<tr>
+<td>C: Lead helpers</td>
+<td>Helpers opened</td>
+<td>3</td>
+</tr>
+<tr>
+<td></td>
+<td>Lead context polluted</td>
+<td>No</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Process stand-in, not Rex panes. &quot;Resume&quot; means the command</p>
+<p>string is recorded and would be run — we did not actually invoke</p>
+<p><code>claude --resume</code>. Codex&#x27;s lack of a resume hook is assumed, not tested.</p>
+<p>A real trial needs: Rex with 2+ live CLI sessions, a reboot or</p>
+<p><code>systemctl --user restart rex</code>, verification that sessions come back in</p>
+<p>old panes with context, and clear reporting for CLIs without resume hooks.</p>
+
+<hr>
+
+<h3>Experiment 110: Fresh-Context Review Against AGENTS.md / CLAUDE.md</h3>
+
+<p><strong>Method:</strong> Part A: Compare fresh-context review (diff + rules only, no</p>
+<p>author chat) against tainted-context review (diff + rules + author chat</p>
+<p>that rationalizes rule breaks). 6 pre-declared fixture diffs, 5 rules.</p>
+<p>Since no model is available, both conditions use the same regex checker —</p>
+<p>the experiment proves mechanical context isolation (chat is excluded from</p>
+<p>the fresh reviewer&#x27;s input), not whether an LLM is actually swayed.</p>
+<p>Part B: external claims (every-13th-turn, compaction, subagents) are cited</p>
+<p>but NOT measured.</p>
+<p>**Status: MEASURED (context isolation, regex gate); model accuracy COULD</p>
+<p>NOT RUN.**</p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Fresh-context gate</td>
+<td>Correct</td>
+<td>6/6</td>
+</tr>
+<tr>
+<td>A: Tainted-context gate</td>
+<td>Correct</td>
+<td>6/6</td>
+</tr>
+<tr>
+<td>A: Context isolation</td>
+<td>Chat excluded from fresh</td>
+<td>6/6</td>
+</tr>
+<tr>
+<td>A: Token savings (fresh vs tainted)</td>
+<td></td>
+<td>8.1%</td>
+</tr>
+<tr>
+<td>A: Total fresh tokens</td>
+<td></td>
+<td>2,736</td>
+</tr>
+<tr>
+<td>A: Total tainted tokens</td>
+<td></td>
+<td>2,976</td>
+</tr>
+<tr>
+<td>B: &quot;Every 13th turn&quot;</td>
+<td>External claim (abide)</td>
+<td>NOT measured</td>
+</tr>
+<tr>
+<td>B: Compaction thresholds</td>
+<td></td>
+<td>COULD NOT RUN</td>
+</tr>
+<tr>
+<td>B: Codex-subagent comparison</td>
+<td></td>
+<td>COULD NOT RUN</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Both review conditions use the same regex checker, so both</p>
+<p>score 6/6 — a regex is not swayed by rationalization in the author&#x27;s</p>
+<p>chat. The real question (whether an LLM reviewer that sees the author</p>
+<p>explaining away a rule break is less likely to flag it) requires model</p>
+<p>calls we cannot make. The 8.1% token savings from excluding chat is real</p>
+<p>but small on these fixtures; real chats can be much longer. The</p>
+<p>&quot;every-13th-turn&quot; claim (abide, 93 sessions) is not reproduced.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -5341,6 +5557,9 @@
 <li><strong>Durable-file survive-compaction protocol</strong> — 4/4 decisions recovered after transcript loss (Exp 106)</li>
 <li><strong>Review gate with REVIEW.md</strong> — 8/8 vs 4/8 baseline, regex-based (Exp 107)</li>
 <li><strong>Handoff hook re-check gate</strong> — 4/4, catches missing/extra hooks (Exp 107)</li>
+<li><strong>Head+tail tool cap (~2K)</strong> — 3/4 needles found vs 2/4 first-only; preserves end-of-log failures (Exp 108)</li>
+<li><strong>Session restore registry</strong> — 3/5 resumed, 2 no-hook reported; baseline loses all (Exp 109, stand-in)</li>
+<li><strong>Fresh-context isolation</strong> — 6/6, chat mechanically excluded from reviewer input (Exp 110)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -5380,6 +5599,8 @@
 <li><strong>Multi-attempt winner selection</strong> — 2/3 passed, correct winner picked; baseline also passed on this task (Exp 104)</li>
 <li><strong>Per-merged-PR cost log</strong> — fixture avg $0.20/PR (FIXTURE cost, not real billing; Exp 106)</li>
 <li><strong>Session title on first line</strong> — 2/4 (works when title is on line 1; anywhere parser 0/4; Exp 107)</li>
+<li><strong>Tool output cap savings</strong> — 57% modeled on 4 fixtures, but first-2K loses 2/4 needles (Exp 108)</li>
+<li><strong>Fresh vs tainted review</strong> — both 6/6 with regex; whether LLM is swayed: COULD NOT RUN (Exp 110)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -5418,7 +5639,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-03</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-04</p>
   </div>
 </footer>
 </body>

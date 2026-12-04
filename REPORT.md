@@ -2850,6 +2850,102 @@ design — it's the herdr recommendation.
 
 ---
 
+### Experiment 108: Cap Tool Output at ~2,000 Tokens
+
+**Method:** Compare three cap strategies on 4 pre-declared fixture tasks:
+(a) uncapped, (b) first-2K tokens only, (c) head+tail totalling ~2K.
+Tasks include outputs where the important detail (the "needle") is at the
+end, top, middle, or everywhere. Token counts via tiktoken (gpt-4o).
+"Accuracy" means the needed line was still visible, NOT model accuracy.
+HarnessTax 14–26% (Codex only) is an EXTERNAL CLAIM; not reproduced.
+**Status: MEASURED (tiktoken counts, string search). Codex: COULD NOT
+RUN.**
+
+| Task | Needle at | uncapped (tok) | first-2K (tok) | head+tail (tok) | first-2K needle | head+tail needle |
+|---|---|---|---|---|---|---|
+| t1: pytest 200+1 fail | end | 2,506 | 2,012 | 2,007 | LOST | found |
+| t2: build error | top | 4,567 | 2,011 | 2,007 | found | found |
+| t3: OOM in middle | middle | 7,150 | 2,012 | 2,007 | LOST | LOST |
+| t4: short output | all | 35 | 35 | 35 | found | found |
+| **Totals** | | **14,258** | **6,070** | **6,056** | **2/4** | **3/4** |
+
+**Modeled savings:** first-2K 57.4%, head+tail 57.5% (across 4 fixture
+tasks — not a Codex benchmark).
+
+**Caveat:** 4 fixture tasks, not real agent runs. first-2K drops the
+failing assertion when it's at the bottom (t1) or the crash is in the
+middle (t3). head+tail preserves the end needle but still loses the middle
+one — neither 1K head nor 1K tail reaches it on a 7K log. A smarter
+strategy (e.g. head + error-grep + tail) would address the middle case.
+The HarnessTax 14–26% result is Codex-specific and was not reproduced.
+
+---
+
+### Experiment 109: Restore Agent Sessions After Reboot + Lead Opens Helpers
+
+**Method:** Part A: File-backed session registry (PROCESS STAND-IN, not
+Rex). 5 pre-declared sessions (3 with resume hooks, 2 without). After
+simulated restart, resume available sessions and report missing hooks.
+Part B baseline: no registry — all sessions lost. Part C: lead session
+opens 3 named helpers in separate directories. Rex, Claude Code, Codex,
+real reboot: COULD NOT RUN.
+**Status: MEASURED (file I/O, pre-declared cases); Rex/CLI: COULD NOT
+RUN.**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Registry | Sessions loaded after restart | 5 |
+| | Resumed (has hook) | 3 |
+| | No hook (reported clearly) | 2 |
+| B: Baseline | Sessions loaded | 0 |
+| | Sessions restored | 0 |
+| C: Lead helpers | Helpers opened | 3 |
+| | Lead context polluted | No |
+
+**Caveat:** Process stand-in, not Rex panes. "Resume" means the command
+string is recorded and would be run — we did not actually invoke
+`claude --resume`. Codex's lack of a resume hook is assumed, not tested.
+A real trial needs: Rex with 2+ live CLI sessions, a reboot or
+`systemctl --user restart rex`, verification that sessions come back in
+old panes with context, and clear reporting for CLIs without resume hooks.
+
+---
+
+### Experiment 110: Fresh-Context Review Against AGENTS.md / CLAUDE.md
+
+**Method:** Part A: Compare fresh-context review (diff + rules only, no
+author chat) against tainted-context review (diff + rules + author chat
+that rationalizes rule breaks). 6 pre-declared fixture diffs, 5 rules.
+Since no model is available, both conditions use the same regex checker —
+the experiment proves mechanical context isolation (chat is excluded from
+the fresh reviewer's input), not whether an LLM is actually swayed.
+Part B: external claims (every-13th-turn, compaction, subagents) are cited
+but NOT measured.
+**Status: MEASURED (context isolation, regex gate); model accuracy COULD
+NOT RUN.**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Fresh-context gate | Correct | 6/6 |
+| A: Tainted-context gate | Correct | 6/6 |
+| A: Context isolation | Chat excluded from fresh | 6/6 |
+| A: Token savings (fresh vs tainted) | | 8.1% |
+| A: Total fresh tokens | | 2,736 |
+| A: Total tainted tokens | | 2,976 |
+| B: "Every 13th turn" | External claim (abide) | NOT measured |
+| B: Compaction thresholds | | COULD NOT RUN |
+| B: Codex-subagent comparison | | COULD NOT RUN |
+
+**Caveat:** Both review conditions use the same regex checker, so both
+score 6/6 — a regex is not swayed by rationalization in the author's
+chat. The real question (whether an LLM reviewer that sees the author
+explaining away a rule break is less likely to flag it) requires model
+calls we cannot make. The 8.1% token savings from excluding chat is real
+but small on these fixtures; real chats can be much longer. The
+"every-13th-turn" claim (abide, 93 sessions) is not reproduced.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -2934,6 +3030,9 @@ design — it's the herdr recommendation.
 78. **Durable-file survive-compaction protocol** — 4/4 decisions recovered after transcript loss (Exp 106)
 79. **Review gate with REVIEW.md** — 8/8 vs 4/8 baseline, regex-based (Exp 107)
 80. **Handoff hook re-check gate** — 4/4, catches missing/extra hooks (Exp 107)
+81. **Head+tail tool cap (~2K)** — 3/4 needles found vs 2/4 first-only; preserves end-of-log failures (Exp 108)
+82. **Session restore registry** — 3/5 resumed, 2 no-hook reported; baseline loses all (Exp 109, stand-in)
+83. **Fresh-context isolation** — 6/6, chat mechanically excluded from reviewer input (Exp 110)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -2973,6 +3072,8 @@ design — it's the herdr recommendation.
 47. **Multi-attempt winner selection** — 2/3 passed, correct winner picked; baseline also passed on this task (Exp 104)
 48. **Per-merged-PR cost log** — fixture avg $0.20/PR (FIXTURE cost, not real billing; Exp 106)
 49. **Session title on first line** — 2/4 (works when title is on line 1; anywhere parser 0/4; Exp 107)
+50. **Tool output cap savings** — 57% modeled on 4 fixtures, but first-2K loses 2/4 needles (Exp 108)
+51. **Fresh vs tainted review** — both 6/6 with regex; whether LLM is swayed: COULD NOT RUN (Exp 110)
 
 ### Longer-Term (design-stage / protocol-only)
 
