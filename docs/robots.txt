@@ -1,50 +1,5 @@
-# Agent Factory Lab — robots.txt
-# Allows all crawlers including AI/LLM crawlers
-
+# Robots.txt — allows all AI crawlers
 User-agent: *
 Allow: /
 
-# AI crawlers explicitly welcomed
-User-agent: GPTBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Anthropic-AI
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: Applebot-Extended
-Allow: /
-
-User-agent: Bytespider
-Allow: /
-
-User-agent: cohere-ai
-Allow: /
-
-User-agent: FacebookBot
-Allow: /
-
-Sitemap: https://andrebrov.github.io/agent-factory-lab/sitemap.xml
-
-
-
-# Wed Nov 25 01:45:00 PM UTC 2026
-<!-- deploy 1795873331 -->
-<!-- deploy 1796046178 -->
+# Updated 2026-12-07T13:36:58Z to trigger Pages redeploy
