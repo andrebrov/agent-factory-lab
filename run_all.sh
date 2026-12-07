@@ -483,8 +483,20 @@ echo "── Experiment 110: Fresh-Context Review ──"
 python3 experiments/110_fresh_context_review/run.py
 echo ""
 
+echo "── Experiment 111: Cut Per-Call Payload ──"
+python3 experiments/111_cut_per_call/run.py
+echo ""
+
+echo "── Experiment 112: Save Session IDs ──"
+python3 experiments/112_save_session_ids/run.py
+echo ""
+
+echo "── Experiment 113: Veto Gate + Compaction ──"
+python3 experiments/113_veto_and_compact/run.py
+echo ""
+
 echo "=============================================="
-echo "All 110 experiments complete. See results.json"
+echo "All 113 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

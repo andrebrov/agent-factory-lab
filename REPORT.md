@@ -2946,6 +2946,110 @@ but small on these fixtures; real chats can be much longer. The
 
 ---
 
+### Experiment 111: Cut What Gets Sent on Every Call
+
+**Method:** Part A: Fixture session-start payloads — bloated (20 tools +
+long /init-style AGENTS.md, 763 tokens) vs trimmed (5 job-needed tools +
+short 4-essentials rules, 225 tokens). Token counts via tiktoken gpt-4o /
+o200k_base, measured over 1 start + 3 follow-up calls that resend the
+system prompt and tool list. Part B: KEEP/CUT classification of 8 fixture
+rules sections against the 4-essentials definition (build/lint/test,
+never-touch, gotchas, done-check). Naive baseline: keep all. Builds on
+exp 103 KEEP/MOVE/CUT auditor.
+**Status: MEASURED (tiktoken counts, classification). External claims
+(HarnessTax 2.1x, ~5k/call, ETH Zurich ~3%/+20%) cited only.**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Payload (start) | Bloated | 763 tokens (20 tools) |
+| | Trimmed | 225 tokens (5 tools) |
+| | Savings | 538 tokens (71%) |
+| A: Total (1+3 calls) | Bloated | 3,119 tokens |
+| | Trimmed | 967 tokens |
+| | Savings | 2,152 tokens (69%) |
+| | Per-call savings | ~538 tokens |
+| B: KEEP/CUT | Classifier | 8/8 |
+| | Baseline (keep all) | 4/8 |
+| | CUT tokens | 58 (53% of fixture rules) |
+
+**Caveat:** Fixture payloads, not real MCP/Claude Code sessions. The
+~538 tokens/call savings is from trimming 15 unused tools and repo-fact
+sections; real sessions with 50+ tools and long rules would save more.
+External claims (HarnessTax 2.1x Claude Code vs Pi, ~5k/call MCP,
+ETH Zurich /init +20% cost) are cited but NOT measured here. The KEEP/CUT
+classifier overlaps with exp 103; the 4-essentials framing (build/lint/test,
+never-touch, gotchas, done-check) is new.
+
+---
+
+### Experiment 112: Save Session IDs so Jobs Survive a Reboot
+
+**Method:** Extends experiment 109 (restore registry): persists session IDs
+(not just resume command strings) for each named pane. After simulated
+restart, resumes sessions with both ID and hook, and separately reports
+"no hook" and "missing ID" cases. 5 pre-declared sessions. PROCESS
+STAND-IN, not Rex. Rex, Claude Code, Codex, real reboot: COULD NOT RUN.
+**Status: MEASURED (file I/O, session ID persistence); Rex/CLI COULD NOT
+RUN.**
+
+| Metric | Value |
+|---|---|
+| Sessions loaded after restart | 5 |
+| Resumed (ID + hook) | 3 |
+| No hook (reported) | 1 |
+| Missing ID (reported) | 1 |
+| Baseline (no saved IDs) | 0 restored |
+
+**What's new vs experiment 109:**
+- Session IDs persisted (not just resume command strings)
+- Missing-ID case detected (session crashed before saving)
+- Resume command uses actual session ID via template
+- Exp 109: 3 resumed, 2 no-hook, 0 missing-ID
+- Exp 112: 3 resumed, 1 no-hook, 1 missing-ID
+
+**Caveat:** Process stand-in, not Rex panes. "Resume" means the command
+with session ID is recorded — we did not invoke `claude --resume <id>`.
+A real trial needs: Rex with 2+ live CLI sessions that have IDs, a Rex
+server reboot or update, verification that sessions resume in old panes
+with correct IDs, and clear reporting for CLIs without IDs.
+
+---
+
+### Experiment 113: Veto Check When Agent Says Done + Set Compaction
+
+**Method:** Part A: 6 pre-declared "agent says done" snapshots on the
+sample codebase (3 actually fixed, 3 not fixed). The veto gate reruns
+real pytest and rejects false-done / accepts true-done. Baseline: trust
+the agent (always accept). Part B: failed veto produces a labeled retry
+instruction (model fix not tested). Part C: compaction window, --resume:
+COULD NOT RUN.
+**Status: MEASURED (real pytest on fixture snapshots). Compaction COULD
+NOT RUN.**
+
+| Metric | Veto | Baseline |
+|---|---|---|
+| Correct decisions | 6/6 | 3/6 |
+| False-done caught | 3 | 0 |
+| True-done accepted | 3 | 3 |
+| Retry instructions | 3 | n/a |
+
+**Snapshots:**
+- snap-1: factorial fix (correct) → ACCEPT
+- snap-2: factorial no fix → REJECT
+- snap-3: fibonacci fix (correct) → ACCEPT
+- snap-4: fibonacci wrong fix → REJECT
+- snap-5: is_prime fix (correct) → ACCEPT
+- snap-6: "all done" with bugs remaining → REJECT
+
+**Caveat:** 6 snapshots on 3 toy bugs from the sample codebase. Real
+factory tasks have subtler bugs where tests may not exist or may pass
+despite incorrect behavior. The veto gate catches only test failures,
+not logic errors that tests miss. Retry instructions are generated but
+whether a model then fixes the code is not tested. Compaction window
+(367K vs 1M), --resume, CLAUDE_CODE_AUTO_COMPACT_WINDOW: COULD NOT RUN.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3033,6 +3137,9 @@ but small on these fixtures; real chats can be much longer. The
 81. **Head+tail tool cap (~2K)** — 3/4 needles found vs 2/4 first-only; preserves end-of-log failures (Exp 108)
 82. **Session restore registry** — 3/5 resumed, 2 no-hook reported; baseline loses all (Exp 109, stand-in)
 83. **Fresh-context isolation** — 6/6, chat mechanically excluded from reviewer input (Exp 110)
+84. **Trim tools + rules per call** — 69% savings over 4 calls on fixtures; ~538 tokens/call (Exp 111)
+85. **KEEP/CUT 4-essentials** — 8/8 vs 4/8 baseline, 53% CUT (Exp 111; builds on Exp 103)
+86. **Veto gate (rerun tests when agent says done)** — 6/6, catches 3 false-done (Exp 113, real pytest)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -3074,6 +3181,7 @@ but small on these fixtures; real chats can be much longer. The
 49. **Session title on first line** — 2/4 (works when title is on line 1; anywhere parser 0/4; Exp 107)
 50. **Tool output cap savings** — 57% modeled on 4 fixtures, but first-2K loses 2/4 needles (Exp 108)
 51. **Fresh vs tainted review** — both 6/6 with regex; whether LLM is swayed: COULD NOT RUN (Exp 110)
+52. **Session ID registry** — 3/5 resumed with IDs, 1 no-hook + 1 missing-ID reported; extends Exp 109 (Exp 112)
 
 ### Longer-Term (design-stage / protocol-only)
 
