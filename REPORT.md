@@ -3050,6 +3050,103 @@ whether a model then fixes the code is not tested. Compaction window
 
 ---
 
+### Experiment 114: Trusted Resume Records Survive a Reboot
+
+**Method:** Extends experiments 109 + 112: each resume record now carries
+an HMAC-SHA256 signature over pane|name|session_id|cmd|cwd using a
+machine-local secret. 6 pre-declared cases: 2 valid records, 1 tampered
+command, 1 wrong cwd, 1 stale/missing ID, 1 foreign-machine record.
+Baseline: accept all records without checking. PROCESS STAND-IN, not Rex.
+Rex, Claude Code, OSC 7577, real reboot: COULD NOT RUN.
+**Status: MEASURED (HMAC verification); Rex/OSC 7577 COULD NOT RUN.**
+
+| Metric | Trusted gate | Baseline (accept all) |
+|---|---|---|
+| Correct decisions | 6/6 | 2/6 |
+| Valid records accepted | 2/2 | 2/2 |
+| Tampered command rejected | Yes | No |
+| Wrong cwd rejected | Yes | No |
+| Stale/missing ID rejected | Yes | No |
+| Foreign-machine rejected | Yes | No |
+
+**Caveat:** Process stand-in with HMAC over fixture fields, not Rex panes
+or OSC 7577 records. The HMAC proves tamper detection works in isolation;
+it does not prove Rex integrates it. A real trial needs: Rex with live
+sessions emitting OSC 7577, a reboot, and verification that only trusted
+records relaunch.
+
+---
+
+### Experiment 115: Prompt-Cache Hit-Rate Accounting + Worker Offload
+
+**Method:** Part A: Hit-rate calculator on 8-turn fixture Anthropic usage
+records. Correct formula: cache_read / (input + cache_read +
+cache_creation). Naive formula: cache_read / input_tokens (wrong —
+input excludes cached tokens). Cache-break detector via prefix hashing
+against pre-declared events (model switch, tool edit, timestamp). Part B:
+Worker offload on Flask repo — 3 real commands, full output vs script
+worker that returns head+tail summary. tiktoken gpt-4o / o200k_base.
+**Status: MEASURED (fixture arithmetic, tiktoken, real Flask repo).
+Anthropic API: COULD NOT RUN.**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Hit rate | Correct formula | 36.2% |
+| | Naive formula | 138.3% (WRONG) |
+| | Difference | +102.1pp (naive inflated) |
+| A: Cache-break detector | Correct | 8/8 |
+| | Model switch detected | Yes |
+| | Tool edit detected | Yes |
+| | Timestamp detected | Yes |
+| B: Worker offload (Flask) | Main context | 653 tokens |
+| | Worker summary | 292 tokens |
+| | Savings | 55.3% |
+
+**Caveat:** Part A's fixture usage records are made up — real Anthropic
+sessions would have different distributions. The naive formula produces
+>100% because cache_read exceeds input_tokens (which excludes cached).
+The correct formula gives 36.2% on these fixtures; real rates depend on
+prompt stability. External claims (GitHub ~1/10 vs ~9/10 hits, ~36k for
+6 MCP servers) are cited only. Part B's worker is a script (subprocess),
+not a model — it returns head+tail, not an LLM summary. The 55.3%
+savings is on 3 small commands; larger grep/test output would save more.
+
+---
+
+### Experiment 116: Repo Harness Audit
+
+**Method:** Checker audits 8 harness properties: lint config, lint runs,
+test suite, tests runnable, CI config, CI runs tests, done-check
+documented, protected paths listed. Run on Flask, requests (real public
+repos), and a deliberately weak fixture (no lint, no tests, no CI).
+Pre-declared expectations for the weak fixture. herdr core + Tailscale,
+herdr Projects: COULD NOT RUN.
+**Status: MEASURED (file checks + real command execution where possible).**
+
+| Repo | Score | Lint config | Tests | CI | CI tests | Done-check | Protected |
+|---|---|---|---|---|---|---|---|
+| Flask | 6/8 | Yes (pyproject.toml) | Yes (486 collected) | Yes | Yes | No | No |
+| requests | 7/8 | Yes (pyproject.toml) | Yes | Yes | No | Yes (Makefile) | Yes (CODEOWNERS) |
+| weak-fixture | 0/8 | No | No | No | No | No | No |
+
+Weak fixture expectations: 6/6 matched.
+
+**Findings:**
+- Flask: strong on lint/tests/CI but lacks a documented done-check and
+  protected-path list.
+- requests: strong overall; CI present but test keyword not found in
+  workflow files (may use tox indirectly). Has CODEOWNERS.
+- weak-fixture: 0/8 as expected — no harness at all.
+
+**Caveat:** File-existence checks + limited command runs (test collection,
+not full suite). Real CI enforcement requires checking actual PR gates and
+branch protection, not just config files. Lint "runs" means the subprocess
+executed, but flake8/ruff were not installed on this VM, so the actual
+lint did not validate code. herdr core + Tailscale, herdr Projects: COULD
+NOT RUN.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3140,6 +3237,10 @@ whether a model then fixes the code is not tested. Compaction window
 84. **Trim tools + rules per call** — 69% savings over 4 calls on fixtures; ~538 tokens/call (Exp 111)
 85. **KEEP/CUT 4-essentials** — 8/8 vs 4/8 baseline, 53% CUT (Exp 111; builds on Exp 103)
 86. **Veto gate (rerun tests when agent says done)** — 6/6, catches 3 false-done (Exp 113, real pytest)
+87. **Trusted resume records (HMAC)** — 6/6 vs 2/6 baseline, rejects tampered/foreign/stale (Exp 114, stand-in)
+88. **Cache-break detector (prefix hash)** — 8/8, catches model switch + tool edit + timestamp (Exp 115)
+89. **Worker offload** — 55.3% savings on 3 Flask commands, script worker (Exp 115)
+90. **Repo harness audit** — Flask 6/8, requests 7/8, weak 0/8; real file/command checks (Exp 116)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -3182,6 +3283,7 @@ whether a model then fixes the code is not tested. Compaction window
 50. **Tool output cap savings** — 57% modeled on 4 fixtures, but first-2K loses 2/4 needles (Exp 108)
 51. **Fresh vs tainted review** — both 6/6 with regex; whether LLM is swayed: COULD NOT RUN (Exp 110)
 52. **Session ID registry** — 3/5 resumed with IDs, 1 no-hook + 1 missing-ID reported; extends Exp 109 (Exp 112)
+53. **Cache hit-rate formula** — correct 36.2% vs naive 138.3% on fixtures; naive inflated (Exp 115)
 
 ### Longer-Term (design-stage / protocol-only)
 

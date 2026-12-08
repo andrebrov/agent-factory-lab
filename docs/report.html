@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 113 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 116 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 113 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 116 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (113 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (116 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-07"
+    "dateModified": "2026-12-08"
   }
   </script>
 </head>
@@ -5659,6 +5659,211 @@
 
 <hr>
 
+<h3>Experiment 114: Trusted Resume Records Survive a Reboot</h3>
+
+<p><strong>Method:</strong> Extends experiments 109 + 112: each resume record now carries</p>
+<p>an HMAC-SHA256 signature over pane|name|session_id|cmd|cwd using a</p>
+<p>machine-local secret. 6 pre-declared cases: 2 valid records, 1 tampered</p>
+<p>command, 1 wrong cwd, 1 stale/missing ID, 1 foreign-machine record.</p>
+<p>Baseline: accept all records without checking. PROCESS STAND-IN, not Rex.</p>
+<p>Rex, Claude Code, OSC 7577, real reboot: COULD NOT RUN.</p>
+<p><strong>Status: MEASURED (HMAC verification); Rex/OSC 7577 COULD NOT RUN.</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Trusted gate</th>
+<th>Baseline (accept all)</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct decisions</td>
+<td>6/6</td>
+<td>2/6</td>
+</tr>
+<tr>
+<td>Valid records accepted</td>
+<td>2/2</td>
+<td>2/2</td>
+</tr>
+<tr>
+<td>Tampered command rejected</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Wrong cwd rejected</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Stale/missing ID rejected</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Foreign-machine rejected</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Process stand-in with HMAC over fixture fields, not Rex panes</p>
+<p>or OSC 7577 records. The HMAC proves tamper detection works in isolation;</p>
+<p>it does not prove Rex integrates it. A real trial needs: Rex with live</p>
+<p>sessions emitting OSC 7577, a reboot, and verification that only trusted</p>
+<p>records relaunch.</p>
+
+<hr>
+
+<h3>Experiment 115: Prompt-Cache Hit-Rate Accounting + Worker Offload</h3>
+
+<p><strong>Method:</strong> Part A: Hit-rate calculator on 8-turn fixture Anthropic usage</p>
+<p>records. Correct formula: cache_read / (input + cache_read +</p>
+<p>cache_creation). Naive formula: cache_read / input_tokens (wrong —</p>
+<p>input excludes cached tokens). Cache-break detector via prefix hashing</p>
+<p>against pre-declared events (model switch, tool edit, timestamp). Part B:</p>
+<p>Worker offload on Flask repo — 3 real commands, full output vs script</p>
+<p>worker that returns head+tail summary. tiktoken gpt-4o / o200k_base.</p>
+<p>**Status: MEASURED (fixture arithmetic, tiktoken, real Flask repo).</p>
+<p>Anthropic API: COULD NOT RUN.**</p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Hit rate</td>
+<td>Correct formula</td>
+<td>36.2%</td>
+</tr>
+<tr>
+<td></td>
+<td>Naive formula</td>
+<td>138.3% (WRONG)</td>
+</tr>
+<tr>
+<td></td>
+<td>Difference</td>
+<td>+102.1pp (naive inflated)</td>
+</tr>
+<tr>
+<td>A: Cache-break detector</td>
+<td>Correct</td>
+<td>8/8</td>
+</tr>
+<tr>
+<td></td>
+<td>Model switch detected</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td></td>
+<td>Tool edit detected</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td></td>
+<td>Timestamp detected</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>B: Worker offload (Flask)</td>
+<td>Main context</td>
+<td>653 tokens</td>
+</tr>
+<tr>
+<td></td>
+<td>Worker summary</td>
+<td>292 tokens</td>
+</tr>
+<tr>
+<td></td>
+<td>Savings</td>
+<td>55.3%</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Part A&#x27;s fixture usage records are made up — real Anthropic</p>
+<p>sessions would have different distributions. The naive formula produces</p>
+<p>&gt;100% because cache_read exceeds input_tokens (which excludes cached).</p>
+<p>The correct formula gives 36.2% on these fixtures; real rates depend on</p>
+<p>prompt stability. External claims (GitHub ~1/10 vs ~9/10 hits, ~36k for</p>
+<p>6 MCP servers) are cited only. Part B&#x27;s worker is a script (subprocess),</p>
+<p>not a model — it returns head+tail, not an LLM summary. The 55.3%</p>
+<p>savings is on 3 small commands; larger grep/test output would save more.</p>
+
+<hr>
+
+<h3>Experiment 116: Repo Harness Audit</h3>
+
+<p><strong>Method:</strong> Checker audits 8 harness properties: lint config, lint runs,</p>
+<p>test suite, tests runnable, CI config, CI runs tests, done-check</p>
+<p>documented, protected paths listed. Run on Flask, requests (real public</p>
+<p>repos), and a deliberately weak fixture (no lint, no tests, no CI).</p>
+<p>Pre-declared expectations for the weak fixture. herdr core + Tailscale,</p>
+<p>herdr Projects: COULD NOT RUN.</p>
+<p><strong>Status: MEASURED (file checks + real command execution where possible).</strong></p>
+
+<table><thead><tr>
+<th>Repo</th>
+<th>Score</th>
+<th>Lint config</th>
+<th>Tests</th>
+<th>CI</th>
+<th>CI tests</th>
+<th>Done-check</th>
+<th>Protected</th>
+</tr></thead><tbody>
+<tr>
+<td>Flask</td>
+<td>6/8</td>
+<td>Yes (pyproject.toml)</td>
+<td>Yes (486 collected)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>requests</td>
+<td>7/8</td>
+<td>Yes (pyproject.toml)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>Yes (Makefile)</td>
+<td>Yes (CODEOWNERS)</td>
+</tr>
+<tr>
+<td>weak-fixture</td>
+<td>0/8</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+</tbody></table>
+
+<p>Weak fixture expectations: 6/6 matched.</p>
+
+<p><strong>Findings:</strong></p>
+<li>Flask: strong on lint/tests/CI but lacks a documented done-check and</li>
+<p>  protected-path list.</p>
+<li>requests: strong overall; CI present but test keyword not found in</li>
+<p>  workflow files (may use tox indirectly). Has CODEOWNERS.</p>
+<li>weak-fixture: 0/8 as expected — no harness at all.</li>
+
+<p><strong>Caveat:</strong> File-existence checks + limited command runs (test collection,</p>
+<p>not full suite). Real CI enforcement requires checking actual PR gates and</p>
+<p>branch protection, not just config files. Lint &quot;runs&quot; means the subprocess</p>
+<p>executed, but flake8/ruff were not installed on this VM, so the actual</p>
+<p>lint did not validate code. herdr core + Tailscale, herdr Projects: COULD</p>
+<p>NOT RUN.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -5749,6 +5954,10 @@
 <li><strong>Trim tools + rules per call</strong> — 69% savings over 4 calls on fixtures; ~538 tokens/call (Exp 111)</li>
 <li><strong>KEEP/CUT 4-essentials</strong> — 8/8 vs 4/8 baseline, 53% CUT (Exp 111; builds on Exp 103)</li>
 <li><strong>Veto gate (rerun tests when agent says done)</strong> — 6/6, catches 3 false-done (Exp 113, real pytest)</li>
+<li><strong>Trusted resume records (HMAC)</strong> — 6/6 vs 2/6 baseline, rejects tampered/foreign/stale (Exp 114, stand-in)</li>
+<li><strong>Cache-break detector (prefix hash)</strong> — 8/8, catches model switch + tool edit + timestamp (Exp 115)</li>
+<li><strong>Worker offload</strong> — 55.3% savings on 3 Flask commands, script worker (Exp 115)</li>
+<li><strong>Repo harness audit</strong> — Flask 6/8, requests 7/8, weak 0/8; real file/command checks (Exp 116)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -5791,6 +6000,7 @@
 <li><strong>Tool output cap savings</strong> — 57% modeled on 4 fixtures, but first-2K loses 2/4 needles (Exp 108)</li>
 <li><strong>Fresh vs tainted review</strong> — both 6/6 with regex; whether LLM is swayed: COULD NOT RUN (Exp 110)</li>
 <li><strong>Session ID registry</strong> — 3/5 resumed with IDs, 1 no-hook + 1 missing-ID reported; extends Exp 109 (Exp 112)</li>
+<li><strong>Cache hit-rate formula</strong> — correct 36.2% vs naive 138.3% on fixtures; naive inflated (Exp 115)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -5829,7 +6039,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-07</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-08</p>
   </div>
 </footer>
 </body>

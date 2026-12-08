@@ -495,8 +495,20 @@ echo "── Experiment 113: Veto Gate + Compaction ──"
 python3 experiments/113_veto_and_compact/run.py
 echo ""
 
+echo "── Experiment 114: Trusted Resume Records ──"
+python3 experiments/114_trusted_resume/run.py
+echo ""
+
+echo "── Experiment 115: Cache Hit-Rate + Worker Offload ──"
+python3 experiments/115_cache_hit_rate/run.py
+echo ""
+
+echo "── Experiment 116: Repo Harness Audit ──"
+python3 experiments/116_repo_harness_audit/run.py
+echo ""
+
 echo "=============================================="
-echo "All 113 experiments complete. See results.json"
+echo "All 116 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="
