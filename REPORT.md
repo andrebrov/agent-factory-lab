@@ -3147,6 +3147,100 @@ NOT RUN.
 
 ---
 
+### Experiment 117: Harness Tax — Tool Definitions, MCP Schemas, System Prompt
+
+**Method:** Token counter over fixture tool-definition catalogs using
+tiktoken gpt-4o / o200k_base. Full catalog (23 tools + 3 MCP server
+schemas) vs minimal (4 tools) vs on-demand (6 called tools, 17 as stubs).
+Fixture usage log declares which tools get called in a "fix auth bug"
+task. External claims (HarnessTax 2.1x, 31%, 58k→10k) cited only.
+**Status: MEASURED (tiktoken on fixture text). No real sessions.**
+
+| Catalog | Tools | MCP | Tokens | Bytes |
+|---|---|---|---|---|
+| Full (23 + 3 MCP) | 23 | 3 | 1,225 | 4,823 |
+| Minimal (4 tools) | 4 | 0 | 198 | 826 |
+| On-demand trimmed | 6 | 0 | 356 | 1,437 |
+
+| Metric | Value |
+|---|---|
+| Full → Minimal savings | 84% (1,027 tokens) |
+| Full → On-demand savings | 71% (869 tokens) |
+| Full / Minimal ratio | 6.2x |
+| Never-called tools | 17 of 23 |
+| Never-called def tokens | 77% of tool definitions |
+| MCP schema overhead | 101 tokens (3 servers) |
+
+**Caveat:** Fixture tool catalogs, not real Claude Code tool lists or MCP
+server schemas. The 77% never-called share is from a fixture usage log
+where only 6 of 23 tools are called; real sessions may call more tools.
+The 6.2x ratio is higher than the HarnessTax 2.1x claim because our
+fixture has more unused tools; this is NOT a reproduction of that result.
+External claims (2.1x, 31%, 58k→10k) are cited only.
+
+---
+
+### Experiment 118: Stale Documentation vs Existing Code + Written Done-Check
+
+**Method:** Part A: Deterministic regex checker for doc-vs-code convention
+disagreements on 7 pre-declared fixture projects (quote style, test
+command, naming, indentation). Includes tricky cases (test-file exemption,
+tabs vs spaces). Baseline: only checks for the word "deprecated." Part B:
+Done-check audit on Flask, requests, and weak fixture (extends exp 116).
+Whether the stale-doc sentence actually changes model behavior: COULD NOT
+RUN. External claim (90.1%→3.2%) cited only.
+**Status: MEASURED (regex checker, file audit). Model: COULD NOT RUN.**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Disagreement checker | Correct | 7/7 |
+| | Baseline ("deprecated" only) | 3/7 |
+| | Conventions checked | 5 (quotes, test framework, naming, indentation, production-only) |
+| B: Done-check | Flask | Yes (pyproject.toml, "pre-commit") |
+| | requests | Yes (Makefile, "pytest") |
+| | weak-fixture | No (expected) |
+
+**Note:** Experiment 116 reported Flask as having no done-check (scoring
+it 6/8). This experiment's broader keyword search finds "pre-commit" in
+Flask's pyproject.toml, correcting that to 7/8 for Flask.
+
+**Caveat:** 7 fixture projects with deliberately clear disagreements; real
+stale docs are subtler (e.g. a function signature that changed, an
+endpoint that moved). The regex checker catches textual conventions only,
+not semantic disagreements. Lint was not rerun (lint tools not installed).
+Whether the stale-doc sentence changes model behavior: COULD NOT RUN.
+
+---
+
+### Experiment 119: Main Session Marked Idle While Subagents Still Work
+
+**Method:** 8 pre-declared fixture process-tree cases: parent state
+(idle/busy) + child/subagent states (running/done/unknown/exited_no_close).
+Compare parent-only rule (status = parent state, baseline — the reported
+herdr behavior) vs composite rule (done only if parent idle AND no child
+still running). herdr, Rex: COULD NOT RUN.
+**Status: MEASURED (logic evaluation on pre-declared fixtures).**
+
+| Metric | Composite | Parent-only (baseline) |
+|---|---|---|
+| Correct decisions | 8/8 | 4/8 |
+| False-idle decisions | 0 | 4 |
+
+**Cases where parent-only gives false idle:**
+- s1: parent idle, 2 children running
+- s5: parent idle, 1 child running + 1 orphaned
+- s6: parent idle, child exited without close event (ambiguous)
+- s7: parent idle, 1 child done + 1 still running
+
+**Caveat:** 8 fixture cases, logic evaluation on data structures. Real
+herdr/Rex status depends on IPC, event delivery, process management, and
+pane lifecycle details. The composite rule catches the false-idle pattern
+but introduces an "unknown" state for ambiguous exits (s6), which the
+parent-only rule avoids by being simpler. Rex it2 pane close behavior:
+COULD NOT RUN (not reported).
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3241,6 +3335,8 @@ NOT RUN.
 88. **Cache-break detector (prefix hash)** — 8/8, catches model switch + tool edit + timestamp (Exp 115)
 89. **Worker offload** — 55.3% savings on 3 Flask commands, script worker (Exp 115)
 90. **Repo harness audit** — Flask 6/8, requests 7/8, weak 0/8; real file/command checks (Exp 116)
+91. **Doc-vs-code disagreement checker** — 7/7 vs 3/7 baseline; regex on fixture conventions (Exp 118)
+92. **Composite parent+children status** — 8/8 vs 4/8 parent-only; catches 4 false-idle (Exp 119)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -3284,6 +3380,8 @@ NOT RUN.
 51. **Fresh vs tainted review** — both 6/6 with regex; whether LLM is swayed: COULD NOT RUN (Exp 110)
 52. **Session ID registry** — 3/5 resumed with IDs, 1 no-hook + 1 missing-ID reported; extends Exp 109 (Exp 112)
 53. **Cache hit-rate formula** — correct 36.2% vs naive 138.3% on fixtures; naive inflated (Exp 115)
+54. **Harness tax** — full catalog 6.2x minimal; 77% of def tokens from never-called tools (fixture; Exp 117)
+55. **Done-check audit correction** — Flask has pre-commit in pyproject.toml (corrects Exp 116 from 6/8 to 7/8; Exp 118)
 
 ### Longer-Term (design-stage / protocol-only)
 

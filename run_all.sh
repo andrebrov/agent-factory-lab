@@ -507,8 +507,20 @@ echo "── Experiment 116: Repo Harness Audit ──"
 python3 experiments/116_repo_harness_audit/run.py
 echo ""
 
+echo "── Experiment 117: Harness Tax ──"
+python3 experiments/117_harness_tax/run.py
+echo ""
+
+echo "── Experiment 118: Stale Docs + Done-Check ──"
+python3 experiments/118_stale_docs/run.py
+echo ""
+
+echo "── Experiment 119: Idle Parent ──"
+python3 experiments/119_idle_parent/run.py
+echo ""
+
 echo "=============================================="
-echo "All 116 experiments complete. See results.json"
+echo "All 119 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

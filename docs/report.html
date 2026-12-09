@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 116 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 119 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 116 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 119 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (116 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (119 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-08"
+    "dateModified": "2026-12-09"
   }
   </script>
 </head>
@@ -5864,6 +5864,185 @@
 
 <hr>
 
+<h3>Experiment 117: Harness Tax — Tool Definitions, MCP Schemas, System Prompt</h3>
+
+<p><strong>Method:</strong> Token counter over fixture tool-definition catalogs using</p>
+<p>tiktoken gpt-4o / o200k_base. Full catalog (23 tools + 3 MCP server</p>
+<p>schemas) vs minimal (4 tools) vs on-demand (6 called tools, 17 as stubs).</p>
+<p>Fixture usage log declares which tools get called in a &quot;fix auth bug&quot;</p>
+<p>task. External claims (HarnessTax 2.1x, 31%, 58k→10k) cited only.</p>
+<p><strong>Status: MEASURED (tiktoken on fixture text). No real sessions.</strong></p>
+
+<table><thead><tr>
+<th>Catalog</th>
+<th>Tools</th>
+<th>MCP</th>
+<th>Tokens</th>
+<th>Bytes</th>
+</tr></thead><tbody>
+<tr>
+<td>Full (23 + 3 MCP)</td>
+<td>23</td>
+<td>3</td>
+<td>1,225</td>
+<td>4,823</td>
+</tr>
+<tr>
+<td>Minimal (4 tools)</td>
+<td>4</td>
+<td>0</td>
+<td>198</td>
+<td>826</td>
+</tr>
+<tr>
+<td>On-demand trimmed</td>
+<td>6</td>
+<td>0</td>
+<td>356</td>
+<td>1,437</td>
+</tr>
+</tbody></table>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Full → Minimal savings</td>
+<td>84% (1,027 tokens)</td>
+</tr>
+<tr>
+<td>Full → On-demand savings</td>
+<td>71% (869 tokens)</td>
+</tr>
+<tr>
+<td>Full / Minimal ratio</td>
+<td>6.2x</td>
+</tr>
+<tr>
+<td>Never-called tools</td>
+<td>17 of 23</td>
+</tr>
+<tr>
+<td>Never-called def tokens</td>
+<td>77% of tool definitions</td>
+</tr>
+<tr>
+<td>MCP schema overhead</td>
+<td>101 tokens (3 servers)</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Fixture tool catalogs, not real Claude Code tool lists or MCP</p>
+<p>server schemas. The 77% never-called share is from a fixture usage log</p>
+<p>where only 6 of 23 tools are called; real sessions may call more tools.</p>
+<p>The 6.2x ratio is higher than the HarnessTax 2.1x claim because our</p>
+<p>fixture has more unused tools; this is NOT a reproduction of that result.</p>
+<p>External claims (2.1x, 31%, 58k→10k) are cited only.</p>
+
+<hr>
+
+<h3>Experiment 118: Stale Documentation vs Existing Code + Written Done-Check</h3>
+
+<p><strong>Method:</strong> Part A: Deterministic regex checker for doc-vs-code convention</p>
+<p>disagreements on 7 pre-declared fixture projects (quote style, test</p>
+<p>command, naming, indentation). Includes tricky cases (test-file exemption,</p>
+<p>tabs vs spaces). Baseline: only checks for the word &quot;deprecated.&quot; Part B:</p>
+<p>Done-check audit on Flask, requests, and weak fixture (extends exp 116).</p>
+<p>Whether the stale-doc sentence actually changes model behavior: COULD NOT</p>
+<p>RUN. External claim (90.1%→3.2%) cited only.</p>
+<p><strong>Status: MEASURED (regex checker, file audit). Model: COULD NOT RUN.</strong></p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Disagreement checker</td>
+<td>Correct</td>
+<td>7/7</td>
+</tr>
+<tr>
+<td></td>
+<td>Baseline (&quot;deprecated&quot; only)</td>
+<td>3/7</td>
+</tr>
+<tr>
+<td></td>
+<td>Conventions checked</td>
+<td>5 (quotes, test framework, naming, indentation, production-only)</td>
+</tr>
+<tr>
+<td>B: Done-check</td>
+<td>Flask</td>
+<td>Yes (pyproject.toml, &quot;pre-commit&quot;)</td>
+</tr>
+<tr>
+<td></td>
+<td>requests</td>
+<td>Yes (Makefile, &quot;pytest&quot;)</td>
+</tr>
+<tr>
+<td></td>
+<td>weak-fixture</td>
+<td>No (expected)</td>
+</tr>
+</tbody></table>
+
+<p><strong>Note:</strong> Experiment 116 reported Flask as having no done-check (scoring</p>
+<p>it 6/8). This experiment&#x27;s broader keyword search finds &quot;pre-commit&quot; in</p>
+<p>Flask&#x27;s pyproject.toml, correcting that to 7/8 for Flask.</p>
+
+<p><strong>Caveat:</strong> 7 fixture projects with deliberately clear disagreements; real</p>
+<p>stale docs are subtler (e.g. a function signature that changed, an</p>
+<p>endpoint that moved). The regex checker catches textual conventions only,</p>
+<p>not semantic disagreements. Lint was not rerun (lint tools not installed).</p>
+<p>Whether the stale-doc sentence changes model behavior: COULD NOT RUN.</p>
+
+<hr>
+
+<h3>Experiment 119: Main Session Marked Idle While Subagents Still Work</h3>
+
+<p><strong>Method:</strong> 8 pre-declared fixture process-tree cases: parent state</p>
+<p>(idle/busy) + child/subagent states (running/done/unknown/exited_no_close).</p>
+<p>Compare parent-only rule (status = parent state, baseline — the reported</p>
+<p>herdr behavior) vs composite rule (done only if parent idle AND no child</p>
+<p>still running). herdr, Rex: COULD NOT RUN.</p>
+<p><strong>Status: MEASURED (logic evaluation on pre-declared fixtures).</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Composite</th>
+<th>Parent-only (baseline)</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct decisions</td>
+<td>8/8</td>
+<td>4/8</td>
+</tr>
+<tr>
+<td>False-idle decisions</td>
+<td>0</td>
+<td>4</td>
+</tr>
+</tbody></table>
+
+<p><strong>Cases where parent-only gives false idle:</strong></p>
+<li>s1: parent idle, 2 children running</li>
+<li>s5: parent idle, 1 child running + 1 orphaned</li>
+<li>s6: parent idle, child exited without close event (ambiguous)</li>
+<li>s7: parent idle, 1 child done + 1 still running</li>
+
+<p><strong>Caveat:</strong> 8 fixture cases, logic evaluation on data structures. Real</p>
+<p>herdr/Rex status depends on IPC, event delivery, process management, and</p>
+<p>pane lifecycle details. The composite rule catches the false-idle pattern</p>
+<p>but introduces an &quot;unknown&quot; state for ambiguous exits (s6), which the</p>
+<p>parent-only rule avoids by being simpler. Rex it2 pane close behavior:</p>
+<p>COULD NOT RUN (not reported).</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -5958,6 +6137,8 @@
 <li><strong>Cache-break detector (prefix hash)</strong> — 8/8, catches model switch + tool edit + timestamp (Exp 115)</li>
 <li><strong>Worker offload</strong> — 55.3% savings on 3 Flask commands, script worker (Exp 115)</li>
 <li><strong>Repo harness audit</strong> — Flask 6/8, requests 7/8, weak 0/8; real file/command checks (Exp 116)</li>
+<li><strong>Doc-vs-code disagreement checker</strong> — 7/7 vs 3/7 baseline; regex on fixture conventions (Exp 118)</li>
+<li><strong>Composite parent+children status</strong> — 8/8 vs 4/8 parent-only; catches 4 false-idle (Exp 119)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -6001,6 +6182,8 @@
 <li><strong>Fresh vs tainted review</strong> — both 6/6 with regex; whether LLM is swayed: COULD NOT RUN (Exp 110)</li>
 <li><strong>Session ID registry</strong> — 3/5 resumed with IDs, 1 no-hook + 1 missing-ID reported; extends Exp 109 (Exp 112)</li>
 <li><strong>Cache hit-rate formula</strong> — correct 36.2% vs naive 138.3% on fixtures; naive inflated (Exp 115)</li>
+<li><strong>Harness tax</strong> — full catalog 6.2x minimal; 77% of def tokens from never-called tools (fixture; Exp 117)</li>
+<li><strong>Done-check audit correction</strong> — Flask has pre-commit in pyproject.toml (corrects Exp 116 from 6/8 to 7/8; Exp 118)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -6039,7 +6222,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-08</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-09</p>
   </div>
 </footer>
 </body>
