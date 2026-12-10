@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 119 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 122 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 119 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 122 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (119 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (122 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-09"
+    "dateModified": "2026-12-10"
   }
   </script>
 </head>
@@ -6043,6 +6043,168 @@
 
 <hr>
 
+<h3>Experiment 120: Shared Quota — Written Priority Rule vs Per-Call Price</h3>
+
+<p><strong>Method:</strong> Scripted simulation (NOT LLM agents, NOT Anthropic&#x27;s</p>
+<p>simulation): 20 workers share a 200 requests/hour budget. Each worker</p>
+<p>issues requests at 0.8/min (15% urgent), seeded RNG, 5 seeds. Three</p>
+<p>pre-declared policies: (a) FCFS, (b) per-call price (elasticity 0.3),</p>
+<p>(c) priority rule (non-urgent capped at 40% of budget). External claim</p>
+<p>(50 agents, ~20% urgent, $1/call no effect, rule → all) is cited only.</p>
+<p><strong>Status: SIMULATED (scripted RNG, stated parameters).</strong></p>
+
+<table><thead><tr>
+<th>Policy</th>
+<th>Avg urgent served</th>
+<th>Range (5 seeds)</th>
+</tr></thead><tbody>
+<tr>
+<td>FCFS</td>
+<td>21.3%</td>
+<td>18.0–23.7%</td>
+</tr>
+<tr>
+<td>Price (elasticity 0.3)</td>
+<td>26.7%</td>
+<td>25.9–27.5%</td>
+</tr>
+<tr>
+<td>Priority rule (40% cap)</td>
+<td>85.8%</td>
+<td>75.9–93.0%</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> 20 workers with scripted RNG, not Anthropic&#x27;s 50-agent</p>
+<p>simulation. Parameters (workers, budget, rates, elasticity, cap) are</p>
+<p>stated and were not tuned to match the external claims. The elasticity</p>
+<p>0.3 models a modest demand reduction from pricing; real elasticity is</p>
+<p>unknown. The priority rule&#x27;s 85.8% is high because the cap strongly</p>
+<p>limits non-urgent traffic, freeing budget for urgent requests. FCFS</p>
+<p>21.3% is similar to the external ~20% claim, but this is coincidental</p>
+<p>given different parameters.</p>
+
+<hr>
+
+<h3>Experiment 121: Rulebook Growth and Caps</h3>
+
+<p><strong>Method:</strong> Simulated AGENTS.md-like rulebook with stated probabilities:</p>
+<p>add 0.25/day, delete 0.02/day, keep-mark 0.15, over 90 days. Four</p>
+<p>policies: (a) uncapped, (b) cap of 15, (c) 7-day expiry unless marked</p>
+<p>kept, (d) cap + expiry. Token counts via tiktoken gpt-4o / o200k_base.</p>
+<p>External claim (&gt;1/5 add, ~1/100 delete) differs from our parameters.</p>
+<p><strong>Status: SIMULATED (rule-count model, stated parameters).</strong></p>
+
+<table><thead><tr>
+<th>Policy</th>
+<th>Rules @day 90</th>
+<th>Tokens @day 90</th>
+<th>Kept surviving</th>
+<th>vs uncapped</th>
+</tr></thead><tbody>
+<tr>
+<td>uncapped</td>
+<td>30</td>
+<td>384</td>
+<td>3/30</td>
+<td>—</td>
+</tr>
+<tr>
+<td>cap (15)</td>
+<td>15</td>
+<td>196</td>
+<td>3/15</td>
+<td>49% smaller</td>
+</tr>
+<tr>
+<td>expiry (7d)</td>
+<td>4</td>
+<td>52</td>
+<td>3/4</td>
+<td>87% smaller</td>
+</tr>
+<tr>
+<td>cap + expiry</td>
+<td>4</td>
+<td>52</td>
+<td>3/4</td>
+<td>87% smaller</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Simulated add/delete probabilities, not real session data.</p>
+<p>The external claim (&gt;1/5 add, ~1/100 delete) uses different parameters.</p>
+<p>&quot;Kept&quot; rules survive all policies, which is by design. The 7-day expiry</p>
+<p>is aggressive — real teams may need 14 or 30 days. With these parameters,</p>
+<p>expiry alone is as effective as cap + expiry because few rules last 7</p>
+<p>days anyway. This is a rule-count simulation, not a measure of whether</p>
+<p>capped rulebooks produce better agent behavior.</p>
+
+<hr>
+
+<h3>Experiment 122: Regression Watcher</h3>
+
+<p><strong>Method:</strong> Deterministic watcher SCRIPT (not an agent) on a local git</p>
+<p>repo with 7 pre-declared commits: 2 fixes, 2 regressions (reverting fix</p>
+<p>lines), 3 unrelated. Watcher compares later diffs against earlier fix</p>
+<p>diffs (lines added by a fix that a later commit removes). Baseline: no</p>
+<p>watcher (never flags). herdr: COULD NOT RUN.</p>
+<p><strong>Status: MEASURED (real git diffs on local repo).</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Watcher</th>
+<th>Baseline (no watcher)</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct</td>
+<td>7/7</td>
+<td>5/7</td>
+</tr>
+<tr>
+<td>True positives</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td>False positives</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>True negatives</td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr>
+<td>False negatives</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>100%</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Recall</td>
+<td>100%</td>
+<td>0%</td>
+</tr>
+</tbody></table>
+
+<p><strong>Commits:</strong> c1 initial → c2 fix factorial → c3 unrelated → c4 REVERT</p>
+<p>factorial fix → c5 unrelated → c6 fix validation → c7 DELETE validation.</p>
+
+<p><strong>Caveat:</strong> 7 commits, 2 regressions, all regressions are literal line</p>
+<p>reversions. Real regressions can be semantic (behavior changes without</p>
+<p>exact line revert). The watcher is a script using <code>git diff</code>, not an</p>
+<p>agent reading terminals. 100% precision/recall on this small set does</p>
+<p>not predict performance on real repos with refactoring, partial reverts,</p>
+<p>or behavioral regressions.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -6139,6 +6301,7 @@
 <li><strong>Repo harness audit</strong> — Flask 6/8, requests 7/8, weak 0/8; real file/command checks (Exp 116)</li>
 <li><strong>Doc-vs-code disagreement checker</strong> — 7/7 vs 3/7 baseline; regex on fixture conventions (Exp 118)</li>
 <li><strong>Composite parent+children status</strong> — 8/8 vs 4/8 parent-only; catches 4 false-idle (Exp 119)</li>
+<li><strong>Regression watcher (diff-based)</strong> — 7/7, 100% precision/recall on 2 literal reversions (Exp 122, script)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -6184,6 +6347,8 @@
 <li><strong>Cache hit-rate formula</strong> — correct 36.2% vs naive 138.3% on fixtures; naive inflated (Exp 115)</li>
 <li><strong>Harness tax</strong> — full catalog 6.2x minimal; 77% of def tokens from never-called tools (fixture; Exp 117)</li>
 <li><strong>Done-check audit correction</strong> — Flask has pre-commit in pyproject.toml (corrects Exp 116 from 6/8 to 7/8; Exp 118)</li>
+<li><strong>Written priority rule</strong> — 85.8% urgent served vs FCFS 21.3% (scripted sim, 20 workers; Exp 120)</li>
+<li><strong>Rulebook cap + expiry</strong> — 87% smaller than uncapped at day 90; kept rules survive (sim; Exp 121)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -6222,7 +6387,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-09</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-10</p>
   </div>
 </footer>
 </body>

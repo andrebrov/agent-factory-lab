@@ -3241,6 +3241,90 @@ COULD NOT RUN (not reported).
 
 ---
 
+### Experiment 120: Shared Quota — Written Priority Rule vs Per-Call Price
+
+**Method:** Scripted simulation (NOT LLM agents, NOT Anthropic's
+simulation): 20 workers share a 200 requests/hour budget. Each worker
+issues requests at 0.8/min (15% urgent), seeded RNG, 5 seeds. Three
+pre-declared policies: (a) FCFS, (b) per-call price (elasticity 0.3),
+(c) priority rule (non-urgent capped at 40% of budget). External claim
+(50 agents, ~20% urgent, $1/call no effect, rule → all) is cited only.
+**Status: SIMULATED (scripted RNG, stated parameters).**
+
+| Policy | Avg urgent served | Range (5 seeds) |
+|---|---|---|
+| FCFS | 21.3% | 18.0–23.7% |
+| Price (elasticity 0.3) | 26.7% | 25.9–27.5% |
+| Priority rule (40% cap) | 85.8% | 75.9–93.0% |
+
+**Caveat:** 20 workers with scripted RNG, not Anthropic's 50-agent
+simulation. Parameters (workers, budget, rates, elasticity, cap) are
+stated and were not tuned to match the external claims. The elasticity
+0.3 models a modest demand reduction from pricing; real elasticity is
+unknown. The priority rule's 85.8% is high because the cap strongly
+limits non-urgent traffic, freeing budget for urgent requests. FCFS
+21.3% is similar to the external ~20% claim, but this is coincidental
+given different parameters.
+
+---
+
+### Experiment 121: Rulebook Growth and Caps
+
+**Method:** Simulated AGENTS.md-like rulebook with stated probabilities:
+add 0.25/day, delete 0.02/day, keep-mark 0.15, over 90 days. Four
+policies: (a) uncapped, (b) cap of 15, (c) 7-day expiry unless marked
+kept, (d) cap + expiry. Token counts via tiktoken gpt-4o / o200k_base.
+External claim (>1/5 add, ~1/100 delete) differs from our parameters.
+**Status: SIMULATED (rule-count model, stated parameters).**
+
+| Policy | Rules @day 90 | Tokens @day 90 | Kept surviving | vs uncapped |
+|---|---|---|---|---|
+| uncapped | 30 | 384 | 3/30 | — |
+| cap (15) | 15 | 196 | 3/15 | 49% smaller |
+| expiry (7d) | 4 | 52 | 3/4 | 87% smaller |
+| cap + expiry | 4 | 52 | 3/4 | 87% smaller |
+
+**Caveat:** Simulated add/delete probabilities, not real session data.
+The external claim (>1/5 add, ~1/100 delete) uses different parameters.
+"Kept" rules survive all policies, which is by design. The 7-day expiry
+is aggressive — real teams may need 14 or 30 days. With these parameters,
+expiry alone is as effective as cap + expiry because few rules last 7
+days anyway. This is a rule-count simulation, not a measure of whether
+capped rulebooks produce better agent behavior.
+
+---
+
+### Experiment 122: Regression Watcher
+
+**Method:** Deterministic watcher SCRIPT (not an agent) on a local git
+repo with 7 pre-declared commits: 2 fixes, 2 regressions (reverting fix
+lines), 3 unrelated. Watcher compares later diffs against earlier fix
+diffs (lines added by a fix that a later commit removes). Baseline: no
+watcher (never flags). herdr: COULD NOT RUN.
+**Status: MEASURED (real git diffs on local repo).**
+
+| Metric | Watcher | Baseline (no watcher) |
+|---|---|---|
+| Correct | 7/7 | 5/7 |
+| True positives | 2 | 0 |
+| False positives | 0 | 0 |
+| True negatives | 5 | 5 |
+| False negatives | 0 | 2 |
+| Precision | 100% | n/a |
+| Recall | 100% | 0% |
+
+**Commits:** c1 initial → c2 fix factorial → c3 unrelated → c4 REVERT
+factorial fix → c5 unrelated → c6 fix validation → c7 DELETE validation.
+
+**Caveat:** 7 commits, 2 regressions, all regressions are literal line
+reversions. Real regressions can be semantic (behavior changes without
+exact line revert). The watcher is a script using `git diff`, not an
+agent reading terminals. 100% precision/recall on this small set does
+not predict performance on real repos with refactoring, partial reverts,
+or behavioral regressions.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3337,6 +3421,7 @@ COULD NOT RUN (not reported).
 90. **Repo harness audit** — Flask 6/8, requests 7/8, weak 0/8; real file/command checks (Exp 116)
 91. **Doc-vs-code disagreement checker** — 7/7 vs 3/7 baseline; regex on fixture conventions (Exp 118)
 92. **Composite parent+children status** — 8/8 vs 4/8 parent-only; catches 4 false-idle (Exp 119)
+93. **Regression watcher (diff-based)** — 7/7, 100% precision/recall on 2 literal reversions (Exp 122, script)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -3382,6 +3467,8 @@ COULD NOT RUN (not reported).
 53. **Cache hit-rate formula** — correct 36.2% vs naive 138.3% on fixtures; naive inflated (Exp 115)
 54. **Harness tax** — full catalog 6.2x minimal; 77% of def tokens from never-called tools (fixture; Exp 117)
 55. **Done-check audit correction** — Flask has pre-commit in pyproject.toml (corrects Exp 116 from 6/8 to 7/8; Exp 118)
+56. **Written priority rule** — 85.8% urgent served vs FCFS 21.3% (scripted sim, 20 workers; Exp 120)
+57. **Rulebook cap + expiry** — 87% smaller than uncapped at day 90; kept rules survive (sim; Exp 121)
 
 ### Longer-Term (design-stage / protocol-only)
 

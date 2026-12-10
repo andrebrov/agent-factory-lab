@@ -519,8 +519,20 @@ echo "── Experiment 119: Idle Parent ──"
 python3 experiments/119_idle_parent/run.py
 echo ""
 
+echo "── Experiment 120: Shared Quota ──"
+python3 experiments/120_shared_quota/run.py
+echo ""
+
+echo "── Experiment 121: Rulebook Growth ──"
+python3 experiments/121_rulebook_growth/run.py
+echo ""
+
+echo "── Experiment 122: Regression Watcher ──"
+python3 experiments/122_regression_watcher/run.py
+echo ""
+
 echo "=============================================="
-echo "All 119 experiments complete. See results.json"
+echo "All 122 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="
