@@ -3325,6 +3325,95 @@ or behavioral regressions.
 
 ---
 
+### Experiment 123: Per-Task Ticket Budget and Hop Limit
+
+**Method:** Scripted simulation (NOT herdr) of 10 tasks handed between 5
+agents, 4 tasks with loop probability (0.5–0.8). Seeded RNG (seeds 42,
+123, 7). Pre-declared parameters: hop limit 4, budget 5,000 tokens/ticket,
+800 tokens/hop. Four policies: none, hop limit, token budget, both.
+External claim (30% of weekly Claude Ultra limit in ~8h) cited only.
+**Status: SIMULATED (scripted, stated parameters).**
+
+| Policy | Avg completed | Avg loop caught | Avg good paused | Avg tokens |
+|---|---|---|---|---|
+| none | 10.0 | 0.0 | 0.0 | 27,733 |
+| hop_limit | 6.3 | 3.7 | 0.0 | 19,733 |
+| budget | 8.7 | 1.3 | 0.0 | 25,600 |
+| both | 6.3 | 3.7 | 0.0 | 19,733 |
+
+**Token savings (both vs none): 29% (MODELED).**
+
+**Caveat:** 10 tasks with scripted loop probabilities, not real herdr
+inter-agent chatter. No good tasks were paused unnecessarily (0 false
+pauses) because only looping tasks exceeded the hop limit or budget — a
+convenient outcome of these specific parameters, not a guarantee. The hop
+limit was the dominant control; the token budget only caught 1.3 of 4
+loopers on average. The 29% savings is coincidentally close to the
+external 30% claim but was not tuned to match it.
+
+---
+
+### Experiment 124: Bulky Tool Output Out of Context + AGENTS.md Hygiene
+
+**Method:** Part A: 3 fixture outputs (pytest 300+1 fail, grep 250 hits,
+build 400 lines). Raw output vs disk-stored with head/tail summary + search
+hits. tiktoken gpt-4o / o200k_base. This is NOT context-mode itself; the
+99% and 35k-star figures are project claims. Part B: AGENTS.md hygiene
+checker on 8 fixture files (3 planned negatives). Flags duplicate rules,
+contradicting pairs, files over 500-byte threshold. Codex's real doc size
+limit is unknown here.
+**Status: MEASURED (tiktoken counts, regex matching).**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Bulky output | Raw total | 10,931 tokens |
+| | Summary total | 303 tokens |
+| | Savings | 97.2% |
+| | Queries findable | 3/3 |
+| B: AGENTS.md hygiene | Correct | 7/8 |
+| | Precision | 100% |
+| | Recall | 80% (missed 1 near-duplicate) |
+| | TP=4 FP=0 TN=3 FN=1 | |
+
+**Caveat:** Part A's 97.2% savings is on fixture logs with clear textual
+needles; real tool outputs may have needed information scattered throughout.
+The summary includes search hits for a pre-declared query, which inflates
+findability. Part B missed a near-duplicate (paraphrased "run tests before
+done" vs "run the test suite before saying done") because the keyword
+matcher requires exact shared phrases. Real duplicates often use different
+wording. Codex's real doc size limit is unknown.
+
+---
+
+### Experiment 125: Review Triage — SHIP or HUMAN
+
+**Method:** Deterministic rule-based triage (NOT a model): always HUMAN
+for billing, user data, security, login, secrets, .env, auth, permissions,
+and when unsure. 12 pre-declared fixture diffs (7 risky, 5 safe, including
+3 tricky cases: security fix in innocuous file, .env in test fixture,
+admin check in view). Labels fixed before running. A real triage would use
+a model, which the lab can't run. Anthropic's one-third/two-thirds figures
+are claims from a promo post.
+**Status: MEASURED (keyword matching on pre-declared fixtures). Model
+triage: COULD NOT RUN.**
+
+| Metric | Value |
+|---|---|
+| Correct | 12/12 |
+| Risky → SHIP (costly error) | 0/7 |
+| Safe → HUMAN (conservative) | 0/5 |
+| Risky caught | 7/7 |
+| Safe shipped | 5/5 |
+
+**Caveat:** 12/12 is on fixture diffs with clear textual markers (keyword
+"billing," path "auth/," content "XSS"). Real risky diffs may not contain
+obvious keywords — a logic bug in a billing function that uses no
+billing-related words would be shipped. The 12/12 score overstates real-
+world accuracy. A real triage needs an LLM reviewer (COULD NOT RUN).
+Anthropic's 1/3 auto-approve, 2/3 human is a promo claim, not measured.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3422,6 +3511,9 @@ or behavioral regressions.
 91. **Doc-vs-code disagreement checker** — 7/7 vs 3/7 baseline; regex on fixture conventions (Exp 118)
 92. **Composite parent+children status** — 8/8 vs 4/8 parent-only; catches 4 false-idle (Exp 119)
 93. **Regression watcher (diff-based)** — 7/7, 100% precision/recall on 2 literal reversions (Exp 122, script)
+94. **Disk+summary for bulky output** — 97.2% token savings, all queries findable (Exp 124)
+95. **AGENTS.md hygiene checker** — 7/8 correct, 100% precision, 80% recall (Exp 124)
+96. **Review triage (keyword SHIP/HUMAN)** — 12/12 on fixtures, 0 risky→SHIP; model needed for real use (Exp 125)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -3469,6 +3561,7 @@ or behavioral regressions.
 55. **Done-check audit correction** — Flask has pre-commit in pyproject.toml (corrects Exp 116 from 6/8 to 7/8; Exp 118)
 56. **Written priority rule** — 85.8% urgent served vs FCFS 21.3% (scripted sim, 20 workers; Exp 120)
 57. **Rulebook cap + expiry** — 87% smaller than uncapped at day 90; kept rules survive (sim; Exp 121)
+58. **Hop limit + token budget** — 29% token savings, 3.7 loopers caught, 0 good paused (sim; Exp 123)
 
 ### Longer-Term (design-stage / protocol-only)
 

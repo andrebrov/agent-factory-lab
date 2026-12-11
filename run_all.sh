@@ -531,8 +531,20 @@ echo "── Experiment 122: Regression Watcher ──"
 python3 experiments/122_regression_watcher/run.py
 echo ""
 
+echo "── Experiment 123: Ticket Budget ──"
+python3 experiments/123_ticket_budget/run.py
+echo ""
+
+echo "── Experiment 124: Bulky Output + Hygiene ──"
+python3 experiments/124_bulky_output/run.py
+echo ""
+
+echo "── Experiment 125: Review Triage ──"
+python3 experiments/125_review_triage/run.py
+echo ""
+
 echo "=============================================="
-echo "All 122 experiments complete. See results.json"
+echo "All 125 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

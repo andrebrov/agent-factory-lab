@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 122 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 125 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 122 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 125 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (122 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (125 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-10"
+    "dateModified": "2026-12-11"
   }
   </script>
 </head>
@@ -6205,6 +6205,179 @@
 
 <hr>
 
+<h3>Experiment 123: Per-Task Ticket Budget and Hop Limit</h3>
+
+<p><strong>Method:</strong> Scripted simulation (NOT herdr) of 10 tasks handed between 5</p>
+<p>agents, 4 tasks with loop probability (0.5–0.8). Seeded RNG (seeds 42,</p>
+<p>123, 7). Pre-declared parameters: hop limit 4, budget 5,000 tokens/ticket,</p>
+<p>800 tokens/hop. Four policies: none, hop limit, token budget, both.</p>
+<p>External claim (30% of weekly Claude Ultra limit in ~8h) cited only.</p>
+<p><strong>Status: SIMULATED (scripted, stated parameters).</strong></p>
+
+<table><thead><tr>
+<th>Policy</th>
+<th>Avg completed</th>
+<th>Avg loop caught</th>
+<th>Avg good paused</th>
+<th>Avg tokens</th>
+</tr></thead><tbody>
+<tr>
+<td>none</td>
+<td>10.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>27,733</td>
+</tr>
+<tr>
+<td>hop_limit</td>
+<td>6.3</td>
+<td>3.7</td>
+<td>0.0</td>
+<td>19,733</td>
+</tr>
+<tr>
+<td>budget</td>
+<td>8.7</td>
+<td>1.3</td>
+<td>0.0</td>
+<td>25,600</td>
+</tr>
+<tr>
+<td>both</td>
+<td>6.3</td>
+<td>3.7</td>
+<td>0.0</td>
+<td>19,733</td>
+</tr>
+</tbody></table>
+
+<p><strong>Token savings (both vs none): 29% (MODELED).</strong></p>
+
+<p><strong>Caveat:</strong> 10 tasks with scripted loop probabilities, not real herdr</p>
+<p>inter-agent chatter. No good tasks were paused unnecessarily (0 false</p>
+<p>pauses) because only looping tasks exceeded the hop limit or budget — a</p>
+<p>convenient outcome of these specific parameters, not a guarantee. The hop</p>
+<p>limit was the dominant control; the token budget only caught 1.3 of 4</p>
+<p>loopers on average. The 29% savings is coincidentally close to the</p>
+<p>external 30% claim but was not tuned to match it.</p>
+
+<hr>
+
+<h3>Experiment 124: Bulky Tool Output Out of Context + AGENTS.md Hygiene</h3>
+
+<p><strong>Method:</strong> Part A: 3 fixture outputs (pytest 300+1 fail, grep 250 hits,</p>
+<p>build 400 lines). Raw output vs disk-stored with head/tail summary + search</p>
+<p>hits. tiktoken gpt-4o / o200k_base. This is NOT context-mode itself; the</p>
+<p>99% and 35k-star figures are project claims. Part B: AGENTS.md hygiene</p>
+<p>checker on 8 fixture files (3 planned negatives). Flags duplicate rules,</p>
+<p>contradicting pairs, files over 500-byte threshold. Codex&#x27;s real doc size</p>
+<p>limit is unknown here.</p>
+<p><strong>Status: MEASURED (tiktoken counts, regex matching).</strong></p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: Bulky output</td>
+<td>Raw total</td>
+<td>10,931 tokens</td>
+</tr>
+<tr>
+<td></td>
+<td>Summary total</td>
+<td>303 tokens</td>
+</tr>
+<tr>
+<td></td>
+<td>Savings</td>
+<td>97.2%</td>
+</tr>
+<tr>
+<td></td>
+<td>Queries findable</td>
+<td>3/3</td>
+</tr>
+<tr>
+<td>B: AGENTS.md hygiene</td>
+<td>Correct</td>
+<td>7/8</td>
+</tr>
+<tr>
+<td></td>
+<td>Precision</td>
+<td>100%</td>
+</tr>
+<tr>
+<td></td>
+<td>Recall</td>
+<td>80% (missed 1 near-duplicate)</td>
+</tr>
+<tr>
+<td></td>
+<td>TP=4 FP=0 TN=3 FN=1</td>
+<td></td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Part A&#x27;s 97.2% savings is on fixture logs with clear textual</p>
+<p>needles; real tool outputs may have needed information scattered throughout.</p>
+<p>The summary includes search hits for a pre-declared query, which inflates</p>
+<p>findability. Part B missed a near-duplicate (paraphrased &quot;run tests before</p>
+<p>done&quot; vs &quot;run the test suite before saying done&quot;) because the keyword</p>
+<p>matcher requires exact shared phrases. Real duplicates often use different</p>
+<p>wording. Codex&#x27;s real doc size limit is unknown.</p>
+
+<hr>
+
+<h3>Experiment 125: Review Triage — SHIP or HUMAN</h3>
+
+<p><strong>Method:</strong> Deterministic rule-based triage (NOT a model): always HUMAN</p>
+<p>for billing, user data, security, login, secrets, .env, auth, permissions,</p>
+<p>and when unsure. 12 pre-declared fixture diffs (7 risky, 5 safe, including</p>
+<p>3 tricky cases: security fix in innocuous file, .env in test fixture,</p>
+<p>admin check in view). Labels fixed before running. A real triage would use</p>
+<p>a model, which the lab can&#x27;t run. Anthropic&#x27;s one-third/two-thirds figures</p>
+<p>are claims from a promo post.</p>
+<p>**Status: MEASURED (keyword matching on pre-declared fixtures). Model</p>
+<p>triage: COULD NOT RUN.**</p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct</td>
+<td>12/12</td>
+</tr>
+<tr>
+<td>Risky → SHIP (costly error)</td>
+<td>0/7</td>
+</tr>
+<tr>
+<td>Safe → HUMAN (conservative)</td>
+<td>0/5</td>
+</tr>
+<tr>
+<td>Risky caught</td>
+<td>7/7</td>
+</tr>
+<tr>
+<td>Safe shipped</td>
+<td>5/5</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> 12/12 is on fixture diffs with clear textual markers (keyword</p>
+<p>&quot;billing,&quot; path &quot;auth/,&quot; content &quot;XSS&quot;). Real risky diffs may not contain</p>
+<p>obvious keywords — a logic bug in a billing function that uses no</p>
+<p>billing-related words would be shipped. The 12/12 score overstates real-</p>
+<p>world accuracy. A real triage needs an LLM reviewer (COULD NOT RUN).</p>
+<p>Anthropic&#x27;s 1/3 auto-approve, 2/3 human is a promo claim, not measured.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -6302,6 +6475,9 @@
 <li><strong>Doc-vs-code disagreement checker</strong> — 7/7 vs 3/7 baseline; regex on fixture conventions (Exp 118)</li>
 <li><strong>Composite parent+children status</strong> — 8/8 vs 4/8 parent-only; catches 4 false-idle (Exp 119)</li>
 <li><strong>Regression watcher (diff-based)</strong> — 7/7, 100% precision/recall on 2 literal reversions (Exp 122, script)</li>
+<li><strong>Disk+summary for bulky output</strong> — 97.2% token savings, all queries findable (Exp 124)</li>
+<li><strong>AGENTS.md hygiene checker</strong> — 7/8 correct, 100% precision, 80% recall (Exp 124)</li>
+<li><strong>Review triage (keyword SHIP/HUMAN)</strong> — 12/12 on fixtures, 0 risky→SHIP; model needed for real use (Exp 125)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -6349,6 +6525,7 @@
 <li><strong>Done-check audit correction</strong> — Flask has pre-commit in pyproject.toml (corrects Exp 116 from 6/8 to 7/8; Exp 118)</li>
 <li><strong>Written priority rule</strong> — 85.8% urgent served vs FCFS 21.3% (scripted sim, 20 workers; Exp 120)</li>
 <li><strong>Rulebook cap + expiry</strong> — 87% smaller than uncapped at day 90; kept rules survive (sim; Exp 121)</li>
+<li><strong>Hop limit + token budget</strong> — 29% token savings, 3.7 loopers caught, 0 good paused (sim; Exp 123)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -6387,7 +6564,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-10</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-11</p>
   </div>
 </footer>
 </body>
