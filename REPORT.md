@@ -3414,6 +3414,102 @@ Anthropic's 1/3 auto-approve, 2/3 human is a promo claim, not measured.
 
 ---
 
+### Experiment 126: 90% Usage-Limit Alert + notes/handoff.md
+
+**Method:** Part A: Scripted simulation of usage counters (hourly=50,
+weekly=1000) across 8 tasks (90 total calls). Warning at 90%, pause at
+limit. NOT Kairo or real billing. Part B: Fixture multi-step session with
+8 required facts. Compare full chat (249 tokens, 8/8 facts), compacted
+chat with middle dropped (47 tokens, 0/8 facts), and structured
+notes/handoff.md (85 tokens, 6/8 facts). tiktoken gpt-4o / o200k_base.
+~400K compaction is an X post claim.
+**Status: Part A SIMULATED; Part B MEASURED (tiktoken, string match).**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: No alert | Overshoots | 40 |
+| A: With 90% alert | Overshoots | 0 |
+| A: | Tasks paused | 1 (at limit, not early) |
+| A: | Overshoots prevented | 40 (MODELED) |
+| B: Full chat | Tokens | 249 |
+| | Facts | 8/8 |
+| B: Compacted | Tokens | 47 (81% smaller) |
+| | Facts | 0/8 (all lost) |
+| B: notes/handoff.md | Tokens | 85 (66% smaller) |
+| | Facts | 6/8 |
+
+**Note on 6/8:** The 2 "missing" facts are completed TODOs moved to a
+"Done" section without the "TODO:" prefix. The information is preserved
+but reorganized, so exact string matching misses them.
+
+**Caveat:** Part A's 40 overshoots is from a simple counter model, not
+real API billing with rate limits and backoff. Part B's compaction is a
+string truncation, not real Claude Code auto-compaction. The ~400K
+compaction figure is an X post claim.
+
+---
+
+### Experiment 127: Per-Worktree Isolation vs Shared Workspace
+
+**Method:** Real local test: 3 concurrent worker threads doing file edits,
+git add, SQLite writes, and HTTP server bind. 3 runs each. Compare shared
+workspace (same repo, same DB, same port) vs isolated (per-worker git
+worktree + temp DB + unique port). Uses real git, real SQLite, real TCP
+sockets. NOT Rex or real coding agents.
+**Status: MEASURED (real collisions on real local resources).**
+
+| Failure mode | Shared | Isolated |
+|---|---|---|
+| git index.lock | 1 | 0 |
+| DB lock/contention | 0 | 0 |
+| Port bind failure | 8 | 0 |
+| File overwrite | 5 | 0 |
+| **Total** | **14** | **0** |
+
+**Caveat:** Real local processes but not real coding agents. The shared
+workspace collisions (14 across 3×3 runs) are dominated by port-bind
+failures (3 workers all trying the same port) and file overwrites (3
+workers writing the same file). Real agents do more complex operations
+that may cause different collisions. DB locking was 0 because SQLite's
+WAL mode handles short concurrent writes; longer transactions would
+behave differently.
+
+---
+
+### Experiment 128: Pre-Run Path and Command Validator
+
+**Method:** Deterministic validator: regex-extracts file paths and CLI
+commands from AGENTS.md / CLAUDE.md, checks whether they exist in the
+repo/environment. 5 pre-declared fixture repos (valid paths, stale paths,
+renamed scripts, tricky negatives like example URLs and placeholders).
+Model behavior with "trust code over docs" sentence: COULD NOT RUN.
+Georgia Tech / CU Boulder 90% / 20-of-80 numbers are X post claims.
+**Status: MEASURED (file/command existence checks). Model: COULD NOT RUN.**
+
+| Metric | Value |
+|---|---|
+| Total checks | 11 |
+| TP (stale caught) | 4 |
+| FP (false alarm) | 2 |
+| TN (valid passed) | 4 |
+| FN (stale missed) | 1 |
+| Precision | 67% |
+| Recall | 80% |
+
+**False alarms:** The validator extracted `AGENTS.md` as a path reference
+(it's the file itself, not a referenced path) and flagged `pytest tests/`
+as a missing command when it's the doc's own instruction. **Missed:** A
+backtick-quoted path in certain regex contexts wasn't extracted.
+
+**Caveat:** 5 fixture repos with known stale paths. Real repos have more
+complex references (dynamic paths, generated files, conditional targets).
+The 67% precision means ~1/3 of flagged issues are false alarms — a real
+validator needs better heuristics to distinguish self-references and
+instructions from path references. Georgia Tech / CU Boulder numbers are
+X post claims, not verified.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3514,6 +3610,8 @@ Anthropic's 1/3 auto-approve, 2/3 human is a promo claim, not measured.
 94. **Disk+summary for bulky output** — 97.2% token savings, all queries findable (Exp 124)
 95. **AGENTS.md hygiene checker** — 7/8 correct, 100% precision, 80% recall (Exp 124)
 96. **Review triage (keyword SHIP/HUMAN)** — 12/12 on fixtures, 0 risky→SHIP; model needed for real use (Exp 125)
+97. **notes/handoff.md** — 6/8 facts at 85 tokens vs 0/8 from compacted chat; 66% smaller than full (Exp 126)
+98. **Per-worktree isolation** — 0 collisions vs 14 shared; real git/SQLite/TCP (Exp 127)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -3562,6 +3660,8 @@ Anthropic's 1/3 auto-approve, 2/3 human is a promo claim, not measured.
 56. **Written priority rule** — 85.8% urgent served vs FCFS 21.3% (scripted sim, 20 workers; Exp 120)
 57. **Rulebook cap + expiry** — 87% smaller than uncapped at day 90; kept rules survive (sim; Exp 121)
 58. **Hop limit + token budget** — 29% token savings, 3.7 loopers caught, 0 good paused (sim; Exp 123)
+59. **90% usage alert** — prevents 40 overshoots in fixture sim (MODELED; Exp 126)
+60. **Path/command validator** — 67% precision, 80% recall; FPs from self-references (Exp 128)
 
 ### Longer-Term (design-stage / protocol-only)
 

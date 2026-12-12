@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 125 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 128 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 125 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 128 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (125 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (128 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-11"
+    "dateModified": "2026-12-12"
   }
   </script>
 </head>
@@ -6378,6 +6378,194 @@
 
 <hr>
 
+<h3>Experiment 126: 90% Usage-Limit Alert + notes/handoff.md</h3>
+
+<p><strong>Method:</strong> Part A: Scripted simulation of usage counters (hourly=50,</p>
+<p>weekly=1000) across 8 tasks (90 total calls). Warning at 90%, pause at</p>
+<p>limit. NOT Kairo or real billing. Part B: Fixture multi-step session with</p>
+<p>8 required facts. Compare full chat (249 tokens, 8/8 facts), compacted</p>
+<p>chat with middle dropped (47 tokens, 0/8 facts), and structured</p>
+<p>notes/handoff.md (85 tokens, 6/8 facts). tiktoken gpt-4o / o200k_base.</p>
+<p>~400K compaction is an X post claim.</p>
+<p><strong>Status: Part A SIMULATED; Part B MEASURED (tiktoken, string match).</strong></p>
+
+<table><thead><tr>
+<th>Part</th>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>A: No alert</td>
+<td>Overshoots</td>
+<td>40</td>
+</tr>
+<tr>
+<td>A: With 90% alert</td>
+<td>Overshoots</td>
+<td>0</td>
+</tr>
+<tr>
+<td>A:</td>
+<td>Tasks paused</td>
+<td>1 (at limit, not early)</td>
+</tr>
+<tr>
+<td>A:</td>
+<td>Overshoots prevented</td>
+<td>40 (MODELED)</td>
+</tr>
+<tr>
+<td>B: Full chat</td>
+<td>Tokens</td>
+<td>249</td>
+</tr>
+<tr>
+<td></td>
+<td>Facts</td>
+<td>8/8</td>
+</tr>
+<tr>
+<td>B: Compacted</td>
+<td>Tokens</td>
+<td>47 (81% smaller)</td>
+</tr>
+<tr>
+<td></td>
+<td>Facts</td>
+<td>0/8 (all lost)</td>
+</tr>
+<tr>
+<td>B: notes/handoff.md</td>
+<td>Tokens</td>
+<td>85 (66% smaller)</td>
+</tr>
+<tr>
+<td></td>
+<td>Facts</td>
+<td>6/8</td>
+</tr>
+</tbody></table>
+
+<p><strong>Note on 6/8:</strong> The 2 &quot;missing&quot; facts are completed TODOs moved to a</p>
+<p>&quot;Done&quot; section without the &quot;TODO:&quot; prefix. The information is preserved</p>
+<p>but reorganized, so exact string matching misses them.</p>
+
+<p><strong>Caveat:</strong> Part A&#x27;s 40 overshoots is from a simple counter model, not</p>
+<p>real API billing with rate limits and backoff. Part B&#x27;s compaction is a</p>
+<p>string truncation, not real Claude Code auto-compaction. The ~400K</p>
+<p>compaction figure is an X post claim.</p>
+
+<hr>
+
+<h3>Experiment 127: Per-Worktree Isolation vs Shared Workspace</h3>
+
+<p><strong>Method:</strong> Real local test: 3 concurrent worker threads doing file edits,</p>
+<p>git add, SQLite writes, and HTTP server bind. 3 runs each. Compare shared</p>
+<p>workspace (same repo, same DB, same port) vs isolated (per-worker git</p>
+<p>worktree + temp DB + unique port). Uses real git, real SQLite, real TCP</p>
+<p>sockets. NOT Rex or real coding agents.</p>
+<p><strong>Status: MEASURED (real collisions on real local resources).</strong></p>
+
+<table><thead><tr>
+<th>Failure mode</th>
+<th>Shared</th>
+<th>Isolated</th>
+</tr></thead><tbody>
+<tr>
+<td>git index.lock</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>DB lock/contention</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Port bind failure</td>
+<td>8</td>
+<td>0</td>
+</tr>
+<tr>
+<td>File overwrite</td>
+<td>5</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>14</strong></td>
+<td><strong>0</strong></td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Real local processes but not real coding agents. The shared</p>
+<p>workspace collisions (14 across 3×3 runs) are dominated by port-bind</p>
+<p>failures (3 workers all trying the same port) and file overwrites (3</p>
+<p>workers writing the same file). Real agents do more complex operations</p>
+<p>that may cause different collisions. DB locking was 0 because SQLite&#x27;s</p>
+<p>WAL mode handles short concurrent writes; longer transactions would</p>
+<p>behave differently.</p>
+
+<hr>
+
+<h3>Experiment 128: Pre-Run Path and Command Validator</h3>
+
+<p><strong>Method:</strong> Deterministic validator: regex-extracts file paths and CLI</p>
+<p>commands from AGENTS.md / CLAUDE.md, checks whether they exist in the</p>
+<p>repo/environment. 5 pre-declared fixture repos (valid paths, stale paths,</p>
+<p>renamed scripts, tricky negatives like example URLs and placeholders).</p>
+<p>Model behavior with &quot;trust code over docs&quot; sentence: COULD NOT RUN.</p>
+<p>Georgia Tech / CU Boulder 90% / 20-of-80 numbers are X post claims.</p>
+<p><strong>Status: MEASURED (file/command existence checks). Model: COULD NOT RUN.</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Total checks</td>
+<td>11</td>
+</tr>
+<tr>
+<td>TP (stale caught)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FP (false alarm)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>TN (valid passed)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FN (stale missed)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>67%</td>
+</tr>
+<tr>
+<td>Recall</td>
+<td>80%</td>
+</tr>
+</tbody></table>
+
+<p><strong>False alarms:</strong> The validator extracted <code>AGENTS.md</code> as a path reference</p>
+<p>(it&#x27;s the file itself, not a referenced path) and flagged <code>pytest tests/</code></p>
+<p>as a missing command when it&#x27;s the doc&#x27;s own instruction. <strong>Missed:</strong> A</p>
+<p>backtick-quoted path in certain regex contexts wasn&#x27;t extracted.</p>
+
+<p><strong>Caveat:</strong> 5 fixture repos with known stale paths. Real repos have more</p>
+<p>complex references (dynamic paths, generated files, conditional targets).</p>
+<p>The 67% precision means ~1/3 of flagged issues are false alarms — a real</p>
+<p>validator needs better heuristics to distinguish self-references and</p>
+<p>instructions from path references. Georgia Tech / CU Boulder numbers are</p>
+<p>X post claims, not verified.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -6478,6 +6666,8 @@
 <li><strong>Disk+summary for bulky output</strong> — 97.2% token savings, all queries findable (Exp 124)</li>
 <li><strong>AGENTS.md hygiene checker</strong> — 7/8 correct, 100% precision, 80% recall (Exp 124)</li>
 <li><strong>Review triage (keyword SHIP/HUMAN)</strong> — 12/12 on fixtures, 0 risky→SHIP; model needed for real use (Exp 125)</li>
+<li><strong>notes/handoff.md</strong> — 6/8 facts at 85 tokens vs 0/8 from compacted chat; 66% smaller than full (Exp 126)</li>
+<li><strong>Per-worktree isolation</strong> — 0 collisions vs 14 shared; real git/SQLite/TCP (Exp 127)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -6526,6 +6716,8 @@
 <li><strong>Written priority rule</strong> — 85.8% urgent served vs FCFS 21.3% (scripted sim, 20 workers; Exp 120)</li>
 <li><strong>Rulebook cap + expiry</strong> — 87% smaller than uncapped at day 90; kept rules survive (sim; Exp 121)</li>
 <li><strong>Hop limit + token budget</strong> — 29% token savings, 3.7 loopers caught, 0 good paused (sim; Exp 123)</li>
+<li><strong>90% usage alert</strong> — prevents 40 overshoots in fixture sim (MODELED; Exp 126)</li>
+<li><strong>Path/command validator</strong> — 67% precision, 80% recall; FPs from self-references (Exp 128)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -6564,7 +6756,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-11</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-12</p>
   </div>
 </footer>
 </body>

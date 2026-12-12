@@ -543,8 +543,20 @@ echo "── Experiment 125: Review Triage ──"
 python3 experiments/125_review_triage/run.py
 echo ""
 
+echo "── Experiment 126: Usage Alert + Handoff ──"
+python3 experiments/126_usage_alert_handoff/run.py
+echo ""
+
+echo "── Experiment 127: Worktree Isolation ──"
+python3 experiments/127_worktree_isolation/run.py
+echo ""
+
+echo "── Experiment 128: Path Validator ──"
+python3 experiments/128_path_validator/run.py
+echo ""
+
 echo "=============================================="
-echo "All 125 experiments complete. See results.json"
+echo "All 128 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="
