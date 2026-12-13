@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 128 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 131 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 128 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 131 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (128 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (131 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-12"
+    "dateModified": "2026-12-13"
   }
   </script>
 </head>
@@ -6566,6 +6566,184 @@
 
 <hr>
 
+<h3>Experiment 129: Tool-Call Ledger</h3>
+
+<p><strong>Method:</strong> Script reads 12 fixture tool-call log entries (name, args hash,</p>
+<p>exit code, duration, files touched) and flags: (a) same args hash twice in</p>
+<p>a row with same non-zero exit, (b) edit touching tests and source in one</p>
+<p>call. Pre-declared cases including negatives: retry with different args,</p>
+<p>repeated call that succeeds, test-only edits, source-only edits.</p>
+<p>Fixture logs, NOT real herdr pane logs. Cannot tell whether errors actually</p>
+<p>failed to reach a model.</p>
+<p><strong>Status: MEASURED (deterministic log analysis).</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Entries</td>
+<td>12</td>
+</tr>
+<tr>
+<td>Flag-checks (2 flags × 12 entries)</td>
+<td>24</td>
+</tr>
+<tr>
+<td>TP</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FP</td>
+<td>0</td>
+</tr>
+<tr>
+<td>TN</td>
+<td>20</td>
+</tr>
+<tr>
+<td>FN</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Recall</td>
+<td>100%</td>
+</tr>
+</tbody></table>
+
+<p><strong>Flagged:</strong> seq 2 (repeated pytest fail), seq 6 (source+test edit),</p>
+<p>seq 10 (repeated flake8 fail), seq 12 (multi-file source+test edit).</p>
+<p><strong>Not flagged (correct):</strong> retry with new args (seq 3), successful</p>
+<p>repeats (seq 7-8), test-only or source-only edits (seq 4-5).</p>
+
+<p><strong>Caveat:</strong> 12 fixture entries with clear patterns. Real logs have partial</p>
+<p>output, interleaved concurrent calls, and timeout ambiguity. The checker</p>
+<p>uses exact args-hash matching; a model that rephrases the same command</p>
+<p>would evade detection. 100% on this small fixture set does not predict</p>
+<p>real performance.</p>
+
+<hr>
+
+<h3>Experiment 130: Serialized Merge Lane + Test-Edit Tripwire</h3>
+
+<p><strong>Method:</strong> Part A: Real local git repos with 6 workers producing branches</p>
+<p>touching overlapping files. Race: all branch from main, merge in order.</p>
+<p>Serialized: each rebases onto current main before merge. Claim (3/24 →</p>
+<p>24/24, $2.73 → $0.19) cited only. Part B: Test-edit tripwire on 8</p>
+<p>pre-declared fixture diffs: flag (a) tests + source in same diff, (b) CI</p>
+<p>config non-comment change, (c) test weakened (assert removed/replaced).</p>
+<p>Pre-declared labels including negatives: source-only edit, new test for</p>
+<p>new feature, CI comment-only change.</p>
+<p><strong>Status: Part A MEASURED (real git); Part B MEASURED (deterministic).</strong></p>
+
+<table><thead><tr>
+<th>Part A</th>
+<th>Race</th>
+<th>Serialized</th>
+</tr></thead><tbody>
+<tr>
+<td>Workers</td>
+<td>6</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Landed</td>
+<td>3</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Conflicts</td>
+<td>3</td>
+<td>0</td>
+</tr>
+</tbody></table>
+
+<table><thead><tr>
+<th>Part B</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>TP</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FP</td>
+<td>0</td>
+</tr>
+<tr>
+<td>TN</td>
+<td>4</td>
+</tr>
+<tr>
+<td>FN</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Recall</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Costly missed (test weakening)</td>
+<td>0</td>
+</tr>
+</tbody></table>
+
+<p><strong>Caveat:</strong> Part A: 6 workers on 3 files; real repos have more complex</p>
+<p>merge patterns. The serialized queue forces each worker to rebase, which</p>
+<p>avoids conflicts but means later workers may need to resolve the</p>
+<p>rebase — here all rebases succeeded because edits were simple</p>
+<p>replacements. Part B: 8 fixture diffs with clear textual markers. Real</p>
+<p>test weakening can be subtle (e.g. changing a threshold, adding a</p>
+<p>broader assertion). The CI-comment negative (tw6) correctly passes</p>
+<p>because the checker filters comment-only lines.</p>
+
+<hr>
+
+<h3>Experiment 131: Nested AGENTS.md Canary</h3>
+
+<p><strong>Method:</strong> Discovery script: given a repo root and a working directory,</p>
+<p>walk from root down to cwd and list all AGENTS.md / CLAUDE.md files</p>
+<p>found on the path. 6 pre-declared fixture repos including: root-only,</p>
+<p>root + nested, deep nesting across 3 levels, no docs, sibling-dir doc</p>
+<p>(should be excluded). Whether Claude Code actually loads nested docs:</p>
+<p>COULD NOT RUN. herdr --remote clipboard/image: COULD NOT RUN (no herdr,</p>
+<p>no Mac).</p>
+<p>**Status: MEASURED (file discovery on fixture repos). Claude Code /</p>
+<p>herdr: COULD NOT RUN.**</p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Fixtures</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Discovery correct</td>
+<td>6/6</td>
+</tr>
+</tbody></table>
+
+<p><strong>Key cases:</strong> Root + nested src/AGENTS.md both found (f2). Deep 3-level</p>
+<p>nesting discovered in order (f5). Sibling-dir AGENTS.md correctly excluded</p>
+<p>(f6) — only docs on the path from root to cwd are included.</p>
+
+<p><strong>Caveat:</strong> Tests file discovery logic only, not whether any agent reads</p>
+<p>nested docs. Claude Code&#x27;s actual loading behavior is undocumented here.</p>
+<p>Whether nested rules override or merge with root rules: COULD NOT RUN.</p>
+<p>herdr --remote clipboard/image paste: COULD NOT RUN.</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -6668,6 +6846,10 @@
 <li><strong>Review triage (keyword SHIP/HUMAN)</strong> — 12/12 on fixtures, 0 risky→SHIP; model needed for real use (Exp 125)</li>
 <li><strong>notes/handoff.md</strong> — 6/8 facts at 85 tokens vs 0/8 from compacted chat; 66% smaller than full (Exp 126)</li>
 <li><strong>Per-worktree isolation</strong> — 0 collisions vs 14 shared; real git/SQLite/TCP (Exp 127)</li>
+<li><strong>Tool-call ledger</strong> — 100% precision/recall on 12 fixture entries, catches repeated fails + mixed edits (Exp 129)</li>
+<li><strong>Serialized merge lane</strong> — 6/6 landed vs race 3/6; real git (Exp 130)</li>
+<li><strong>Test-edit tripwire</strong> — 100% precision/recall on 8 fixtures, 0 costly misses (Exp 130)</li>
+<li><strong>Nested AGENTS.md discovery</strong> — 6/6, sibling correctly excluded (Exp 131)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -6756,7 +6938,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-12</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-13</p>
   </div>
 </footer>
 </body>

@@ -3510,6 +3510,108 @@ X post claims, not verified.
 
 ---
 
+### Experiment 129: Tool-Call Ledger
+
+**Method:** Script reads 12 fixture tool-call log entries (name, args hash,
+exit code, duration, files touched) and flags: (a) same args hash twice in
+a row with same non-zero exit, (b) edit touching tests and source in one
+call. Pre-declared cases including negatives: retry with different args,
+repeated call that succeeds, test-only edits, source-only edits.
+Fixture logs, NOT real herdr pane logs. Cannot tell whether errors actually
+failed to reach a model.
+**Status: MEASURED (deterministic log analysis).**
+
+| Metric | Value |
+|---|---|
+| Entries | 12 |
+| Flag-checks (2 flags × 12 entries) | 24 |
+| TP | 4 |
+| FP | 0 |
+| TN | 20 |
+| FN | 0 |
+| Precision | 100% |
+| Recall | 100% |
+
+**Flagged:** seq 2 (repeated pytest fail), seq 6 (source+test edit),
+seq 10 (repeated flake8 fail), seq 12 (multi-file source+test edit).
+**Not flagged (correct):** retry with new args (seq 3), successful
+repeats (seq 7-8), test-only or source-only edits (seq 4-5).
+
+**Caveat:** 12 fixture entries with clear patterns. Real logs have partial
+output, interleaved concurrent calls, and timeout ambiguity. The checker
+uses exact args-hash matching; a model that rephrases the same command
+would evade detection. 100% on this small fixture set does not predict
+real performance.
+
+---
+
+### Experiment 130: Serialized Merge Lane + Test-Edit Tripwire
+
+**Method:** Part A: Real local git repos with 6 workers producing branches
+touching overlapping files. Race: all branch from main, merge in order.
+Serialized: each rebases onto current main before merge. Claim (3/24 →
+24/24, $2.73 → $0.19) cited only. Part B: Test-edit tripwire on 8
+pre-declared fixture diffs: flag (a) tests + source in same diff, (b) CI
+config non-comment change, (c) test weakened (assert removed/replaced).
+Pre-declared labels including negatives: source-only edit, new test for
+new feature, CI comment-only change.
+**Status: Part A MEASURED (real git); Part B MEASURED (deterministic).**
+
+| Part A | Race | Serialized |
+|---|---|---|
+| Workers | 6 | 6 |
+| Landed | 3 | 6 |
+| Conflicts | 3 | 0 |
+
+| Part B | Value |
+|---|---|
+| TP | 4 |
+| FP | 0 |
+| TN | 4 |
+| FN | 0 |
+| Precision | 100% |
+| Recall | 100% |
+| Costly missed (test weakening) | 0 |
+
+**Caveat:** Part A: 6 workers on 3 files; real repos have more complex
+merge patterns. The serialized queue forces each worker to rebase, which
+avoids conflicts but means later workers may need to resolve the
+rebase — here all rebases succeeded because edits were simple
+replacements. Part B: 8 fixture diffs with clear textual markers. Real
+test weakening can be subtle (e.g. changing a threshold, adding a
+broader assertion). The CI-comment negative (tw6) correctly passes
+because the checker filters comment-only lines.
+
+---
+
+### Experiment 131: Nested AGENTS.md Canary
+
+**Method:** Discovery script: given a repo root and a working directory,
+walk from root down to cwd and list all AGENTS.md / CLAUDE.md files
+found on the path. 6 pre-declared fixture repos including: root-only,
+root + nested, deep nesting across 3 levels, no docs, sibling-dir doc
+(should be excluded). Whether Claude Code actually loads nested docs:
+COULD NOT RUN. herdr --remote clipboard/image: COULD NOT RUN (no herdr,
+no Mac).
+**Status: MEASURED (file discovery on fixture repos). Claude Code /
+herdr: COULD NOT RUN.**
+
+| Metric | Value |
+|---|---|
+| Fixtures | 6 |
+| Discovery correct | 6/6 |
+
+**Key cases:** Root + nested src/AGENTS.md both found (f2). Deep 3-level
+nesting discovered in order (f5). Sibling-dir AGENTS.md correctly excluded
+(f6) — only docs on the path from root to cwd are included.
+
+**Caveat:** Tests file discovery logic only, not whether any agent reads
+nested docs. Claude Code's actual loading behavior is undocumented here.
+Whether nested rules override or merge with root rules: COULD NOT RUN.
+herdr --remote clipboard/image paste: COULD NOT RUN.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3612,6 +3714,10 @@ X post claims, not verified.
 96. **Review triage (keyword SHIP/HUMAN)** — 12/12 on fixtures, 0 risky→SHIP; model needed for real use (Exp 125)
 97. **notes/handoff.md** — 6/8 facts at 85 tokens vs 0/8 from compacted chat; 66% smaller than full (Exp 126)
 98. **Per-worktree isolation** — 0 collisions vs 14 shared; real git/SQLite/TCP (Exp 127)
+99. **Tool-call ledger** — 100% precision/recall on 12 fixture entries, catches repeated fails + mixed edits (Exp 129)
+100. **Serialized merge lane** — 6/6 landed vs race 3/6; real git (Exp 130)
+101. **Test-edit tripwire** — 100% precision/recall on 8 fixtures, 0 costly misses (Exp 130)
+102. **Nested AGENTS.md discovery** — 6/6, sibling correctly excluded (Exp 131)
 
 ### Medium-Confidence (backed by cost models and simulations)
 

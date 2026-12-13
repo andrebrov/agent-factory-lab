@@ -555,8 +555,20 @@ echo "── Experiment 128: Path Validator ──"
 python3 experiments/128_path_validator/run.py
 echo ""
 
+echo "── Experiment 129: Tool-Call Ledger ──"
+python3 experiments/129_tool_call_ledger/run.py
+echo ""
+
+echo "── Experiment 130: Merge Lane + Tripwire ──"
+python3 experiments/130_merge_lane/run.py
+echo ""
+
+echo "── Experiment 131: Nested AGENTS.md ──"
+python3 experiments/131_nested_agents/run.py
+echo ""
+
 echo "=============================================="
-echo "All 128 experiments complete. See results.json"
+echo "All 131 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="
