@@ -567,8 +567,20 @@ echo "── Experiment 131: Nested AGENTS.md ──"
 python3 experiments/131_nested_agents/run.py
 echo ""
 
+echo "── Experiment 132: Path Leases + Resume ──"
+python3 experiments/132_path_leases/run.py
+echo ""
+
+echo "── Experiment 133: Idle/Loop Token Guard ──"
+python3 experiments/133_idle_loop_guard/run.py
+echo ""
+
+echo "── Experiment 134: Hook/Instruction Check ──"
+python3 experiments/134_hook_check/run.py
+echo ""
+
 echo "=============================================="
-echo "All 131 experiments complete. See results.json"
+echo "All 134 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="

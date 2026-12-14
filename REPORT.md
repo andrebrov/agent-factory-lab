@@ -3612,6 +3612,99 @@ herdr --remote clipboard/image paste: COULD NOT RUN.
 
 ---
 
+### Experiment 132: Path Leases + Fail-Closed Resume
+
+**Method:** Part A: Lock-guarded lease manager. Tasks declare owned_paths;
+overlapping tasks are queued. 5 pre-declared cases including dir-lease
+overlap and partial overlap. Baseline: no leases, count silent file
+overwrites. Part B: SHA-256 hashes at last accepted run. After simulated
+pause + changes, resume checks for drift in owned files and dirty files
+outside owned_paths. 5 pre-declared cases. Real local git repo + file I/O.
+Not herdr or Sulu.
+**Status: MEASURED (lock + SHA-256 on fixtures).**
+
+| Part | Metric | Value |
+|---|---|---|
+| A: Leases | Correct | 11/11 |
+| | Dir overlap detected | Yes (lc3, lc4) |
+| | Partial overlap detected | Yes (lc5) |
+| | Baseline overwrites | 1 (no leases, same file) |
+| B: Resume | Correct | 5/5 |
+| | No changes → resume | Yes |
+| | Owned drifted → invalidate | Yes |
+| | Outside dirty → halt | Yes |
+| | .agent-control only → resume | Yes |
+
+**Caveat:** Pre-declared fixtures, not real concurrent agents. The lease
+manager uses a threading lock, which works in-process but would need
+file-based locking for separate processes. The resume check compares
+SHA-256 hashes — it detects any byte change but cannot distinguish
+intentional edits from corruption.
+
+---
+
+### Experiment 133: Idle and Loop Token Guard
+
+**Method:** Modeled token cost comparison for three strategies after a
+200K-token session with 3 follow-up questions: (a) resume (cached prefix),
+(b) /compact (reads full conversation), (c) /clear + handoff file (200
+tokens). Also models /loop cost (24 iterations over 2h idle). Cache price
+~1/8 fresh input is an OpenRouter claim. All costs MODELED with stated
+fixture rates ($0.003/1K input, $0.015/1K output).
+**Status: MODELED (arithmetic on stated parameters). No Claude Code,
+/usage, or real cache.**
+
+| Strategy | Fresh input | Cached input | Output | MODELED cost |
+|---|---|---|---|---|
+| Resume (cache hit) | 1,500 | 608,400 | 2,400 | $0.2686 |
+| /compact + follow-ups | 201,500 | 17,400 | 5,400 | $0.6920 |
+| /clear + handoff | 1,500 | 9,000 | 2,400 | $0.0439 |
+| /loop (2h idle) | 7,200 | 146,400 | 2,400 | $0.1125 |
+
+**Key finding:** /clear + handoff is cheapest (by 6.1×) because it avoids
+both the large cached-prefix cost of resume and the full-conversation read
+of /compact. Resume is cheaper than /compact because cached tokens cost
+1/8, but the 200K cached prefix still adds up.
+
+**Caveat:** ALL MODELED. The cache fraction (1/8) is an OpenRouter claim.
+Real cache behavior depends on prefix stability — model switches, tool
+edits, and timestamps break the cache. /clear + handoff is cheap only if
+the handoff file captures enough context to continue the work.
+
+---
+
+### Experiment 134: Check Hook and Instruction Files Before Launch
+
+**Method:** SHA-256 hash check on 5 watched files (.claude/settings.json,
+.claude/settings.local.json, .claude/hooks/pre-commit.sh, AGENTS.md,
+CLAUDE.md). Record hashes at approved run; stop if any change before next
+launch. 8 pre-declared cases including negatives (unrelated source change).
+Harmless fixture files only. No malicious hooks executed. X claim about
+hooks is unverified.
+**Status: MEASURED (SHA-256 comparison on fixtures).**
+
+| Metric | Value |
+|---|---|
+| Correct | 7/8 |
+| TP (changed, correctly stopped) | 5 |
+| FP (unchanged, wrongly stopped) | 0 |
+| TN (unchanged or unrelated, correctly launched) | 2 |
+| FN (changed, missed) | 1 |
+| Precision | 100% |
+| Recall | 83% |
+
+**Missed case:** c3 — a new hook script (`post-push.sh`) was added but
+not in the fixed watch list. The checker only compares hashes of known
+files; it does not scan for new files in `.claude/hooks/`. A production
+version would need directory-level monitoring.
+
+**Caveat:** Harmless fixtures. The watcher covers 5 specific files; real
+attacks may target files outside the watch list. 83% recall because the
+watcher is file-list-based, not directory-scanning. X claim about hooks
+is unverified and not investigated.
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3718,6 +3811,9 @@ herdr --remote clipboard/image paste: COULD NOT RUN.
 100. **Serialized merge lane** — 6/6 landed vs race 3/6; real git (Exp 130)
 101. **Test-edit tripwire** — 100% precision/recall on 8 fixtures, 0 costly misses (Exp 130)
 102. **Nested AGENTS.md discovery** — 6/6, sibling correctly excluded (Exp 131)
+103. **Path leases** — 11/11, dir overlaps + file conflicts detected (Exp 132)
+104. **Fail-closed resume** — 5/5, drift→invalidate, outside-dirty→halt (Exp 132)
+105. **Hook/instruction hash check** — 7/8, 100% precision, 83% recall; misses new files not in watch list (Exp 134)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -3768,6 +3864,7 @@ herdr --remote clipboard/image paste: COULD NOT RUN.
 58. **Hop limit + token budget** — 29% token savings, 3.7 loopers caught, 0 good paused (sim; Exp 123)
 59. **90% usage alert** — prevents 40 overshoots in fixture sim (MODELED; Exp 126)
 60. **Path/command validator** — 67% precision, 80% recall; FPs from self-references (Exp 128)
+61. **/clear+handoff cheapest** — $0.04 vs resume $0.27 vs /compact $0.69 (MODELED, fixture rates; Exp 133)
 
 ### Longer-Term (design-stage / protocol-only)
 
