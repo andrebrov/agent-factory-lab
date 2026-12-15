@@ -3705,6 +3705,94 @@ is unverified and not investigated.
 
 ---
 
+### Experiment 135: One-Action Workspace Setup vs Step-by-Step
+
+**Method:** Compare a single script creating a 4-pane tmux layout
+(implementer, reviewer, logs, test-shell) vs issuing each step separately.
+5 runs each; error injection on step-by-step run 3 (skip pane 2, attempt
+mistype on pane 4). Real tmux commands, real timing. tmux is NOT Rex.
+Rex Lua actions: COULD NOT RUN.
+**Status: MEASURED (real tmux, local timing). Rex: COULD NOT RUN.**
+
+| Metric | One-action | Step-by-step |
+|---|---|---|
+| Avg time | 41.7ms | 44.0ms |
+| Avg steps | 1 | 7.6 |
+| Total errors (5 runs) | 0 | 1 |
+| Panes created (run 3) | 4/4 | 3/4 (1 skipped) |
+
+**Note:** The injected mistype on pane 4 was unreachable when pane 2 was
+skipped (only 3 panes exist), so only 1 of the 2 declared injections
+produced an error. This is an honest interaction between the error types.
+
+**Caveat:** tmux, NOT Rex. Timing is local script timing (41-44ms range),
+not Rex Lua action performance. The timing difference is negligible at
+this scale. The real benefit of one-action is fewer steps (1 vs 7.6)
+and zero chance of skipping a step.
+
+---
+
+### Experiment 136: Review Evals from Fixture Diffs with Known Bugs
+
+**Method:** 10 fixture diffs: 6 with planted bugs (off-by-one, SQL
+injection, null deref, hardcoded secret, broad except, == None) and 4
+clean diffs. Two deterministic checkers (baseline: 2 rules, strict: 6
+rules). NOT a model. No /eval-builder, /code-review, or real PRs.
+Does NOT measure Claude Code review quality.
+**Status: MEASURED (regex matching). Model review: COULD NOT RUN.**
+
+| Checker | Bugs caught | False alarms | Precision | Recall |
+|---|---|---|---|---|
+| Baseline (2 rules) | 1/6 | 0 | 100% | 17% |
+| Strict (6 rules) | 5/6 | 0 | 100% | 83% |
+
+**Missed by strict:** `except Exception: pass` — the regex requires
+specific whitespace that doesn't match diff `+` line prefixes. A real
+checker would strip diff markers before matching.
+
+**Caveat:** 10 fixture diffs with clear textual bug patterns. Real review
+catches semantic bugs that regex misses. 0 false alarms is because the
+clean diffs have no patterns resembling bugs — real clean code may trigger
+false positives. Keeping REVIEW.md changes only if they catch more bugs:
+COULD NOT RUN (no real reviewer).
+
+---
+
+### Experiment 137: Architecture Tests as a Done Gate
+
+**Method:** Fixture repo with module boundaries (domain must not import
+infrastructure). 6 pre-declared test cases: 3 violations (direct import,
+API import, aliased import), 3 clean (infra→domain, domain→domain,
+test→anything). Real runtime measurement. Whether a model obeys an
+AGENTS.md rule: COULD NOT RUN. 180ms NetArchTest figure: X post claim.
+**Status: MEASURED (real import analysis, real timing). Model obedience:
+COULD NOT RUN.**
+
+| Metric | Value |
+|---|---|
+| Correct | 6/6 |
+| TP (violations caught) | 3 |
+| FP (false alarms) | 0 |
+| TN (clean passed) | 3 |
+| FN (violations missed) | 0 |
+| Precision | 100% |
+| Recall | 100% |
+| Avg check runtime | 0.1ms |
+| Base fixture violations | 0 |
+
+**Gate comparison:**
+- No gate: 0 violations caught
+- AGENTS.md rule only: COULD NOT RUN (model obedience untestable)
+- Boundary check (done gate): 3/3 violations caught, 0.1ms
+
+**Caveat:** 6-file fixture repo. Real repos have hundreds of files, more
+complex import patterns (re-exports, dynamic imports, conditional
+imports), and blurrier module boundaries. The 0.1ms runtime is on a
+trivial repo; real repos would be slower but still fast. 180ms
+NetArchTest claim is not comparable (different language, different scale).
+
+---
+
 ## Updated Recommendations
 
 ### High-Confidence (backed by real measurements)
@@ -3814,6 +3902,8 @@ is unverified and not investigated.
 103. **Path leases** — 11/11, dir overlaps + file conflicts detected (Exp 132)
 104. **Fail-closed resume** — 5/5, drift→invalidate, outside-dirty→halt (Exp 132)
 105. **Hook/instruction hash check** — 7/8, 100% precision, 83% recall; misses new files not in watch list (Exp 134)
+106. **One-action workspace setup** — 1 step vs 7.6, 0 errors vs 1 injected; real tmux, NOT Rex (Exp 135)
+107. **Architecture boundary check** — 6/6, 100% precision/recall, 0.1ms on fixture repo (Exp 137)
 
 ### Medium-Confidence (backed by cost models and simulations)
 
@@ -3865,6 +3955,7 @@ is unverified and not investigated.
 59. **90% usage alert** — prevents 40 overshoots in fixture sim (MODELED; Exp 126)
 60. **Path/command validator** — 67% precision, 80% recall; FPs from self-references (Exp 128)
 61. **/clear+handoff cheapest** — $0.04 vs resume $0.27 vs /compact $0.69 (MODELED, fixture rates; Exp 133)
+62. **Strict review checker** — 5/6 bugs caught vs baseline 1/6, 0 false alarms (regex, not model; Exp 136)
 
 ### Longer-Term (design-stage / protocol-only)
 

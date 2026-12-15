@@ -6,7 +6,7 @@
 
 Agent Factory Lab collects research findings on coding-agent optimization from X, turns each into a runnable experiment, and reports honest results — real measurements where possible, clearly labeled simulations where not. The lab targets two agents: **Gwaihir** (orchestrator for the [herdr](https://herdr.dev) multi-agent coding tool) and **Landroval** (orchestrator for the Rex coding factory).
 
-## Headline Results (134 experiments)
+## Headline Results (137 experiments)
 
 | Technique | Result | Measurement |
 |---|---|---|
@@ -128,7 +128,7 @@ Each experiment writes `results.json` and prints a human-readable summary. See t
 ## Structure
 
 ```
-findings/                          134 research findings (markdown, sourced from X + GitHub)
+findings/                          137 research findings (markdown, sourced from X + GitHub)
 experiments/
   sample_codebase/                 10-bug Python library + test suite
   01_writer_reviewer/              Monte Carlo: single-agent vs pipeline
@@ -265,8 +265,11 @@ experiments/
   132_path_leases/                 Path leases + fail-closed resume (measured, real git + SHA-256)
   133_idle_loop_guard/             Idle/loop token guard (modeled, fixture rates)
   134_hook_check/                  Hook + instruction file hash check (measured, fixtures)
+  135_workspace_setup/             One-action vs step-by-step workspace (measured, real tmux)
+  136_review_evals/                Review evals: baseline vs strict checker (measured, fixtures)
+  137_arch_tests/                  Architecture boundary tests as done gate (measured, real timing)
 docs/                              Static site for GitHub Pages (SEO + GEO)
-run_all.sh                         Run all 134 experiments end-to-end
+run_all.sh                         Run all 137 experiments end-to-end
 REPORT.md                          Full experiment report with conclusions
 ```
 

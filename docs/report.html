@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 134 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 137 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 134 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 137 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (134 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (137 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-14"
+    "dateModified": "2026-12-15"
   }
   </script>
 </head>
@@ -6931,6 +6931,162 @@
 
 <hr>
 
+<h3>Experiment 135: One-Action Workspace Setup vs Step-by-Step</h3>
+
+<p><strong>Method:</strong> Compare a single script creating a 4-pane tmux layout</p>
+<p>(implementer, reviewer, logs, test-shell) vs issuing each step separately.</p>
+<p>5 runs each; error injection on step-by-step run 3 (skip pane 2, attempt</p>
+<p>mistype on pane 4). Real tmux commands, real timing. tmux is NOT Rex.</p>
+<p>Rex Lua actions: COULD NOT RUN.</p>
+<p><strong>Status: MEASURED (real tmux, local timing). Rex: COULD NOT RUN.</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>One-action</th>
+<th>Step-by-step</th>
+</tr></thead><tbody>
+<tr>
+<td>Avg time</td>
+<td>41.7ms</td>
+<td>44.0ms</td>
+</tr>
+<tr>
+<td>Avg steps</td>
+<td>1</td>
+<td>7.6</td>
+</tr>
+<tr>
+<td>Total errors (5 runs)</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Panes created (run 3)</td>
+<td>4/4</td>
+<td>3/4 (1 skipped)</td>
+</tr>
+</tbody></table>
+
+<p><strong>Note:</strong> The injected mistype on pane 4 was unreachable when pane 2 was</p>
+<p>skipped (only 3 panes exist), so only 1 of the 2 declared injections</p>
+<p>produced an error. This is an honest interaction between the error types.</p>
+
+<p><strong>Caveat:</strong> tmux, NOT Rex. Timing is local script timing (41-44ms range),</p>
+<p>not Rex Lua action performance. The timing difference is negligible at</p>
+<p>this scale. The real benefit of one-action is fewer steps (1 vs 7.6)</p>
+<p>and zero chance of skipping a step.</p>
+
+<hr>
+
+<h3>Experiment 136: Review Evals from Fixture Diffs with Known Bugs</h3>
+
+<p><strong>Method:</strong> 10 fixture diffs: 6 with planted bugs (off-by-one, SQL</p>
+<p>injection, null deref, hardcoded secret, broad except, == None) and 4</p>
+<p>clean diffs. Two deterministic checkers (baseline: 2 rules, strict: 6</p>
+<p>rules). NOT a model. No /eval-builder, /code-review, or real PRs.</p>
+<p>Does NOT measure Claude Code review quality.</p>
+<p><strong>Status: MEASURED (regex matching). Model review: COULD NOT RUN.</strong></p>
+
+<table><thead><tr>
+<th>Checker</th>
+<th>Bugs caught</th>
+<th>False alarms</th>
+<th>Precision</th>
+<th>Recall</th>
+</tr></thead><tbody>
+<tr>
+<td>Baseline (2 rules)</td>
+<td>1/6</td>
+<td>0</td>
+<td>100%</td>
+<td>17%</td>
+</tr>
+<tr>
+<td>Strict (6 rules)</td>
+<td>5/6</td>
+<td>0</td>
+<td>100%</td>
+<td>83%</td>
+</tr>
+</tbody></table>
+
+<p><strong>Missed by strict:</strong> <code>except Exception: pass</code> — the regex requires</p>
+<p>specific whitespace that doesn&#x27;t match diff <code>+</code> line prefixes. A real</p>
+<p>checker would strip diff markers before matching.</p>
+
+<p><strong>Caveat:</strong> 10 fixture diffs with clear textual bug patterns. Real review</p>
+<p>catches semantic bugs that regex misses. 0 false alarms is because the</p>
+<p>clean diffs have no patterns resembling bugs — real clean code may trigger</p>
+<p>false positives. Keeping REVIEW.md changes only if they catch more bugs:</p>
+<p>COULD NOT RUN (no real reviewer).</p>
+
+<hr>
+
+<h3>Experiment 137: Architecture Tests as a Done Gate</h3>
+
+<p><strong>Method:</strong> Fixture repo with module boundaries (domain must not import</p>
+<p>infrastructure). 6 pre-declared test cases: 3 violations (direct import,</p>
+<p>API import, aliased import), 3 clean (infra→domain, domain→domain,</p>
+<p>test→anything). Real runtime measurement. Whether a model obeys an</p>
+<p>AGENTS.md rule: COULD NOT RUN. 180ms NetArchTest figure: X post claim.</p>
+<p>**Status: MEASURED (real import analysis, real timing). Model obedience:</p>
+<p>COULD NOT RUN.**</p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Correct</td>
+<td>6/6</td>
+</tr>
+<tr>
+<td>TP (violations caught)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>FP (false alarms)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>TN (clean passed)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>FN (violations missed)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Recall</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Avg check runtime</td>
+<td>0.1ms</td>
+</tr>
+<tr>
+<td>Base fixture violations</td>
+<td>0</td>
+</tr>
+</tbody></table>
+
+<p><strong>Gate comparison:</strong></p>
+<li>No gate: 0 violations caught</li>
+<li>AGENTS.md rule only: COULD NOT RUN (model obedience untestable)</li>
+<li>Boundary check (done gate): 3/3 violations caught, 0.1ms</li>
+
+<p><strong>Caveat:</strong> 6-file fixture repo. Real repos have hundreds of files, more</p>
+<p>complex import patterns (re-exports, dynamic imports, conditional</p>
+<p>imports), and blurrier module boundaries. The 0.1ms runtime is on a</p>
+<p>trivial repo; real repos would be slower but still fast. 180ms</p>
+<p>NetArchTest claim is not comparable (different language, different scale).</p>
+
+<hr>
+
 <h2 id="updated-recommendations">Updated Recommendations</h2>
 
 <h3>High-Confidence (backed by real measurements)</h3>
@@ -7040,6 +7196,8 @@
 <li><strong>Path leases</strong> — 11/11, dir overlaps + file conflicts detected (Exp 132)</li>
 <li><strong>Fail-closed resume</strong> — 5/5, drift→invalidate, outside-dirty→halt (Exp 132)</li>
 <li><strong>Hook/instruction hash check</strong> — 7/8, 100% precision, 83% recall; misses new files not in watch list (Exp 134)</li>
+<li><strong>One-action workspace setup</strong> — 1 step vs 7.6, 0 errors vs 1 injected; real tmux, NOT Rex (Exp 135)</li>
+<li><strong>Architecture boundary check</strong> — 6/6, 100% precision/recall, 0.1ms on fixture repo (Exp 137)</li>
 
 <h3>Medium-Confidence (backed by cost models and simulations)</h3>
 
@@ -7091,6 +7249,7 @@
 <li><strong>90% usage alert</strong> — prevents 40 overshoots in fixture sim (MODELED; Exp 126)</li>
 <li><strong>Path/command validator</strong> — 67% precision, 80% recall; FPs from self-references (Exp 128)</li>
 <li><strong>/clear+handoff cheapest</strong> — $0.04 vs resume $0.27 vs /compact $0.69 (MODELED, fixture rates; Exp 133)</li>
+<li><strong>Strict review checker</strong> — 5/6 bugs caught vs baseline 1/6, 0 false alarms (regex, not model; Exp 136)</li>
 
 <h3>Longer-Term (design-stage / protocol-only)</h3>
 
@@ -7129,7 +7288,7 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-14</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-15</p>
   </div>
 </footer>
 </body>

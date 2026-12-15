@@ -579,8 +579,20 @@ echo "── Experiment 134: Hook/Instruction Check ──"
 python3 experiments/134_hook_check/run.py
 echo ""
 
+echo "── Experiment 135: Workspace Setup ──"
+python3 experiments/135_workspace_setup/run.py
+echo ""
+
+echo "── Experiment 136: Review Evals ──"
+python3 experiments/136_review_evals/run.py
+echo ""
+
+echo "── Experiment 137: Architecture Tests ──"
+python3 experiments/137_arch_tests/run.py
+echo ""
+
 echo "=============================================="
-echo "All 134 experiments complete. See results.json"
+echo "All 137 experiments complete. See results.json"
 echo "in each experiment directory and REPORT.md"
 echo "for the summary."
 echo "=============================================="
