@@ -8,9 +8,9 @@
 
 ## Overview
 
-One hundred and one research findings about coding-agent improvements were
-collected from X and GitHub (in twenty-nine batches), documented in `findings/`, and tested
-via runnable experiments. **Seventy-six experiments produce real measurements**
+One hundred and four research findings about coding-agent improvements were
+collected from X and GitHub (in thirty batches), documented in `findings/`, and tested
+via runnable experiments. **Seventy-nine experiments produce real measurements**
 (token counts, execution times, sandboxing, mutation testing, verifier lanes,
 repo maps, linters, session migration, fold-restore, eval gates, spawn,
 mailbox review, pane guards, blocking reviewers, discovery tokens, combined gates, staleness checkers, MCP audits, needs-human queues, dashboards,
@@ -4256,3 +4256,162 @@ Throughout all experiments:
 - All experiment sessions used the prefix `lab-` and ran on the isolated lab Rex instance.
 - herdr server was started then stopped cleanly (it was not running before experiments).
 - All work used `/tmp/agent-factory-lab/` scratch directories, no other repos were touched.
+
+---
+
+## Batch 42 — Dec 16 X Digest Proposals (Experiments 143–145)
+
+Tested three proposals from the Dec 16 X digest on the Mac Studio private worker
+(macstudio-factory) using real Claude Code 2.1.345 and Codex CLI 0.177.4.
+
+---
+
+## Experiment 143: Lean Tool Set for Worker Lanes
+
+**Finding:** On Claude Code, `--tools Read,Edit,Write,Bash,Grep,Glob` cut tokens on the same
+bug from 77.5K to 16.2K (79%), with real cost down 40–70%
+([source](https://x.com/qi9098/status/2132831805602705816)).
+
+**Method:** 2 seeded-bug tasks (factorial off-by-one, fibonacci wrong base case) from the lab's
+`sample_codebase/mathlib.py`, each run with default tools vs lean 6-tool set, 2 runs per arm
+per task (8 Claude Code calls). Headless: `claude -p --output-format json
+--dangerously-skip-permissions --max-turns 5`. Claude Code 2.1.345.
+
+**Status: MEASURED (real Claude Code calls, real token counts)**
+
+| Metric | Default (n=4) | Lean 6 (n=4) | Delta |
+|---|---|---|---|
+| Avg total input tokens | 134,390 | 59,661 | **−55.6%** |
+| Avg cache-creation tokens | 17,554 | 7,660 | −56.4% |
+| Avg cache-read tokens | 116,827 | 51,993 | −55.5% |
+| Avg output tokens | 750 | 661 | −11.9% |
+| Avg cost (USD) | $0.0894 | $0.0425 | **−52.5%** |
+| Bug fixed (test passes) | 4/4 | 4/4 | — |
+
+**Interpretation:** The lean tool set reduced total input tokens by 55.6% and cost by 52.5%.
+The reduction is smaller than the claimed 79%, likely because: (a) the system prompt shrinks
+when fewer tools are declared, reducing the base input size by roughly half, and (b) on these
+small single-turn tasks, cache reads dominate and scale proportionally with the system prompt.
+The claim's 77.5K→16.2K may reflect a larger codebase or multi-turn session where the
+multiplicative effect of a smaller system prompt on cache reads compounds further.
+
+**What the lean set loses:** WebSearch, WebFetch, subagent spawning, MCP tools, TodoWrite,
+Notebook. For narrow bug-fix lanes (Landroval/Rex), this is acceptable.
+
+**Caveats:** n=2 per cell (4 per arm); too small for statistical significance. Only 2 trivial
+bug types. Claude Code 2.1.345 vs claim's 2.1.333. Single-turn tasks maximize cache-read
+share.
+
+---
+
+## Experiment 144: Safe Codex Relay for Background Lanes
+
+**Finding:** A background `codex exec` hung 45 min waiting on stdin until `< /dev/null` was
+made mandatory, and dumping raw logs into a Codex session bloated it to 2.1 GB until every
+turn failed with HTTP 400
+([source](https://x.com/Yang1Leo/status/2132971481336627470)).
+
+**Method:** Part (a): `codex exec` launched without a TTY with stdin left open (via fifo)
+vs redirected from `/dev/null`, 90 s timeout watchdog. Part (b): relay wrapper passing
+failure-context extract (30 lines, 1.5 KB) from a 2.4 MB synthetic CI log vs raw paste
+(modeled — would exceed context window). Codex CLI 0.177.4 (gpt-6.3-astra).
+
+**Status: MEASURED (parts a+b wrapper) / MODELED (raw paste arm)**
+
+### Part A — stdin hang
+
+| Arm | Hung? | Time | Output |
+|---|---|---|---|
+| stdin open (fifo) | **Yes** | >45 s (killed) | "Reading additional input from stdin..." then blocked |
+| stdin `< /dev/null` | No | 13 s | Completed successfully |
+
+**Confirmed:** `codex exec` reads from stdin when it is a pipe/fifo and blocks when no data
+arrives. `< /dev/null` immediately signals EOF and prevents the hang.
+
+### Part B — log relay wrapper
+
+| Arm | Prompt tokens | Found failure? | Correct root cause? |
+|---|---|---|---|
+| Wrapper (30-line relay) run 1 | 4,175 | Yes | Yes (suite92/test_167, getUserProfile undefined) |
+| Wrapper (30-line relay) run 2 | 4,250 | Yes | Yes |
+| Raw paste (2.4 MB) | ~600K (MODELED) | N/A | N/A — exceeds 200K context (300% overflow) |
+
+**Relay design:** Last 20 lines of log + grep context (±5 lines around any FAIL line).
+Reduces 2.4 MB → 1.5 KB (99.9% reduction) while preserving the failure signal.
+
+**Caveats:** Synthetic log, not real CI output. Codex 0.177.4 may differ from the version
+in the original report. Raw paste arm is modeled (cost and context overflow), not measured.
+n=1 for part a, n=2 for wrapper.
+
+---
+
+## Experiment 145: Cheap Explore Turn, Stronger Build Turn
+
+**Finding:** Across 36 real 2-turn sessions, Haiku for turn 1 (read repo, write plan)
+then switching to Sonnet for turn 2 (build, test) cost 39% less than locked Sonnet
+despite breaking the cache, with all hidden rules passing
+([source](https://x.com/stas_sorokin_/status/2132946093679989055)).
+
+**Method:** 1 seeded-bug task (is_prime: `//` → `%`), 2-turn sessions (turn 1: plan only,
+turn 2: resume and build), 3 arms × 2 runs = 12 Claude Code calls.
+Model aliases: `haiku` and `sonnet` (Claude Code 2.1.345 resolves to latest).
+Turn 2 uses `--resume <session-id>` with model switch for the Haiku→Sonnet arm.
+
+**Status: MEASURED (real Claude Code calls, real cost from JSON output)**
+
+| Arm | Avg Session Cost | Tests Passed | Avg T2 Cache-Create |
+|---|---|---|---|
+| Locked Haiku | $0.0141 | 2/2 | 2,468 |
+| Locked Sonnet | $0.2198 | 2/2 | 1,878 |
+| Haiku → Sonnet | $0.1206 | 2/2 | **24,412** |
+
+| Comparison | Savings |
+|---|---|
+| Switch vs Locked Sonnet | **−45.1%** |
+| Haiku vs Locked Sonnet | −93.6% |
+
+**Interpretation:** The Haiku→Sonnet switch saves 45.1% vs locked Sonnet, exceeding the
+claimed 39%. The cache break on model switch is visible: turn-2 cache-creation tokens are
+~12× higher for the switch arm (24,412 vs 1,878), meaning the entire prompt must be
+re-cached when the model changes. Despite this penalty, the savings from the cheap Haiku
+turn 1 more than compensate. Locked Haiku is 93.6% cheaper but would be weaker on complex
+build tasks.
+
+**Key finding:** `claude -p --resume <id> --model <different-model>` works on Claude Code
+2.1.345 — the session context carries over and the model switch is seamless. This enables
+a practical 2-tier workflow: cheap model for exploration, strong model for execution.
+
+**Caveats:** n=2 per arm; too small for statistical significance. Single trivial bug type.
+Model aliases resolve to "latest" — exact model versions unknown (Haiku and Sonnet pricing
+ratios may change). The original claim tested 36 sessions with hidden rules; we tested 2
+with one visible test.
+
+---
+
+### Batch 42 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 143 (Lean Tool Set) | 8 | 0 | 8 |
+| 144 (Safe Codex Relay) | 0 | 4 | 4 |
+| 145 (Cheap Explore Turn) | 12 | 0 | 12 |
+| **Total** | **20** | **4** | **24** |
+
+Budget: ≤24 Claude Code, ≤12 Codex. Actual: **20 Claude Code, 4 Codex** (within budget).
+(3 additional Claude Code calls for model availability checks, not counted against budget.)
+
+---
+
+### Batch 42 Safety Verification
+
+Throughout all experiments:
+- **No existing tmux sessions** were present at start (confirmed: `tmux ls` → "no server running").
+- **Rex sessions** (10 total: finsi-team, model-hosting, factory,
+  warehouse-residual-copilot-service, native-warehouse-p-native-admission,
+  ads-warehouse-guard-governance-stock, factory-landing-clear-bean-conductor,
+  factory-landing-raise-bun-lane, factory-use-jev-typesafe-judge-seat,
+  reys-flip-blocker-c-port-direct-redshift) were never touched, attached to, or sent input.
+- **herdr server** was not running at start and was not started during experiments.
+- All experiment work used `/tmp/agent-factory-lab/` scratch directories.
+- No lab- prefixed tmux or Rex sessions were created (all calls ran as direct subprocesses).
+- All `/tmp/agent-factory-lab/exp*` workspaces cleaned up at end.

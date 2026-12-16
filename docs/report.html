@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 137 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 145 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 137 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 145 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (137 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (145 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-15"
+    "dateModified": "2026-12-16"
   }
   </script>
 </head>
@@ -7285,10 +7285,56 @@
 <p>Harnesses and protocols for all of these are provided and ready to run once</p>
 <p>the required infrastructure or API keys are available.</p>
 
+<hr>
+<h2 id="batch-42">Batch 42 — Dec 16 X Digest Proposals (Experiments 143–145)</h2>
+<p>Tested three proposals from the Dec 16 X digest on the Mac Studio private worker using real Claude Code 2.1.345 and Codex CLI 0.177.4.</p>
+
+<h3 id="exp-143">Experiment 143: Lean Tool Set for Worker Lanes</h3>
+<p><strong>Source:</strong> <a href="https://x.com/qi9098/status/2132831805602705816">@qi9098</a></p>
+<p><strong>Claim:</strong> <code>--tools Read,Edit,Write,Bash,Grep,Glob</code> cut tokens 79% and cost 40–70%.</p>
+<p><strong>Status: MEASURED</strong> — 8 Claude Code calls on 2 bug-fix tasks, 2 runs per arm per task.</p>
+<table>
+<tr><th>Metric</th><th>Default (n=4)</th><th>Lean 6 (n=4)</th><th>Delta</th></tr>
+<tr><td>Avg total input tokens</td><td>134,390</td><td>59,661</td><td><strong>−55.6%</strong></td></tr>
+<tr><td>Avg cache-creation tokens</td><td>17,554</td><td>7,660</td><td>−56.4%</td></tr>
+<tr><td>Avg cache-read tokens</td><td>116,827</td><td>51,993</td><td>−55.5%</td></tr>
+<tr><td>Avg cost (USD)</td><td>$0.0894</td><td>$0.0425</td><td><strong>−52.5%</strong></td></tr>
+<tr><td>Bug fixed (test passes)</td><td>4/4</td><td>4/4</td><td>—</td></tr>
+</table>
+<p><strong>Verdict:</strong> CONFIRMED direction (lean tools reduce tokens and cost), magnitude lower than claimed (55.6% vs 79%). Lean set loses web search, subagents, MCP. Suitable for narrow bug-fix lanes.</p>
+
+<h3 id="exp-144">Experiment 144: Safe Codex Relay for Background Lanes</h3>
+<p><strong>Source:</strong> <a href="https://x.com/Yang1Leo/status/2132971481336627470">@Yang1Leo</a></p>
+<p><strong>Claim:</strong> <code>codex exec</code> hangs on stdin; raw log paste bloats to 2.1 GB.</p>
+<p><strong>Status: MEASURED (hang test + wrapper) / MODELED (raw paste)</strong></p>
+<p><strong>Part A — stdin hang:</strong> stdin open via fifo → hung &gt;45 s. <code>&lt; /dev/null</code> → completed in 13 s. <strong>CONFIRMED.</strong></p>
+<p><strong>Part B — relay wrapper:</strong> 30-line relay (1.5 KB) from 2.4 MB log: Codex found the failure in 4,175 tokens. Raw paste (~600K tokens) would exceed 200K context window. <strong>CONFIRMED.</strong></p>
+
+<h3 id="exp-145">Experiment 145: Cheap Explore Turn, Stronger Build Turn</h3>
+<p><strong>Source:</strong> <a href="https://x.com/stas_sorokin_/status/2132946093679989055">@stas_sorokin_</a></p>
+<p><strong>Claim:</strong> Haiku→Sonnet switch cost 39% less than locked Sonnet.</p>
+<p><strong>Status: MEASURED</strong> — 12 Claude Code calls, 3 arms × 2 runs.</p>
+<table>
+<tr><th>Arm</th><th>Avg Session Cost</th><th>Tests Passed</th><th>Avg T2 Cache-Create</th></tr>
+<tr><td>Locked Haiku</td><td>$0.0141</td><td>2/2</td><td>2,468</td></tr>
+<tr><td>Locked Sonnet</td><td>$0.2198</td><td>2/2</td><td>1,878</td></tr>
+<tr><td>Haiku → Sonnet</td><td>$0.1206</td><td>2/2</td><td><strong>24,412</strong></td></tr>
+</table>
+<p><strong>Switch vs Sonnet savings: −45.1%</strong> (exceeds claimed 39%). Cache break on model switch visible: T2 cache-creation 12× higher. <code>claude --resume &lt;id&gt; --model &lt;different&gt;</code> confirmed working.</p>
+
+<h3>Batch 42 Call Tally</h3>
+<table>
+<tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr>
+<tr><td>143 (Lean Tool Set)</td><td>8</td><td>0</td><td>8</td></tr>
+<tr><td>144 (Safe Codex Relay)</td><td>0</td><td>4</td><td>4</td></tr>
+<tr><td>145 (Cheap Explore Turn)</td><td>12</td><td>0</td><td>12</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>20</strong></td><td><strong>4</strong></td><td><strong>24</strong></td></tr>
+</table>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-15</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-16</p>
   </div>
 </footer>
 </body>
