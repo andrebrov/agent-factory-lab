@@ -1,0 +1,31 @@
+{
+  "id": 144,
+  "title": "Safe Codex relay for background lanes (Gwaihir)",
+  "batch": 42,
+  "date": "2026-12-16",
+  "source": "https://x.com/Yang1Leo/status/2132971481336627470",
+  "claim": "A background `codex exec` hung 45 min waiting on stdin until `< /dev/null` was made mandatory, and dumping raw logs into a Codex session bloated it to 2.1 GB until every turn failed with HTTP 400.",
+  "tool_version": "Codex CLI 0.177.4",
+  "hypothesis_a": "codex exec without a TTY and stdin left open hangs indefinitely; < /dev/null prevents the hang.",
+  "hypothesis_b": "A relay wrapper that passes a capped tail of a large log instead of the raw log keeps prompt size manageable while still letting Codex find the failure.",
+  "arms_a": {
+    "stdin_open": "codex exec <prompt> (no stdin redirect, no TTY, 90s timeout)",
+    "stdin_null": "codex exec <prompt> < /dev/null (90s timeout)"
+  },
+  "arms_b": {
+    "wrapper_tail200": "codex exec with last 200 lines of 5MB log file (capped relay)",
+    "raw_paste": "codex exec with full raw log pasted — MODELED if unreasonably large"
+  },
+  "total_codex_calls": "at most 8 (4 for part a, 4 for part b)",
+  "pass_criteria": {
+    "part_a": "stdin_open arm hangs or times out within 90s; stdin_null arm completes normally",
+    "part_b": "wrapper arm finds the failure in the log; prompt size is measured for both arms"
+  },
+  "caveats_predeclared": [
+    "codex exec may read from /dev/null by default in newer versions",
+    "Hang behavior depends on how codex detects TTY vs pipe",
+    "5MB log is synthetic, not from a real failing CI run",
+    "Raw paste arm may be MODELED due to unreasonable cost",
+    "n=1-2 per arm is not statistically meaningful"
+  ]
+}

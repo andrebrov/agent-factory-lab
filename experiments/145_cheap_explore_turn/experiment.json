@@ -1,0 +1,34 @@
+{
+  "id": 145,
+  "title": "Cheap explore turn, stronger build turn (Landroval)",
+  "batch": 42,
+  "date": "2026-12-16",
+  "source": "https://x.com/stas_sorokin_/status/2132946093679989055",
+  "claim": "Across 36 real 2-turn sessions, Haiku for turn 1 (read repo, write plan) then switching to Sonnet for turn 2 (build, test) cost 39% less than locked Sonnet despite breaking the cache, with all hidden rules passing.",
+  "tool_version": "Claude Code 2.1.345",
+  "hypothesis": "A 2-turn session with Haiku on turn 1 (plan) and Sonnet on turn 2 (build) costs less than locked Sonnet while still passing tests, though with lower savings than the claimed 39% due to small sample.",
+  "arms": {
+    "locked_haiku": "Both turns use claude -p --model claude-3-5-haiku-latest",
+    "locked_sonnet": "Both turns use claude -p --model claude-sonnet-4-20250514",
+    "haiku_then_sonnet": "Turn 1 uses haiku, turn 2 resumes with sonnet (or new session with plan context)"
+  },
+  "task": {
+    "description": "Fix bug 3 (is_prime uses // instead of %) in mathlib.py, with hidden test: test_is_prime",
+    "file": "mathlib.py",
+    "test": "test_mathlib.py::test_is_prime"
+  },
+  "runs_per_arm": 2,
+  "total_claude_calls": 12,
+  "pass_criteria": {
+    "cost": "haiku_then_sonnet costs less than locked_sonnet per session",
+    "correctness": "test_is_prime passes in all arms",
+    "cache_impact": "measure cache_write_tokens on turn 2 to quantify cache break penalty"
+  },
+  "caveats_predeclared": [
+    "n=2 per arm is too small for statistical significance",
+    "Claude Code --resume with model switch may not be supported — if not, use fresh session with plan pasted as context",
+    "Haiku and Sonnet pricing used: Haiku $0.80/$4 per 1M, Sonnet $3/$15 per 1M (input/output)",
+    "Single bug type (operator swap) may not generalize",
+    "Cache break on model switch inflates turn-2 costs for the switch arm"
+  ]
+}

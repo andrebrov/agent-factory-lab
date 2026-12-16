@@ -1,0 +1,42 @@
+{
+  "id": 143,
+  "title": "Lean tool set for worker lanes (Landroval/Rex and Gwaihir/herdr)",
+  "batch": 42,
+  "date": "2026-12-16",
+  "source": "https://x.com/qi9098/status/2132831805602705816",
+  "claim": "On Claude Code 2.1.333, `claude --tools Read,Edit,Write,Bash,Grep,Glob` cut tokens on the same bug from 77.5K to 16.2K (79%), with real cost down 40-70% because most tokens are cache reads; `--disable-slash-commands` made it worse.",
+  "tool_version": "Claude Code 2.1.345",
+  "hypothesis": "Restricting Claude Code to 6 core tools (Read,Edit,Write,Bash,Grep,Glob) reduces total token usage by >= 50% compared to default tools on small bug-fix tasks, while still passing tests.",
+  "arms": {
+    "default": "claude -p --output-format json (default tool set)",
+    "lean6": "claude -p --output-format json --tools Read,Edit,Write,Bash,Grep,Glob"
+  },
+  "tasks": [
+    {
+      "id": "bug1_factorial",
+      "description": "Fix factorial off-by-one bug (range starts at 0 instead of 1)",
+      "file": "mathlib.py",
+      "test": "test_mathlib.py::test_factorial_basic"
+    },
+    {
+      "id": "bug2_fibonacci",
+      "description": "Fix fibonacci wrong base case (fib(1) returns 0 instead of 1)",
+      "file": "mathlib.py",
+      "test": "test_mathlib.py::test_fibonacci_base"
+    }
+  ],
+  "runs_per_arm_per_task": 2,
+  "total_claude_calls": 8,
+  "pass_criteria": {
+    "token_reduction": "lean6 uses fewer total tokens than default on average",
+    "correctness": "bug is fixed (targeted test passes) in both arms",
+    "measurement": "input_tokens, cache_read_tokens, output_tokens, cost extracted from Claude Code JSON output"
+  },
+  "caveats_predeclared": [
+    "Sample size n=2 per cell is too small for statistical significance",
+    "Only 2 bug types tested (simple off-by-one, wrong constant)",
+    "Lean set loses: web search, subagents, MCP tools, notebook, TodoWrite",
+    "Claude Code 2.1.345 vs claim's 2.1.333 — tool set semantics may differ",
+    "Cache read ratio depends on conversation history length (single-turn here)"
+  ]
+}
