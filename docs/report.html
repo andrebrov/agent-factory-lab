@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 145 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 148 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 145 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 148 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,7 +18,7 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (145 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (148 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
     "dateModified": "2026-12-16"
@@ -7331,10 +7331,71 @@
 <tr><td><strong>Total</strong></td><td><strong>20</strong></td><td><strong>4</strong></td><td><strong>24</strong></td></tr>
 </table>
 
+<hr>
+<h2 id="batch-43">Batch 43 — Dec 17 X Digest Proposals (Experiments 146–148)</h2>
+<p>Tested three proposals from the Dec 17 X digest on the Mac Studio private worker using real Claude Code 2.1.345, Codex CLI 0.177.4, and Rex 1.0.1.</p>
+
+<h3 id="exp-146">Experiment 146: One Instruction File for Claude Code and Codex</h3>
+<p><strong>Source:</strong> <a href="https://x.com/nyxienyxie/status/2133245413150843326">@nyxienyxie</a></p>
+<p><strong>Claim:</strong> Claude Code reads AGENTS.md but skips it if CLAUDE.md exists; fix: <code>CLAUDE.md</code> containing only <code>@AGENTS.md</code>.</p>
+<p><strong>Status: MEASURED</strong> — 6 Claude Code calls + 1 Codex call. Toy repo with 3 planted rules, 3 arms × 2 runs.</p>
+<table>
+<tr><th>Arm</th><th>Run</th><th>Rules Followed (of 3)</th><th>Cost</th></tr>
+<tr><td>(a) AGENTS.md only</td><td>1</td><td><strong>3/3</strong></td><td>$0.004825</td></tr>
+<tr><td>(a) AGENTS.md only</td><td>2</td><td><strong>3/3</strong></td><td>$0.004217</td></tr>
+<tr><td>(b) AGENTS.md + unrelated CLAUDE.md</td><td>1</td><td><strong>3/3</strong></td><td>$0.004971</td></tr>
+<tr><td>(b) AGENTS.md + unrelated CLAUDE.md</td><td>2</td><td><strong>3/3</strong></td><td>$0.001565</td></tr>
+<tr><td>(c) CLAUDE.md = <code>@AGENTS.md</code></td><td>1</td><td><strong>3/3</strong></td><td>$0.004941</td></tr>
+<tr><td>(c) CLAUDE.md = <code>@AGENTS.md</code></td><td>2</td><td><strong>3/3</strong></td><td>$0.001508</td></tr>
+<tr><td>(c) Codex cross-check</td><td>1</td><td><strong>3/3</strong></td><td>16,026 tokens</td></tr>
+</table>
+<p><strong>Result: NOT REPRODUCED.</strong> On Claude Code 2.1.345, all three arms followed all three rules in every run. The claimed AGENTS.md-skip behavior was not observed. The <code>@AGENTS.md</code> pattern works and is harmless as a defensive measure, but provides no measurable benefit on this version. Codex (gpt-6.3-astra) also followed all rules via the reference.</p>
+<p><strong>Caveats:</strong> n=2 per arm. 3 simple rules may be too easy. Only haiku model tested.</p>
+
+<h3 id="exp-147">Experiment 147: MCP Tool-List Overhead on Worker Sessions</h3>
+<p><strong>Source:</strong> <a href="https://x.com/marcus_bench/status/2133543895401374065">@marcus_bench</a></p>
+<p><strong>Claim:</strong> Eager MCP servers eat a large share of context before the first prompt.</p>
+<p><strong>Status: MEASURED</strong> — 4 Claude Code calls. Trivial prompt, synthetic 50-tool MCP server vs empty config.</p>
+<table>
+<tr><th>Arm</th><th>Run</th><th>Total Prompt Tokens</th><th>Cache-Create</th><th>Cache-Read</th><th>Cost</th></tr>
+<tr><td>MCP-50</td><td>1</td><td>31,170</td><td>19,135</td><td>12,035</td><td>$0.003949</td></tr>
+<tr><td>MCP-50</td><td>2</td><td>31,172</td><td>0</td><td>31,170</td><td>$0.000313</td></tr>
+<tr><td>No-MCP</td><td>1</td><td>29,670</td><td>14,046</td><td>15,624</td><td>$0.002967</td></tr>
+<tr><td>No-MCP</td><td>2</td><td>29,672</td><td>0</td><td>29,670</td><td>$0.000298</td></tr>
+</table>
+<p><strong>Overhead: +1,500 tokens (5.1%)</strong> for 50 tools. Avg cost +30.5% (amplified by cache-creation pricing on first run). At ~30 tokens/tool, 500 tools would add ~15,000 tokens (50% of base prompt). <code>--strict-mcp-config</code> is an effective mitigation.</p>
+<p><strong>Caveats:</strong> Synthetic MCP server. Only 50 tools tested. Base prompt (~29,670 tokens) already dominates. n=2 per arm.</p>
+
+<h3 id="exp-148">Experiment 148: Pending-Question Sweep for Rex Workers (Landroval)</h3>
+<p><strong>Sources:</strong> <a href="https://x.com/sachin_philip/status/2133255335821418911">@sachin_philip</a>, <a href="https://x.com/tonyzedginidze/status/2133215584682676520">@tonyzedginidze</a></p>
+<p><strong>Claim:</strong> A herdr plugin to collect pending permission prompts into one panel; rex run/wait/capture/send CLI enables the same.</p>
+<p><strong>Status: MEASURED</strong> — 0 model calls. Throwaway Rex sessions with 5 scripted panes (2 waiting, 2 busy, 1 finished + false-positive trap).</p>
+<table>
+<tr><th>Pane</th><th>Ground Truth</th><th>Detected As</th><th>Correct?</th></tr>
+<tr><td>1 (permission prompt)</td><td>waiting_on_human</td><td>waiting_on_human</td><td>Yes</td></tr>
+<tr><td>2 (compile loop)</td><td>busy</td><td>busy</td><td>Yes</td></tr>
+<tr><td>3 (exited)</td><td>finished</td><td>finished</td><td>Yes</td></tr>
+<tr><td>4 (approval prompt)</td><td>waiting_on_human</td><td>waiting_on_human</td><td>Yes</td></tr>
+<tr><td>5 (false-positive trap)</td><td>finished</td><td>finished</td><td>Yes</td></tr>
+</table>
+<p><strong>Precision: 100% (2/2). Recall: 100% (2/2). Sweep latency: 364–1,129 ms (median 416 ms).</strong></p>
+<p>55-line bash script using <code>rex capture --trim</code> (read-only) + heuristic pattern matching on last lines. False-positive trap (historical question text in finished pane) was correctly rejected.</p>
+<p><strong>herdr comparison:</strong> Could not run. herdr's <code>pane read</code> is functionally equivalent to <code>rex capture</code>, but the live herdr server manages the production fleet; starting a separate instance risks socket conflicts.</p>
+<p><strong>Caveats:</strong> Scripted prompts only (not real Claude Code/Codex permission dialogs). 5 panes is a small sample. Heuristic patterns are brittle. Run 3 latency spike likely due to Rex server load from production fleet.</p>
+
+<h3>Batch 43 Call Tally</h3>
+<table>
+<tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr>
+<tr><td>146 (Instruction File)</td><td>6</td><td>1</td><td>7</td></tr>
+<tr><td>147 (MCP Overhead)</td><td>4</td><td>0</td><td>4</td></tr>
+<tr><td>148 (Question Sweep)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>10</strong></td><td><strong>1</strong></td><td><strong>11</strong></td></tr>
+</table>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-16</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-17</p>
   </div>
 </footer>
 </body>
