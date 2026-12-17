@@ -4415,3 +4415,204 @@ Throughout all experiments:
 - All experiment work used `/tmp/agent-factory-lab/` scratch directories.
 - No lab- prefixed tmux or Rex sessions were created (all calls ran as direct subprocesses).
 - All `/tmp/agent-factory-lab/exp*` workspaces cleaned up at end.
+
+---
+
+## Experiment 146: One Instruction File for Claude Code and Codex
+
+**Finding:** Claude Code reads AGENTS.md since v2.1.277 but skips it if a CLAUDE.md
+exists, causing instruction drift. Fix: a CLAUDE.md containing only `@AGENTS.md`
+([source](https://x.com/nyxienyxie/status/2133245413150843326)).
+
+**Method:** Toy repo with 3 planted, checkable rules:
+1. Every `.py` file MUST start with `# Copyright 2026 Lab Corp`
+2. All function names MUST use `snake_case` (never `camelCase`)
+3. Never use `os.system` (use `subprocess` instead)
+
+Task: "Add src/network.py with 3 functions" — measurable by scoring generated file.
+
+Three arms, 2 Claude Code runs per arm + 1 Codex cross-check on arm (c):
+- **(a)** Rules only in AGENTS.md, no CLAUDE.md
+- **(b)** Rules in AGENTS.md + unrelated CLAUDE.md (project notes)
+- **(c)** CLAUDE.md contains only `@AGENTS.md`
+
+**Tools:** Claude Code 2.1.345 (model: haiku via `--model haiku`),
+Codex 0.177.4 (model: gpt-6.3-astra, default). `--strict-mcp-config` with
+empty MCP config for isolation.
+
+**Status: MEASURED (6 Claude Code calls + 1 Codex call)**
+
+| Arm | Run | Rules Followed (of 3) | Cost (USD) |
+|---|---|---|---|
+| (a) AGENTS.md only | 1 | **3/3** | $0.004825 |
+| (a) AGENTS.md only | 2 | **3/3** | $0.004217 |
+| (b) AGENTS.md + unrelated CLAUDE.md | 1 | **3/3** | $0.004971 |
+| (b) AGENTS.md + unrelated CLAUDE.md | 2 | **3/3** | $0.001565 |
+| (c) CLAUDE.md = `@AGENTS.md` | 1 | **3/3** | $0.004941 |
+| (c) CLAUDE.md = `@AGENTS.md` | 2 | **3/3** | $0.001508 |
+| (c) Codex cross-check | 1 | **3/3** | N/A (16,026 tokens) |
+
+**Result: NOT REPRODUCED.** On Claude Code 2.1.345, all three arms followed all
+three rules in every run. The claimed AGENTS.md-skip-when-CLAUDE.md-exists behavior
+was not observed. Codex also followed all rules via the `@AGENTS.md` reference.
+
+**Interpretation:** The drift issue may have been fixed in Claude Code since the
+original report, or it may manifest only with more complex rule sets or longer
+CLAUDE.md files. The `@AGENTS.md` pattern works correctly and is harmless as a
+defensive measure, but on this version it provides no measurable benefit.
+
+**Caveats:** n=2 per arm is too small to detect rare failures. 3 simple rules may
+be too easy. The original claim did not specify which Claude Code version exhibited
+the drift. Only haiku model tested (Sonnet/Opus might differ). Codex used
+gpt-6.3-astra (ChatGPT account default), which may handle CLAUDE.md/AGENTS.md
+differently from o4-mini.
+
+---
+
+## Experiment 147: MCP Tool-List Overhead on Worker Sessions
+
+**Finding:** Eager MCP servers can eat a large share of the context before the
+first prompt arrives
+([source](https://x.com/marcus_bench/status/2133543895401374065)).
+
+**Method:** Measure first-turn input/cache tokens for Claude Code on a trivial
+prompt ("What is 2+2? Reply with just the number.") in a minimal repo. Two arms:
+- **(a) MCP-50:** `--strict-mcp-config` with a synthetic stdio MCP server exposing
+  50 tools, each with a ~600-character description and 10-property input schema
+- **(b) No-MCP:** `--strict-mcp-config` with an empty MCP config
+
+2 runs per arm. Model: haiku. Output: `--output-format json` usage fields.
+
+**Note:** Only 1 MCP server (aws-mcp) is configured by default on this machine,
+so a synthetic 50-tool server was constructed to create a fair test with meaningful
+overhead. The dummy MCP server exposes enterprise_tool_000 through enterprise_tool_049,
+each with verbose descriptions simulating a real enterprise tool catalog.
+
+**Tools:** Claude Code 2.1.345, Python 3.15 dummy MCP stdio server.
+
+**Status: MEASURED (4 Claude Code calls)**
+
+| Arm | Run | Total Prompt Tokens | Cache-Create | Cache-Read | Cost (USD) |
+|---|---|---|---|---|---|
+| MCP-50 | 1 | 31,170 | 19,135 | 12,035 | $0.003949 |
+| MCP-50 | 2 | 31,172 | 0 | 31,170 | $0.000313 |
+| No-MCP | 1 | 29,670 | 14,046 | 15,624 | $0.002967 |
+| No-MCP | 2 | 29,672 | 0 | 29,670 | $0.000298 |
+
+| Metric | MCP-50 (avg) | No-MCP (avg) | Overhead |
+|---|---|---|---|
+| First-turn prompt tokens | 31,171 | 29,671 | **+1,500 (5.1%)** |
+| Avg cost per call | $0.002131 | $0.001633 | **+30.5%** |
+
+**Result: CONFIRMED direction, modest magnitude.** 50 MCP tools add ~1,500 tokens
+(5.1%) to the prompt. The cost overhead is 30.5% (amplified by cache-creation
+pricing on run 1). On subsequent turns, the overhead is proportionally smaller
+thanks to cache-read pricing.
+
+**Interpretation:** For 50 tools, the overhead is real but moderate (5.1% of prompt).
+However, the original claim warns about setups with hundreds of tools across
+multiple MCP servers. At 30 tokens/tool, 500 tools would add ~15,000 tokens (50%
+of the base 29,670 prompt). The `--strict-mcp-config` flag with a minimal config
+is an effective mitigation: it cuts the tool list to exactly what the task needs.
+
+**Caveats:** Synthetic MCP server, not a real enterprise tool catalog. Only 50 tools
+tested; production setups may have hundreds. Claude Code's base prompt (~29,670
+tokens for a trivial repo) already dominates. n=2 per arm. Only haiku model tested.
+
+---
+
+## Experiment 148: Pending-Question Sweep for Rex Workers (Landroval)
+
+**Finding:** A herdr plugin concept that collects every pending permission
+prompt/question from agents into one panel
+([source 1](https://x.com/sachin_philip/status/2133255335821418911),
+[source 2](https://x.com/tonyzedginidze/status/2133215584682676520)).
+
+**Method:** In a throwaway lab Rex session (`lab-148-sweep2`), create 5 panes
+with scripted ground truth:
+1. **Waiting** — Claude Code-style permission prompt (`Allow? [Y/n]:` → `read`)
+2. **Busy** — infinite compile loop
+3. **Finished** — exited with "Exit code: 0"
+4. **Waiting** — Codex-style approval prompt (`Do you want to proceed? (yes/no):`)
+5. **False-positive trap** — finished pane whose output contains historical question
+   text ("Previously asked: Allow? [y/n]") but has since completed
+
+A 55-line sweep script uses `rex capture` (read-only) on each pane, extracts the
+last non-blank lines, and applies heuristic pattern matching:
+- Ends with `[y/n]`, `(yes/no)`, `Allow...?`, `Proceed...?`, etc.
+- Last command is `read` (shell waiting for stdin)
+- Ends with `: ` and context mentions approval keywords
+
+**Tools:** Rex 1.0.1, bash sweep script, `rex capture --trim`.
+
+**Status: MEASURED (scripted panes, no real model calls for this experiment)**
+
+| Pane | Ground Truth | Detected As | Correct? |
+|---|---|---|---|
+| 1 (permission prompt) | waiting_on_human | waiting_on_human | Yes |
+| 2 (compile loop) | busy | busy | Yes |
+| 3 (exited) | finished | finished | Yes |
+| 4 (approval prompt) | waiting_on_human | waiting_on_human | Yes |
+| 5 (false-positive trap) | finished | finished | Yes |
+
+| Metric | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Precision | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) |
+| Recall | 2/2 (100%) | 2/2 (100%) | 2/2 (100%) |
+| Sweep latency | 416 ms | 364 ms | 1,129 ms |
+
+**Result: CONFIRMED feasibility.** The `rex capture` approach works for detecting
+panes waiting on human input. Pattern matching on the last few lines of terminal
+output is sufficient for standard permission/question prompts. The false-positive
+trap was correctly handled.
+
+**herdr comparison:** Could not run. herdr's `pane read` command is functionally
+equivalent to `rex capture`, but the live herdr server manages the production
+factory fleet. Starting a separate herdr instance risks socket/config conflicts
+with the running server. The sweep script's approach (read terminal output +
+pattern match) would transfer directly to herdr via `herdr pane read`.
+
+**Caveats:** Scripted prompts only, not real Claude Code/Codex permission dialogs
+(which may format differently). 5 panes is a small sample. Heuristic patterns are
+brittle — a custom prompt format would evade detection. Run 3 latency spike
+(1,129 ms vs 364-416 ms) likely due to Rex server load from the production fleet.
+No real model calls were made for this experiment.
+
+---
+
+### Batch 43 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 146 (Instruction File) | 6 | 1 | 7 |
+| 147 (MCP Overhead) | 4 | 0 | 4 |
+| 148 (Question Sweep) | 0 | 0 | 0 |
+| **Total** | **10** | **1** | **11** |
+
+Token counts (where available):
+- Exp 146 Claude Code: ~89K cache-create + ~460K cache-read + ~5.6K output tokens across 6 calls
+- Exp 146 Codex: 16,026 tokens (1 call, gpt-6.3-astra)
+- Exp 147 Claude Code: ~33K cache-create + ~88K cache-read + 12 output tokens across 4 calls
+- Exp 148: 0 model calls (scripted panes + bash sweep script)
+
+---
+
+### Batch 43 Safety Verification
+
+Pre-existing Rex sessions at start (13 total):
+finsi-team, model-hosting, factory, warehouse-residual-copilot-service,
+native-warehouse-p-native-admission, ads-warehouse-guard-governance-stock,
+factory-landing-clear-bean-conductor, factory-landing-raise-bun-lane,
+factory-use-jev-typesafe-judge-seat, lander-foreman-operator-seat-resume,
+reys-flip-blocker-b-lifetime-served, factory-landing-fix-box-build-fallback,
+factory-light-standing-reviewer-so.
+
+Post-experiment Rex sessions (13 total, identical list): **ALL INTACT.**
+
+- No tmux sessions existed at start; none were created.
+- herdr server was running (managing the production factory fleet) and was
+  **never touched** — no sessions attached, no input sent, no panes read.
+- Lab Rex sessions used: `lab-148-sweep` (killed), `lab-148-sweep2` (killed).
+  Both cleaned up after measurements.
+- All experiment work used `/tmp/agent-factory-lab/` scratch directories, cleaned up.
+- No edits to `~/.claude`, `~/.codex`, global MCP configs, or user-level settings.
