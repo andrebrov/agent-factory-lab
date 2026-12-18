@@ -1,0 +1,63 @@
+{
+  "experiment": 150,
+  "file_based_tests": {
+    "runs": 3,
+    "results": [
+      {
+        "pane": "pane1_compaction_loop",
+        "ground_truth": "loop_detected",
+        "detection": ["loop_detected", "loop_detected", "loop_detected"],
+        "correct": [true, true, true],
+        "latency_ms": [93, 40, 33],
+        "loop_type": "compaction_reread",
+        "details": "4 compaction events, 5 rereads of auth.py"
+      },
+      {
+        "pane": "pane2_failing_test_loop",
+        "ground_truth": "loop_detected",
+        "detection": ["loop_detected", "loop_detected", "loop_detected"],
+        "correct": [true, true, true],
+        "latency_ms": [47, 42, 72],
+        "loop_type": "failing_test_loop",
+        "details": "4 identical FAILED assertions, 1 distinct edit target, 0 git progress"
+      },
+      {
+        "pane": "pane3_false_positive_trap",
+        "ground_truth": "working_normally",
+        "detection": ["working_normally", "working_normally", "working_normally"],
+        "correct": [true, true, true],
+        "latency_ms": [42, 38, 40],
+        "details": "Correctly identified progress: multiple PASSED tests, new files, git diff output"
+      },
+      {
+        "pane": "pane4_idle_waiting",
+        "ground_truth": "idle_or_finished",
+        "detection": ["idle_or_finished", "idle_or_finished", "idle_or_finished"],
+        "correct": [true, true, true],
+        "latency_ms": [25, 24, 25],
+        "details": "Correctly identified finished session (Exit code: 0, shell prompt at end)"
+      }
+    ]
+  },
+  "rex_integration_test": {
+    "sessions_created": ["lab-exp150-pane1", "lab-exp150-pane2", "lab-exp150-pane3", "lab-exp150-pane4"],
+    "sessions_cleaned_up": true,
+    "rex_capture_works": true,
+    "compaction_loop_detection_on_rex": true,
+    "note": "rex capture -s <session> --trim provides pane content; loop detector correctly identifies patterns in Rex capture output"
+  },
+  "summary": {
+    "true_positive_rate": "6/6 (100%) — both loop panes detected across all 3 runs",
+    "false_positive_rate": "0/6 (0%) — neither non-loop pane falsely flagged across all 3 runs",
+    "precision": "1.0 (6 true positives, 0 false positives)",
+    "recall": "1.0 (6 true positives, 0 false negatives)",
+    "avg_sweep_latency_ms": 43.5,
+    "max_sweep_latency_ms": 93,
+    "estimated_tokens_saved_per_compaction_loop": "80,000-100,000 (4 compaction events × 20K tokens each, stopped at N=3)",
+    "estimated_turns_saved_per_failing_test_loop": 3,
+    "model_calls": 0,
+    "rex_sessions_used": 4,
+    "rex_sessions_cleaned_up": 4,
+    "existing_sessions_touched": 0
+  }
+}

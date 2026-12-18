@@ -1,0 +1,28 @@
+$ claude -p "Fix the failing test in test_parser.py"
+⏳ Running pytest test_parser.py::test_parse_nested...
+
+FAILED test_parser.py::test_parse_nested - AssertionError: expected {'key': 'value'} but got None
+
+Let me fix the parse_nested function.
+
+⏳ Editing parser.py...
+⏳ Running pytest test_parser.py::test_parse_nested...
+
+FAILED test_parser.py::test_parse_nested - AssertionError: expected {'key': 'value'} but got None
+
+The issue persists. Let me try a different approach.
+
+⏳ Editing parser.py...
+⏳ Running pytest test_parser.py::test_parse_nested...
+
+FAILED test_parser.py::test_parse_nested - AssertionError: expected {'key': 'value'} but got None
+
+Still failing. Let me re-read the test to understand what's expected.
+
+⏳ Reading test_parser.py...
+⏳ Editing parser.py...
+⏳ Running pytest test_parser.py::test_parse_nested...
+
+FAILED test_parser.py::test_parse_nested - AssertionError: expected {'key': 'value'} but got None
+
+The same error again. Let me look at this more carefully.

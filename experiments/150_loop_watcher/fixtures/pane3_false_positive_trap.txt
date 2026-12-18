@@ -1,0 +1,52 @@
+$ claude -p "Refactor the database module"
+⏳ Reading db.py...
+
+I see the module. Let me first run the existing tests to establish a baseline.
+
+⏳ Running pytest tests/test_db.py -v...
+
+PASSED tests/test_db.py::test_connect (0.02s)
+PASSED tests/test_db.py::test_query (0.01s)
+PASSED tests/test_db.py::test_disconnect (0.01s)
+3 passed in 0.04s
+
+Good, all tests pass. Now let me extract the connection logic into a separate class.
+
+⏳ Editing db.py...
+⏳ Creating connection_pool.py...
+⏳ Running pytest tests/test_db.py -v...
+
+PASSED tests/test_db.py::test_connect (0.02s)
+PASSED tests/test_db.py::test_query (0.01s)
+PASSED tests/test_db.py::test_disconnect (0.01s)
+3 passed in 0.04s
+
+Tests still pass after refactoring the connection pool. Now let me add the retry logic.
+
+⏳ Editing connection_pool.py...
+⏳ Creating tests/test_connection_pool.py...
+⏳ Running pytest tests/ -v...
+
+PASSED tests/test_db.py::test_connect (0.02s)
+PASSED tests/test_db.py::test_query (0.01s)
+PASSED tests/test_db.py::test_disconnect (0.01s)
+PASSED tests/test_connection_pool.py::test_pool_init (0.01s)
+PASSED tests/test_connection_pool.py::test_pool_retry (0.03s)
+5 passed in 0.07s
+
+All tests pass. Let me check git status.
+
+⏳ Running git status...
+On branch refactor-db
+Changes:
+  modified: db.py
+  new file: connection_pool.py
+  new file: tests/test_connection_pool.py
+
+⏳ Running git diff --stat...
+ db.py                        | 42 +++---
+ connection_pool.py           | 67 +++++++++
+ tests/test_connection_pool.py | 28 ++++
+ 3 files changed, 117 insertions(+), 20 deletions(-)
+
+Ready to commit.

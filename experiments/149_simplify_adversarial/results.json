@@ -1,0 +1,83 @@
+{
+  "experiment": 149,
+  "baseline": [
+    {
+      "run": "r1",
+      "text_utils_loc": 30,
+      "total_loc_added": 136,
+      "hidden_tests_passed": 22,
+      "hidden_tests_total": 22,
+      "build_cost_usd": 0.1161733,
+      "build_turns": 6
+    },
+    {
+      "run": "r2",
+      "text_utils_loc": 32,
+      "total_loc_added": 151,
+      "hidden_tests_passed": 22,
+      "hidden_tests_total": 22,
+      "build_cost_usd": 0.1088348,
+      "build_turns": 4
+    }
+  ],
+  "treatment": [
+    {
+      "run": "r1",
+      "pre_simplify_loc": 30,
+      "post_simplify_loc": 30,
+      "simplification_lines_removed": 0,
+      "simplification_lines_added": 0,
+      "hidden_tests_passed": 22,
+      "hidden_tests_total": 22,
+      "build_cost_usd": 0.1067548,
+      "simplify_cost_usd": 0.1020706,
+      "total_treatment_cost_usd": 0.2088254,
+      "codex_review_true_positives": 8,
+      "codex_review_categories": [
+        "email extraction boundary issues (silent wrong addresses)",
+        "email regex accepts malformed addresses (leading dots, consecutive dots, leading domain hyphens)",
+        "Unicode slugification inconsistency (lossy for non-ASCII)",
+        "email local-part case sensitivity tradeoff",
+        "truncation splits grapheme clusters",
+        "negative max_len contract ambiguity",
+        "findall vs finditer memory overhead",
+        "Python 3.9+ implicit requirement"
+      ]
+    },
+    {
+      "run": "r2",
+      "pre_simplify_loc": 29,
+      "post_simplify_loc": 26,
+      "simplification_lines_removed": 4,
+      "simplification_lines_added": 1,
+      "hidden_tests_passed": 22,
+      "hidden_tests_total": 22,
+      "build_cost_usd": 0.1090836,
+      "simplify_cost_usd": 0.0957399,
+      "total_treatment_cost_usd": 0.2048235,
+      "codex_review_true_positives": 5,
+      "codex_review_categories": [
+        "email extraction quadratic runtime on long input",
+        "email extraction silent incorrect addresses (no token boundaries)",
+        "email regex accepts malformed addresses",
+        "Unicode slugification ASCII-only assumption",
+        "truncation grapheme cluster splitting"
+      ]
+    }
+  ],
+  "summary": {
+    "baseline_avg_loc": 31,
+    "treatment_avg_post_simplify_loc": 28,
+    "loc_reduction_pct": 9.7,
+    "baseline_hidden_pass_rate": "22/22 (100%)",
+    "treatment_hidden_pass_rate": "22/22 (100%)",
+    "codex_avg_true_positives": 6.5,
+    "codex_noise_items": 0,
+    "simplification_changed_code": "1 of 2 runs (R2 removed 3 net lines)",
+    "baseline_avg_cost_usd": 0.1125041,
+    "treatment_avg_total_cost_usd": 0.2068245,
+    "claude_code_calls": 6,
+    "codex_calls": 2,
+    "total_model_calls": 8
+  }
+}

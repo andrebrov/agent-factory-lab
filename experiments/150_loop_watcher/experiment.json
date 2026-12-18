@@ -1,0 +1,50 @@
+{
+  "id": 150,
+  "title": "Compaction & Repeat-Loop Watcher on Live Rex Panes",
+  "batch": 44,
+  "date": "2026-12-18",
+  "sources": [
+    "https://x.com/ayoub_kadd/status/2133877057620734030",
+    "https://x.com/NorthGotRich/status/2133872472353087682"
+  ],
+  "claim": "Context compaction causes infinite file-re-read loops across 6 released harnesses; a simple monitor stopped 48/48 scripted loops and cut wasted tokens 86.8-99.8%. aitop is a macOS native monitor for active coding-agent processes.",
+  "tool_version": "Rex (via rex capture), bash loop-detector script",
+  "hypothesis": "A read-only loop-detector script that inspects pane output for repeated compaction/tool-call/file-read signatures with zero git/file progress can detect stuck panes with high precision and recall.",
+  "test_panes": [
+    {
+      "id": "pane1_compaction_loop",
+      "description": "Simulated compaction + reading same file 3+ times with no progress",
+      "ground_truth": "loop_detected"
+    },
+    {
+      "id": "pane2_failing_test_loop",
+      "description": "Same failing command/error repeating 3+ times with no progress",
+      "ground_truth": "loop_detected"
+    },
+    {
+      "id": "pane3_false_positive_trap",
+      "description": "Normal multi-step work that legitimately runs pytest/git status multiple times while making progress",
+      "ground_truth": "working_normally"
+    },
+    {
+      "id": "pane4_idle_waiting",
+      "description": "Finished or waiting for human input — should NOT trigger loop alert",
+      "ground_truth": "idle_or_finished"
+    }
+  ],
+  "runs": 3,
+  "total_model_calls": 0,
+  "pass_criteria": {
+    "true_positive_rate": "Both loop panes detected as loops (pane1, pane2)",
+    "false_positive_rate": "Neither non-loop pane flagged (pane3, pane4)",
+    "sweep_latency": "< 2 seconds per sweep of 4 panes"
+  },
+  "caveats_predeclared": [
+    "Scripted/simulated pane output, not real Claude Code/Codex sessions",
+    "Only 4 panes tested — small sample",
+    "Heuristic pattern matching is brittle for novel loop formats",
+    "Real compaction loops may have more varied signatures",
+    "Rex capture latency depends on Rex server load from production fleet",
+    "Token savings estimate is modeled, not measured from real loops"
+  ]
+}

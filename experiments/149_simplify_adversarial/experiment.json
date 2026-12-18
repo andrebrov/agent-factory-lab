@@ -1,0 +1,37 @@
+{
+  "id": 149,
+  "title": "Post-Build Simplification + Cross-Model Adversarial Review",
+  "batch": 44,
+  "date": "2026-12-18",
+  "sources": [
+    "https://x.com/dhh/status/2133887112566984793",
+    "https://x.com/Aiswarya_Sankar/status/2133825682203426988",
+    "https://x.com/PatchOnChain/status/2133718925926076730"
+  ],
+  "claim": "Following every Claude Code build with 'Is this as simple as it can be?' simplification and a fresh Codex adversarial review catches bloat and bugs that single-pass misses; unreviewed agents bloat diffs >10x.",
+  "tool_version": "Claude Code 2.1.345, Codex CLI 0.177.4",
+  "hypothesis": "The simplification + adversarial review treatment arm produces smaller diffs and catches more edge-case bugs than a single-pass baseline, while maintaining test pass rates.",
+  "arms": {
+    "baseline": "Single-pass Claude Code implementation of spec (claude -p --output-format json)",
+    "treatment": "Same Claude Code build, then (a) simplification follow-up turn, then (b) fresh Codex adversarial diff review"
+  },
+  "fixture": {
+    "description": "text_utils.py spec: slugify, truncate, extract_emails — small utility with subtle edge cases (empty input, max_len < suffix, case-insensitive dedup) that invite over-engineering",
+    "hidden_tests": "test_text_utils_hidden.py (19 test cases including edge cases, kept outside workspace during agent runs)"
+  },
+  "runs_per_arm": 2,
+  "total_model_calls_budget": 6,
+  "pass_criteria": {
+    "diff_reduction": "Treatment arm diff (LOC) is smaller than baseline after simplification",
+    "edge_case_coverage": "Hidden test pass rate measured for both arms",
+    "adversarial_quality": "Codex review finds concrete true-positive issues (bugs or bloat)",
+    "no_regression": "Simplification does not break passing tests"
+  },
+  "caveats_predeclared": [
+    "n=2 per arm is too small for statistical significance",
+    "Single fixture type (text utilities) may not generalize",
+    "Codex adversarial review quality depends on model and diff size",
+    "Simplification follow-up is a single turn, not iterative",
+    "Claude Code and Codex may produce different results on different days due to model updates"
+  ]
+}

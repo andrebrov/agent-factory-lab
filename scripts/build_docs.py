@@ -24,8 +24,11 @@ STYLE_CSS = "style.css"
 
 
 def count_experiments():
-    """Count experiment directories."""
-    return len(glob.glob(str(ROOT / "experiments" / "*_*" / "run.py")))
+    """Count experiment directories (with run.py or run.sh)."""
+    py = set(Path(p).parent for p in glob.glob(str(ROOT / "experiments" / "*_*" / "run.py")))
+    sh = set(Path(p).parent for p in glob.glob(str(ROOT / "experiments" / "*_*" / "run.sh")))
+    json_only = set(Path(p).parent for p in glob.glob(str(ROOT / "experiments" / "*_*" / "experiment.json")))
+    return len(py | sh | json_only)
 
 
 def count_findings():

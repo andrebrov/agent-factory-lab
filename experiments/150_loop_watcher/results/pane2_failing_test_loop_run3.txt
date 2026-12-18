@@ -1,0 +1,5 @@
+loop_detected
+type=failing_test_loop
+same_failure_count=4
+distinct_edit_targets=1
+estimated_wasted_turns=3

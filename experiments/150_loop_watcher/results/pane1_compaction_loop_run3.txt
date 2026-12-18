@@ -1,0 +1,5 @@
+loop_detected
+type=compaction_reread
+compaction_events=4
+file_rereads=5
+estimated_wasted_tokens=80000
