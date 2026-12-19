@@ -1,0 +1,46 @@
+{
+  "experiment": 154,
+  "baseline": [
+    {
+      "run": "r1", "turns": 6, "cost_usd": 0.1115, "wall_time_s": 14,
+      "cache_read_tokens": 142201, "cache_creation_tokens": 22345, "output_tokens": 791,
+      "hidden_pass": 15, "hidden_total": 15
+    },
+    {
+      "run": "r2", "turns": 5, "cost_usd": 0.1004, "wall_time_s": 13,
+      "cache_read_tokens": 107236, "cache_creation_tokens": 20997, "output_tokens": 571,
+      "hidden_pass": 15, "hidden_total": 15
+    }
+  ],
+  "treatment": [
+    {
+      "run": "r1", "turns": 5, "cost_usd": 0.1053, "wall_time_s": 12,
+      "cache_read_tokens": 141345, "cache_creation_tokens": 21316, "output_tokens": 585,
+      "hidden_pass": 15, "hidden_total": 15
+    },
+    {
+      "run": "r2", "turns": 5, "cost_usd": 0.1050, "wall_time_s": 12,
+      "cache_read_tokens": 141192, "cache_creation_tokens": 21280, "output_tokens": 572,
+      "hidden_pass": 15, "hidden_total": 15
+    }
+  ],
+  "summary": {
+    "baseline_avg_turns": 5.5,
+    "treatment_avg_turns": 5.0,
+    "baseline_avg_cost": 0.1060,
+    "treatment_avg_cost": 0.1052,
+    "baseline_avg_wall_s": 13.5,
+    "treatment_avg_wall_s": 12.0,
+    "baseline_avg_cache_read": 124719,
+    "treatment_avg_cache_read": 141269,
+    "baseline_hidden_pass": "15/15 (100%)",
+    "treatment_hidden_pass": "15/15 (100%)",
+    "turn_reduction_pct": 9.1,
+    "cost_reduction_pct": 0.8,
+    "wall_time_reduction_pct": 11.1,
+    "claude_code_calls": 4,
+    "codex_calls": 0,
+    "total_model_calls": 4,
+    "note": "The bug was simple enough (one-character fix: // to /) that Claude Code found it quickly regardless of exploration strategy. The batched inspection script provided a marginal wall-time benefit (~1.5s) but negligible cost/turn reduction. A harder bug spanning more files would better test the hypothesis."
+  }
+}

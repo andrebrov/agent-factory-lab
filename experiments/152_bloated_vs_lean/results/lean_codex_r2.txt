@@ -1,0 +1,5 @@
+Implemented `models.py`, `store.py`, and `serializer.py` according to `spec.md`, using only the Python standard library.
+
+**All 3 included tests passed** with `python3 -m pytest test_basic.py -v` in a temporary virtual environment.
+
+Additional checks passed for validation, filtering, sorting, bulk updates, overdue statistics, and JSON round trips.

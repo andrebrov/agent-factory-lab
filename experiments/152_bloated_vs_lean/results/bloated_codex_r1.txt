@@ -1,0 +1,7 @@
+Implemented `models.py`, `store.py`, and `serializer.py` according to `spec.md`, using only the Python standard library.
+
+**Verification:** All 3 included tests passed with `python3 -m pytest test_basic.py -v`.
+
+Additional checks passed for validation, filtering, sorting, bulk updates, overdue statistics, and JSON round-trip serialization.
+
+Pytest was installed in a temporary virtual environment because the default Python environment lacked it.

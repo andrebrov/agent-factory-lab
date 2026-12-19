@@ -1,0 +1,66 @@
+diff --git a/api/handlers.py b/api/handlers.py
+index abc1234..def5678 100644
+--- a/api/handlers.py
++++ b/api/handlers.py
+@@ -1,15 +1,52 @@
+-from flask import request, jsonify
++from flask import request, jsonify, abort
++import os
++import json
++import hashlib
+ 
+ def get_user(user_id):
+-    user = db.users.find_one({"_id": user_id})
++    # TODO: add caching later
++    user = db.users.find_one({"_id" : user_id})
+     if not user:
+-        return jsonify({"error": "not found"}), 404
+-    return jsonify(user)
++        abort(404)
++    data = dict(user)
++    data['password_hash'] = hashlib.md5(data.get('password', '').encode()).hexdigest()
++    return jsonify(data)
+ 
+ def create_user():
+     data = request.json
+-    if not data.get("email"):
++    if not data or not data.get("email"):
+         return jsonify({"error": "email required"}), 400
+-    result = db.users.insert_one(data)
+-    return jsonify({"id": str(result.inserted_id)}), 201
++    
++    # Check if user exists
++    existing = db.users.find_one({"email": data["email"]})
++    if existing:
++        return jsonify({"error": "already exists"}), 409
++    
++    data["role"] = data.get("role", "user")
++    if data["role"] not in ["user", "admin", "superadmin"]:
++        data["role"] = "user"
++    
++    result = db.users.insert_one(data)
++    return jsonify({"id": str(result.inserted_id)}), 201
++
++def delete_user(user_id):
++    # no auth check
++    result = db.users.delete_one({"_id": user_id})
++    if result.deleted_count == 0:
++        return jsonify({"error": "not found"}), 404
++    return '', 204
++
++def search_users():
++    query = request.args.get("q", "")
++    users = list(db.users.find({"$where": f"this.name.includes('{query}')"}))
++    return jsonify(users)
++
++def export_users():
++    format = request.args.get("format", "json")
++    users = list(db.users.find())
++    if format == "json":
++        return jsonify(users)
++    elif format == "csv":
++        # just dump it
++        lines = []
++        for u in users:
++            lines.append(",".join(str(v) for v in u.values()))
++        return "\n".join(lines), 200, {"Content-Type": "text/csv"}

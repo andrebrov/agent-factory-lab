@@ -1,0 +1,27 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.3, pytest-9.2.0, pluggy-1.7.0 -- /private/tmp/afl-venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /private/tmp/afl-exp-152-lean-cc-r1
+collecting ... collected 19 items
+
+test_hidden.py::test_task_title_stripped PASSED                          [  5%]
+test_hidden.py::test_task_empty_title_raises PASSED                      [ 10%]
+test_hidden.py::test_task_tags_lowercased_and_deduped PASSED             [ 15%]
+test_hidden.py::test_task_id_auto_generated PASSED                       [ 21%]
+test_hidden.py::test_task_default_created_at PASSED                      [ 26%]
+test_hidden.py::test_store_add_duplicate_raises PASSED                   [ 31%]
+test_hidden.py::test_store_get_missing_raises PASSED                     [ 36%]
+test_hidden.py::test_store_remove_returns_task PASSED                    [ 42%]
+test_hidden.py::test_store_filter_by_status PASSED                       [ 47%]
+test_hidden.py::test_store_filter_by_tag_case_insensitive PASSED         [ 52%]
+test_hidden.py::test_store_search_substring PASSED                       [ 57%]
+test_hidden.py::test_store_bulk_update_status PASSED                     [ 63%]
+test_hidden.py::test_store_stats_overdue PASSED                          [ 68%]
+test_hidden.py::test_store_stats_by_status_keys PASSED                   [ 73%]
+test_hidden.py::test_store_list_all_secondary_sort_created PASSED        [ 78%]
+test_hidden.py::test_serialize_roundtrip PASSED                          [ 84%]
+test_hidden.py::test_deserialize_missing_optional PASSED                 [ 89%]
+test_hidden.py::test_store_serialize_roundtrip PASSED                    [ 94%]
+test_hidden.py::test_serialize_dates_as_iso_strings PASSED               [100%]
+
+============================== 19 passed in 0.28s ==============================

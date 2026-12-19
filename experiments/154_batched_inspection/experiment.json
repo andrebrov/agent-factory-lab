@@ -1,0 +1,39 @@
+{
+  "id": 154,
+  "title": "Batched Single-Script Codebase Inspection vs Turn-by-Turn Exploration",
+  "batch": 45,
+  "date": "2026-12-19",
+  "sources": [
+    "https://x.com/whatislovv_/status/2134109946589462842",
+    "https://x.com/1337isnot1337/status/2134012246095262168",
+    "https://x.com/hsianghui/status/2133975610620035144"
+  ],
+  "claim": "Agents spend up to 97.7% of their context re-reading files they already saw. Providing a single batched inspection script that dumps the directory map, failing test trace, and key symbol definitions before editing reduces turn count, context re-reads, and total input tokens.",
+  "tool_version": "Claude Code 2.1.345",
+  "hypothesis": "The batched-inspection treatment arm uses fewer turns and fewer total input tokens while achieving the same or higher hidden test pass rate compared to standard turn-by-turn exploration.",
+  "arms": {
+    "baseline": "Standard Claude Code run: 'Fix the failing test. Explore the codebase, find the bug, and fix it. Run tests to verify.'",
+    "treatment": "Same task but kickoff prompt says: 'First run scripts/inspect.sh to get a codebase overview and test trace, then fix the bug based on what you see. Run tests to verify.'"
+  },
+  "fixture": {
+    "description": "12-file inventory management system with a cross-module integer-division bug in pricing.py::apply_discount (uses // instead of /)",
+    "hidden_tests": "test_hidden.py (16 tests covering pricing, warehouse, order, report, shipping, analytics, bulk ops)"
+  },
+  "runs_per_arm": 2,
+  "total_model_calls_budget": 4,
+  "metrics": [
+    "hidden test pass rate (16 tests)",
+    "turn count",
+    "total input tokens",
+    "cached read tokens",
+    "wall time (seconds)",
+    "cost (USD)"
+  ],
+  "caveats_predeclared": [
+    "n=2 per arm is too small for statistical significance",
+    "Single bug type (integer division) may not generalize",
+    "Claude Code may or may not use the inspect script effectively",
+    "Context re-read ratio requires parsing tool call logs, which may not be fully available from JSON output",
+    "The bug has a comment hint in the source code that may help agents regardless of exploration strategy"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "experiment": 152,
+  "claude_code": {
+    "bloated": [
+      {
+        "run": "r1", "turns": 10, "cost_usd": 0.2170, "wall_time_s": 46,
+        "cache_read_tokens": 169499, "cache_creation_tokens": 33117, "output_tokens": 6754,
+        "hidden_pass": 19, "hidden_total": 19
+      },
+      {
+        "run": "r2", "turns": 12, "cost_usd": 0.2089, "wall_time_s": 43,
+        "cache_read_tokens": 168849, "cache_creation_tokens": 32757, "output_tokens": 6099,
+        "hidden_pass": 19, "hidden_total": 19
+      }
+    ],
+    "lean": [
+      {
+        "run": "r1", "turns": 4, "cost_usd": 0.1281, "wall_time_s": 22,
+        "cache_read_tokens": 108699, "cache_creation_tokens": 23338, "output_tokens": 2389,
+        "hidden_pass": 19, "hidden_total": 19
+      },
+      {
+        "run": "r2", "turns": 5, "cost_usd": 0.1288, "wall_time_s": 20,
+        "cache_read_tokens": 109114, "cache_creation_tokens": 23504, "output_tokens": 2385,
+        "hidden_pass": 19, "hidden_total": 19
+      }
+    ]
+  },
+  "codex": {
+    "bloated": [
+      {"run": "r1", "wall_time_s": 60, "hidden_pass": 19, "hidden_total": 19},
+      {"run": "r2", "wall_time_s": 60, "hidden_pass": 19, "hidden_total": 19}
+    ],
+    "lean": [
+      {"run": "r1", "wall_time_s": 66, "hidden_pass": 19, "hidden_total": 19},
+      {"run": "r2", "wall_time_s": 66, "hidden_pass": 19, "hidden_total": 19}
+    ],
+    "note": "Codex CLI 0.177.4 (gpt-6.3-astra) does not report token/cost metrics in exec mode"
+  },
+  "summary": {
+    "bloated_cc_avg_cost": 0.2130,
+    "lean_cc_avg_cost": 0.1285,
+    "cost_reduction_pct": 39.7,
+    "bloated_cc_avg_turns": 11,
+    "lean_cc_avg_turns": 4.5,
+    "turn_reduction_pct": 59.1,
+    "bloated_cc_avg_cache_read": 169174,
+    "lean_cc_avg_cache_read": 108907,
+    "cache_read_reduction_pct": 35.6,
+    "bloated_cc_avg_wall_s": 44.5,
+    "lean_cc_avg_wall_s": 21,
+    "wall_time_reduction_pct": 52.8,
+    "hidden_pass_rate_all_arms": "19/19 (100%)",
+    "claude_code_calls": 4,
+    "codex_calls": 4,
+    "total_model_calls": 8
+  }
+}

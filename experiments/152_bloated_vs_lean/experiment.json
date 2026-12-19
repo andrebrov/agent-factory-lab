@@ -1,0 +1,40 @@
+{
+  "id": 152,
+  "title": "Always-On Workflow Skills & Bloated CLAUDE.md vs Lean Rules + On-Demand Skill",
+  "batch": 45,
+  "date": "2026-12-19",
+  "sources": [
+    "https://x.com/stas_sorokin_/status/2133938308975661079",
+    "https://x.com/88n77n/status/2133934649772503447",
+    "https://x.com/NullNekoAI/status/2133949883182932019"
+  ],
+  "claim": "Bloated CLAUDE.md / AGENTS.md files with embedded multi-step TDD workflow checklists, ALL-CAPS directives, and folder trees waste input tokens and may hurt agent performance. A lean ruleset (<80 lines) with on-demand skill files produces equal or better results at lower cost.",
+  "tool_version": "Claude Code 2.1.345, Codex CLI 0.177.4",
+  "hypothesis": "The lean CLAUDE.md arm achieves the same or higher hidden test pass rate as the bloated arm while using fewer input tokens and costing less per run.",
+  "arms": {
+    "bloated": "284-line CLAUDE.md with ALL-CAPS rules, embedded TDD checklist, folder tree, and repeated reminders",
+    "lean": "24-line CLAUDE.md with essential commands and key behaviors only; TDD workflow available as optional .skills/tdd_workflow.md"
+  },
+  "fixture": {
+    "description": "3-file task-manager library (models.py, store.py, serializer.py) from spec.md",
+    "hidden_tests": "test_hidden.py (18 tests covering edge cases: empty title, deduped tags, sort order, overdue stats, serialization roundtrip)"
+  },
+  "runs_per_arm": 2,
+  "tools": ["Claude Code", "Codex CLI"],
+  "total_model_calls_budget": 8,
+  "metrics": [
+    "hidden test pass rate (18 tests)",
+    "wall time (seconds)",
+    "tool turns",
+    "input tokens",
+    "cached tokens",
+    "cost (USD)"
+  ],
+  "caveats_predeclared": [
+    "n=2 per arm per tool is too small for statistical significance",
+    "Single fixture type (task manager) may not generalize to other codebases",
+    "Codex CLI output format differs from Claude Code; metrics may not be directly comparable",
+    "Claude Code and Codex may auto-read CLAUDE.md but handle .skills differently",
+    "Token/cost metrics depend on model version and caching behavior on the day of run"
+  ]
+}

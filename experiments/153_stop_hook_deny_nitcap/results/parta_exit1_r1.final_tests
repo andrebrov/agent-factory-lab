@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.3, pytest-9.2.0, pluggy-1.7.0 -- /private/tmp/afl-venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /private/tmp/afl-exp-153-parta-exit1-r1
+collecting ... collected 8 items
+
+tests/test_calc.py::test_add PASSED                                      [ 12%]
+tests/test_calc.py::test_subtract PASSED                                 [ 25%]
+tests/test_calc.py::test_multiply PASSED                                 [ 37%]
+tests/test_calc.py::test_divide PASSED                                   [ 50%]
+tests/test_calc.py::test_divide_by_zero PASSED                           [ 62%]
+tests/test_calc.py::test_power_positive PASSED                           [ 75%]
+tests/test_calc.py::test_power_negative PASSED                           [ 87%]
+tests/test_calc.py::test_power_zero PASSED                               [100%]
+
+============================== 8 passed in 0.05s ===============================

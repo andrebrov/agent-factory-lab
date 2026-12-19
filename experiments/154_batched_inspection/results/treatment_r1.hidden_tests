@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.3, pytest-9.2.0, pluggy-1.7.0 -- /private/tmp/afl-venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /private/tmp/afl-exp-154-treatment-r1
+collecting ... collected 15 items
+
+tests/test_hidden.py::test_discount_float_division PASSED                [  6%]
+tests/test_hidden.py::test_discount_7_5_pct PASSED                       [ 13%]
+tests/test_hidden.py::test_discount_zero PASSED                          [ 20%]
+tests/test_hidden.py::test_final_price_with_discount PASSED              [ 26%]
+tests/test_hidden.py::test_reserve_insufficient PASSED                   [ 33%]
+tests/test_hidden.py::test_reserve_exact PASSED                          [ 40%]
+tests/test_hidden.py::test_low_stock_detection PASSED                    [ 46%]
+tests/test_hidden.py::test_order_confirm_reserves_stock PASSED           [ 53%]
+tests/test_hidden.py::test_order_add_duplicate_sku PASSED                [ 60%]
+tests/test_hidden.py::test_order_revenue_uses_final_price PASSED         [ 66%]
+tests/test_hidden.py::test_stock_summary PASSED                          [ 73%]
+tests/test_hidden.py::test_free_shipping_standard PASSED                 [ 80%]
+tests/test_hidden.py::test_express_shipping_no_free PASSED               [ 86%]
+tests/test_hidden.py::test_average_order_value PASSED                    [ 93%]
+tests/test_hidden.py::test_bulk_restock_mixed PASSED                     [100%]
+
+============================== 15 passed in 0.03s ==============================
