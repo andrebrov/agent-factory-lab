@@ -1,0 +1,320 @@
+[
+  {
+    "file": "fixtures/legitimate_1_multifile_refactor.jsonl",
+    "window_4": {
+      "verdict": "working_normally",
+      "total_steps": 15,
+      "window_size": 4,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 4,
+      "compaction_events": 0,
+      "distinct_write_targets": 7,
+      "distinct_signatures": 15,
+      "latency_us": 54.8
+    },
+    "window_5": {
+      "verdict": "working_normally",
+      "total_steps": 15,
+      "window_size": 5,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 5,
+      "compaction_events": 0,
+      "distinct_write_targets": 7,
+      "distinct_signatures": 15,
+      "latency_us": 38.5
+    },
+    "window_6": {
+      "verdict": "working_normally",
+      "total_steps": 15,
+      "window_size": 6,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 6,
+      "compaction_events": 0,
+      "distinct_write_targets": 7,
+      "distinct_signatures": 15,
+      "latency_us": 120.2
+    },
+    "hard_cap_results": {
+      "cap_10": {
+        "would_trigger": true,
+        "steps_at_trigger": 10,
+        "wasted_steps_before_trigger": 10
+      },
+      "cap_15": {
+        "would_trigger": true,
+        "steps_at_trigger": 15,
+        "wasted_steps_before_trigger": 15
+      },
+      "cap_25": {
+        "would_trigger": false,
+        "steps_at_trigger": 15,
+        "wasted_steps_before_trigger": 15
+      }
+    }
+  },
+  {
+    "file": "fixtures/legitimate_2_iterative_debug.jsonl",
+    "window_4": {
+      "verdict": "working_normally",
+      "total_steps": 8,
+      "window_size": 4,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 2,
+      "compaction_events": 0,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 5,
+      "latency_us": 28.3
+    },
+    "window_5": {
+      "verdict": "working_normally",
+      "total_steps": 8,
+      "window_size": 5,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 2,
+      "compaction_events": 0,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 5,
+      "latency_us": 19.7
+    },
+    "window_6": {
+      "verdict": "working_normally",
+      "total_steps": 8,
+      "window_size": 6,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 3,
+      "compaction_events": 0,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 5,
+      "latency_us": 17.1
+    },
+    "hard_cap_results": {
+      "cap_10": {
+        "would_trigger": false,
+        "steps_at_trigger": 8,
+        "wasted_steps_before_trigger": 8
+      },
+      "cap_15": {
+        "would_trigger": false,
+        "steps_at_trigger": 8,
+        "wasted_steps_before_trigger": 8
+      },
+      "cap_25": {
+        "would_trigger": false,
+        "steps_at_trigger": 8,
+        "wasted_steps_before_trigger": 8
+      }
+    }
+  },
+  {
+    "file": "fixtures/legitimate_3_test_fix_retest.jsonl",
+    "window_4": {
+      "verdict": "working_normally",
+      "total_steps": 11,
+      "window_size": 4,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 3,
+      "compaction_events": 0,
+      "distinct_write_targets": 2,
+      "distinct_signatures": 8,
+      "latency_us": 38.2
+    },
+    "window_5": {
+      "verdict": "working_normally",
+      "total_steps": 11,
+      "window_size": 5,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 3,
+      "compaction_events": 0,
+      "distinct_write_targets": 2,
+      "distinct_signatures": 8,
+      "latency_us": 24.8
+    },
+    "window_6": {
+      "verdict": "working_normally",
+      "total_steps": 11,
+      "window_size": 6,
+      "loop_detected_at_step": null,
+      "novel_in_final_window": 4,
+      "compaction_events": 0,
+      "distinct_write_targets": 2,
+      "distinct_signatures": 8,
+      "latency_us": 22.9
+    },
+    "hard_cap_results": {
+      "cap_10": {
+        "would_trigger": true,
+        "steps_at_trigger": 10,
+        "wasted_steps_before_trigger": 10
+      },
+      "cap_15": {
+        "would_trigger": false,
+        "steps_at_trigger": 11,
+        "wasted_steps_before_trigger": 11
+      },
+      "cap_25": {
+        "would_trigger": false,
+        "steps_at_trigger": 11,
+        "wasted_steps_before_trigger": 11
+      }
+    }
+  },
+  {
+    "file": "fixtures/livelock_1_compaction_reread.jsonl",
+    "window_4": {
+      "verdict": "livelock_detected",
+      "total_steps": 10,
+      "window_size": 4,
+      "loop_detected_at_step": 8,
+      "novel_in_final_window": 0,
+      "compaction_events": 4,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 2,
+      "latency_us": 28.8
+    },
+    "window_5": {
+      "verdict": "livelock_detected",
+      "total_steps": 10,
+      "window_size": 5,
+      "loop_detected_at_step": 10,
+      "novel_in_final_window": 0,
+      "compaction_events": 4,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 2,
+      "latency_us": 20.1
+    },
+    "window_6": {
+      "verdict": "livelock_detected",
+      "total_steps": 10,
+      "window_size": 6,
+      "loop_detected_at_step": 11,
+      "novel_in_final_window": 0,
+      "compaction_events": 4,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 2,
+      "latency_us": 18.8
+    },
+    "hard_cap_results": {
+      "cap_10": {
+        "would_trigger": true,
+        "steps_at_trigger": 10,
+        "wasted_steps_before_trigger": 10
+      },
+      "cap_15": {
+        "would_trigger": false,
+        "steps_at_trigger": 10,
+        "wasted_steps_before_trigger": 10
+      },
+      "cap_25": {
+        "would_trigger": false,
+        "steps_at_trigger": 10,
+        "wasted_steps_before_trigger": 10
+      }
+    }
+  },
+  {
+    "file": "fixtures/livelock_2_failing_test_retry.jsonl",
+    "window_4": {
+      "verdict": "livelock_detected",
+      "total_steps": 11,
+      "window_size": 4,
+      "loop_detected_at_step": 7,
+      "novel_in_final_window": 0,
+      "compaction_events": 0,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 3,
+      "latency_us": 27.9
+    },
+    "window_5": {
+      "verdict": "livelock_detected",
+      "total_steps": 11,
+      "window_size": 5,
+      "loop_detected_at_step": 8,
+      "novel_in_final_window": 0,
+      "compaction_events": 0,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 3,
+      "latency_us": 21.8
+    },
+    "window_6": {
+      "verdict": "livelock_detected",
+      "total_steps": 11,
+      "window_size": 6,
+      "loop_detected_at_step": 9,
+      "novel_in_final_window": 0,
+      "compaction_events": 0,
+      "distinct_write_targets": 1,
+      "distinct_signatures": 3,
+      "latency_us": 26.4
+    },
+    "hard_cap_results": {
+      "cap_10": {
+        "would_trigger": true,
+        "steps_at_trigger": 10,
+        "wasted_steps_before_trigger": 10
+      },
+      "cap_15": {
+        "would_trigger": false,
+        "steps_at_trigger": 11,
+        "wasted_steps_before_trigger": 11
+      },
+      "cap_25": {
+        "would_trigger": false,
+        "steps_at_trigger": 11,
+        "wasted_steps_before_trigger": 11
+      }
+    }
+  },
+  {
+    "file": "fixtures/livelock_3_readonly_thrash.jsonl",
+    "window_4": {
+      "verdict": "livelock_detected",
+      "total_steps": 12,
+      "window_size": 4,
+      "loop_detected_at_step": 7,
+      "novel_in_final_window": 0,
+      "compaction_events": 0,
+      "distinct_write_targets": 0,
+      "distinct_signatures": 3,
+      "latency_us": 31.5
+    },
+    "window_5": {
+      "verdict": "livelock_detected",
+      "total_steps": 12,
+      "window_size": 5,
+      "loop_detected_at_step": 8,
+      "novel_in_final_window": 0,
+      "compaction_events": 0,
+      "distinct_write_targets": 0,
+      "distinct_signatures": 3,
+      "latency_us": 19.8
+    },
+    "window_6": {
+      "verdict": "livelock_detected",
+      "total_steps": 12,
+      "window_size": 6,
+      "loop_detected_at_step": 9,
+      "novel_in_final_window": 0,
+      "compaction_events": 0,
+      "distinct_write_targets": 0,
+      "distinct_signatures": 3,
+      "latency_us": 98.0
+    },
+    "hard_cap_results": {
+      "cap_10": {
+        "would_trigger": true,
+        "steps_at_trigger": 10,
+        "wasted_steps_before_trigger": 10
+      },
+      "cap_15": {
+        "would_trigger": false,
+        "steps_at_trigger": 12,
+        "wasted_steps_before_trigger": 12
+      },
+      "cap_25": {
+        "would_trigger": false,
+        "steps_at_trigger": 12,
+        "wasted_steps_before_trigger": 12
+      }
+    }
+  }
+]

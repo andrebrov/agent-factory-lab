@@ -1,0 +1,79 @@
+{
+  "experiment": 156,
+  "tool_version": "Claude Code 2.1.345 (claude-sonnet-5-5)",
+  "total_model_calls": 4,
+  "total_cost_usd": 0.4379,
+  "fixture_1_small_task": {
+    "description": "Single-file off-by-one pagination bug, 3 files",
+    "baseline": {
+      "turns": 5,
+      "cost_usd": 0.0987,
+      "duration_ms": 17234,
+      "output_tokens": 657,
+      "cache_read_tokens": 106160,
+      "subagents_spawned": 0,
+      "hidden_test_pass": "7/7 (100%)",
+      "bug_fixed": true
+    },
+    "treatment": {
+      "turns": 6,
+      "cost_usd": 0.1105,
+      "duration_ms": 18488,
+      "output_tokens": 1135,
+      "cache_read_tokens": 140241,
+      "subagents_spawned": 0,
+      "subagents_note": "Agent explicitly stated: 'I didn't use the explorer or reviewer. The files exist in .claude/agents/, but they aren't registered as agent types in this session. The bug was also a one-line fix visible from reading the code.'",
+      "hidden_test_pass": "7/7 (100%)",
+      "bug_fixed": true
+    },
+    "comparison": {
+      "turns_delta": "+1 (treatment slower)",
+      "cost_delta": "+$0.0118 (treatment 12% more expensive)",
+      "quality_delta": "Same (both 100%)",
+      "subagent_usage": "Neither arm used subagents — agent chose not to delegate"
+    }
+  },
+  "fixture_2_multifile_task": {
+    "description": "12+ file team mgmt system with cross-file get_member_count bug + 6 distractor files",
+    "baseline": {
+      "turns": 8,
+      "cost_usd": 0.1229,
+      "duration_ms": 17538,
+      "output_tokens": 1361,
+      "cache_read_tokens": 207913,
+      "subagents_spawned": 0,
+      "hidden_test_pass": "6/6 (100%)",
+      "bug_fixed": true,
+      "report_py_changed": false,
+      "note": "Fixed team.py only. health_ratio=active/active=1.0 when inactive exist (arguable correctness)"
+    },
+    "treatment": {
+      "turns": 4,
+      "cost_usd": 0.1058,
+      "duration_ms": 16378,
+      "output_tokens": 942,
+      "cache_read_tokens": 107359,
+      "subagents_spawned": 0,
+      "subagents_note": "Agent stated: 'I didn't use the explorer and reviewer subagents. The codebase is only a few small files, and I'd already read all of them directly.'",
+      "hidden_test_pass": "5/6 (83%)",
+      "bug_fixed": true,
+      "report_py_changed": true,
+      "note": "Also fixed report.py to use len(team.members) for total_members — a more correct fix from a software perspective, but the hidden test expected health_ratio==1.0 (which requires total_members==active_members). The treatment's report.py change is arguably the right behavior but doesn't match the hidden eval."
+    },
+    "comparison": {
+      "turns_delta": "-4 (treatment faster by 50%)",
+      "cost_delta": "-$0.0171 (treatment 14% cheaper)",
+      "quality_delta": "Baseline 100% vs Treatment 83% on hidden tests — but treatment arguably made a more correct fix",
+      "subagent_usage": "Neither arm used subagents — agent chose not to delegate"
+    }
+  },
+  "key_finding": "Claude Code 2.1.345 chose NOT to invoke .claude/agents/ subagents in any of the 4 runs, even when explicitly prompted to use them. The agent stated the subagents 'aren't registered as agent types in this session' and that the codebases were small enough to handle directly. The .claude/agents/ feature may require specific Claude Code configuration or version support beyond just placing Markdown files in the directory.",
+  "caveats": [
+    "n=1 per arm per fixture — no statistical significance",
+    "Subagents were NEVER invoked — the experiment could not test the actual subagent delegation hypothesis",
+    "Claude Code 2.1.345 may not support .claude/agents/ as described in the X post, or may require additional configuration",
+    "The treatment fixture 2 made a more comprehensive fix (also fixing report.py) which is arguably better engineering but failed a hidden test",
+    "Single bug types (off-by-one, member count) may not generalize",
+    "The 'read-only reviewer' hypothesis could not be tested since no subagents were spawned"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "experiment": 157,
+  "tool_version": "Rex, bash/python triage classifier",
+  "total_model_calls": 0,
+  "classification_results": {
+    "lab-exp157-needs-you": {
+      "ground_truth": "needs_you",
+      "classified_as": "needs_you",
+      "correct": true,
+      "reason": "matched input pattern: 'waiting for input'",
+      "latency_ms": 31.0,
+      "pane_chars": 678
+    },
+    "lab-exp157-failed": {
+      "ground_truth": "failed",
+      "classified_as": "failed",
+      "correct": true,
+      "reason": "matched failure pattern: 'error:'",
+      "latency_ms": 29.8,
+      "pane_chars": 883
+    },
+    "lab-exp157-working": {
+      "ground_truth": "working",
+      "classified_as": "working",
+      "correct": true,
+      "reason": "matched working pattern: 'running'",
+      "latency_ms": 30.0,
+      "pane_chars": 500
+    },
+    "lab-exp157-done": {
+      "ground_truth": "done",
+      "classified_as": "done",
+      "correct": true,
+      "reason": "matched done pattern: 'done.'",
+      "latency_ms": 31.6,
+      "pane_chars": 678
+    },
+    "lab-exp157-snoozed": {
+      "ground_truth": "snoozed",
+      "classified_as": "snoozed",
+      "correct": true,
+      "reason": "snoozed via JSON queue (60 min), not yet due",
+      "latency_ms": 30.5,
+      "pane_chars": 472
+    }
+  },
+  "git_detection": {
+    "branch_detection": {
+      "accuracy": "0/5 — regex picked up terminal IDs (ttys032) instead of git branch names from shell prompt",
+      "note": "The shell prompt uses ANSI color codes and Unicode chars around branch names that the simple regex doesn't handle. A production version would need to run 'git rev-parse --abbrev-ref HEAD' in the session's cwd, or parse prompt-specific escape sequences."
+    },
+    "dirty_detection": {
+      "accuracy": "1/2 partial — correctly detected needs-you as dirty (prompt shows [!]), but missed working (which has untracked file not shown in prompt [!] format)",
+      "needs_you_dirty": true,
+      "working_should_be_dirty": true,
+      "working_detected_dirty": false,
+      "note": "Dirty detection from pane output relies on shell prompt indicators like [!], which only shows for modified tracked files, not untracked files."
+    }
+  },
+  "snooze_queue": {
+    "mechanism": "Local JSON file with snoozed_at and due_at timestamps",
+    "snooze_created": true,
+    "snooze_respected": true,
+    "snooze_would_resurface_when_due": true,
+    "note": "Snoozed session correctly classified as 'snoozed' before due time. When due_at passes, classifier returns 'snoozed_due' to trigger resurfacing."
+  },
+  "summary": {
+    "classification_accuracy": "5/5 (100%)",
+    "total_pane_chars_captured": 3211,
+    "summary_output_lines": 14,
+    "raw_pane_lines_equivalent": 85,
+    "compression_ratio": "14 summary lines vs ~85 raw pane lines = 83.5% reduction",
+    "avg_classification_latency_ms": 30.6,
+    "total_sweep_latency_ms": 153,
+    "sessions_created": 5,
+    "sessions_cleaned_up": 5,
+    "existing_sessions_touched": 0,
+    "prefix_filter_worked": true
+  },
+  "caveats": [
+    "Only 5 throwaway sessions with simulated output — not real long-running agent sessions",
+    "Git branch detection from pane output failed (regex too simple for ANSI-escaped prompts)",
+    "Git dirty detection partial (misses untracked files, only catches modified tracked files)",
+    "Classification heuristics are keyword-based and may miss novel output patterns",
+    "Snooze queue is a simple JSON file, not a production-grade system",
+    "Real agent sessions have much longer and more complex terminal output"
+  ]
+}

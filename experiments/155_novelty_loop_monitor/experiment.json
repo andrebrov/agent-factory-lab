@@ -1,0 +1,48 @@
+{
+  "id": 155,
+  "title": "Novelty-Based Loop/Livelock Progress Monitor vs Hard Step Cap",
+  "batch": 46,
+  "date": "2026-12-20",
+  "sources": [
+    "https://x.com/richardabish_ai/status/2134491544597987452"
+  ],
+  "claim": "Self-induced livelocks across 6 agent harnesses where compaction drops a needed file and triggers infinite re-read loops; a progress monitor checking for unseen tool calls or novel write arguments stopped 48/48 loops while letting 48/48 control runs finish.",
+  "tool_version": "Claude Code 2.1.345, bash novelty-window monitor",
+  "hypothesis": "A novelty-window monitor over structured tool-call logs (flagging a loop when the last N tool calls have zero unseen (tool, target/args) signatures and zero new file writes/diffs) catches livelocks earlier with fewer false positives on legitimate multi-step runs than a hard step cap.",
+  "design": {
+    "part_a": {
+      "description": "Deterministic harness test, 0 model calls",
+      "method": "Lightweight novelty-window monitor (window N=4..6) evaluated against 6 pre-declared JSONL traces: 3 livelock traces + 3 legitimate work traces. Compare detection rate, false-positive rate, and simulated token savings vs hard step caps (10, 15, 25 steps).",
+      "traces": {
+        "livelock_1": "compaction/re-read livelock: same file read 8 times after compaction events",
+        "livelock_2": "failing-test retry with identical edit/command args 6 times",
+        "livelock_3": "read-only thrashing: cycling through 3 files repeatedly with no edits",
+        "legitimate_1": "multi-file refactor: touches 8 different files with unique diffs",
+        "legitimate_2": "iterative debug: each edit changes args/diff progressively",
+        "legitimate_3": "test-fix-retest cycle: fix attempt changes each iteration"
+      },
+      "model_calls": 0
+    },
+    "part_b": {
+      "description": "Real Claude Code CLI validation, 2 real calls",
+      "method": "2 real Claude Code runs in /tmp/afl-exp-155 with --output-format stream-json: (1) legitimate multi-step bugfix control, (2) deliberately unsolvable circular constraint trap with max-turns cap. Run novelty monitor on real stream-json output.",
+      "model_calls": 2
+    }
+  },
+  "total_model_calls_budget": 2,
+  "metrics": [
+    "detection rate (true positive rate on livelock traces)",
+    "false positive rate (on legitimate traces)",
+    "steps-to-detection vs hard step cap",
+    "simulated token savings",
+    "real stream-json novelty detection accuracy"
+  ],
+  "caveats_predeclared": [
+    "Part A uses synthetic JSONL traces, not real model outputs",
+    "Part B uses only 2 real calls — too small for statistical significance",
+    "Novelty-window heuristic may miss novel but unproductive tool calls",
+    "Window size N is manually tuned, not optimized",
+    "Real livelocks may have more varied signatures than synthetic traces",
+    "Stream-json format may change between Claude Code versions"
+  ]
+}

@@ -1,0 +1,14 @@
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":1}
+{"type":"tool_call","tool":"Edit","target":"src/auth.py","args_hash":"d4e5f6","step":2}
+{"type":"system","event":"context_compacted","step":3}
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":4}
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":5}
+{"type":"system","event":"context_compacted","step":6}
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":7}
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":8}
+{"type":"system","event":"context_compacted","step":9}
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":10}
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":11}
+{"type":"system","event":"context_compacted","step":12}
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":13}
+{"type":"tool_call","tool":"Read","target":"src/auth.py","args_hash":"a1b2c3","step":14}

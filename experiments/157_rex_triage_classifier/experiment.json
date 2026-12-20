@@ -1,0 +1,41 @@
+{
+  "id": 157,
+  "title": "Rex Session Triage Classifier ({needs_you, failed, working, done, snoozed}) + Snooze Queue",
+  "batch": 46,
+  "date": "2026-12-20",
+  "sources": [
+    "https://x.com/0xBingryan/status/2134282742942814360",
+    "https://x.com/ValchanovIliya/status/2134425838049505432"
+  ],
+  "claim": "Rex-explorer sidebar grouping parallel sessions by {needs_you, failed, working, done} + git branch/dirty counts provides high signal-to-noise vs raw session listing. Session reminders/snooze adds time-based resurfacing.",
+  "tool_version": "Rex (via rex ls, rex capture), bash/python triage classifier",
+  "hypothesis": "A lightweight read-only Rex triage classifier + local JSON snooze queue accurately classifies throwaway Rex sessions into {needs_you, failed, working, done, snoozed} with git branch/dirty counts and produces a compact actionable summary with zero impact on live sessions.",
+  "design": {
+    "sessions": {
+      "lab-exp157-needs-you": "Session with 'Waiting for input' or question prompt in terminal output",
+      "lab-exp157-failed": "Session with error/failure output and non-zero exit code",
+      "lab-exp157-working": "Session with active process (running command output)",
+      "lab-exp157-done": "Session with completed output and clean exit",
+      "lab-exp157-snoozed": "Session that gets snoozed via the snooze queue mechanism"
+    },
+    "prefix_filter": "lab-exp157-*",
+    "git_repos": "Throwaway repos in /tmp/afl-exp-157 with clean and dirty states",
+    "model_calls": 0
+  },
+  "total_model_calls_budget": 0,
+  "metrics": [
+    "classification accuracy (5/5 expected)",
+    "classifier latency (ms)",
+    "git branch/dirty detection accuracy",
+    "snooze due/not-due resurfacing accuracy",
+    "output token/line reduction vs raw pane capture"
+  ],
+  "caveats_predeclared": [
+    "Only 5 throwaway sessions — small sample",
+    "Simulated terminal output, not real long-running Claude Code sessions",
+    "Heuristic pattern matching may miss novel output formats",
+    "Git dirty detection depends on throwaway repo state, not real project repos",
+    "Snooze queue is local JSON file, not a production-grade system",
+    "Rex capture format may vary across Rex versions"
+  ]
+}

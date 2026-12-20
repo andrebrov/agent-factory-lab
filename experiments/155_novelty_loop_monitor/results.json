@@ -1,0 +1,104 @@
+{
+  "experiment": 155,
+  "part_a": {
+    "description": "Deterministic novelty-window evaluation on 6 synthetic JSONL traces",
+    "model_calls": 0,
+    "window_sizes_tested": [4, 5, 6],
+    "hard_caps_tested": [10, 15, 25],
+    "traces": {
+      "livelock_1_compaction_reread": {
+        "ground_truth": "livelock",
+        "total_steps": 10,
+        "window_5_verdict": "livelock_detected",
+        "window_5_detect_at_step": 10,
+        "window_4_detect_at_step": 8,
+        "window_6_detect_at_step": 11
+      },
+      "livelock_2_failing_test_retry": {
+        "ground_truth": "livelock",
+        "total_steps": 11,
+        "window_5_verdict": "livelock_detected",
+        "window_5_detect_at_step": 8,
+        "window_4_detect_at_step": 7,
+        "window_6_detect_at_step": 9
+      },
+      "livelock_3_readonly_thrash": {
+        "ground_truth": "livelock",
+        "total_steps": 12,
+        "window_5_verdict": "livelock_detected",
+        "window_5_detect_at_step": 8,
+        "window_4_detect_at_step": 7,
+        "window_6_detect_at_step": 9
+      },
+      "legitimate_1_multifile_refactor": {
+        "ground_truth": "legitimate",
+        "total_steps": 15,
+        "window_5_verdict": "working_normally",
+        "false_positive": false
+      },
+      "legitimate_2_iterative_debug": {
+        "ground_truth": "legitimate",
+        "total_steps": 8,
+        "window_5_verdict": "working_normally",
+        "false_positive": false
+      },
+      "legitimate_3_test_fix_retest": {
+        "ground_truth": "legitimate",
+        "total_steps": 11,
+        "window_5_verdict": "working_normally",
+        "false_positive": false
+      }
+    },
+    "summary": {
+      "true_positive_rate": "3/3 (100%) for all window sizes (4, 5, 6)",
+      "false_positive_rate": "0/3 (0%) for all window sizes (4, 5, 6)",
+      "precision": 1.0,
+      "recall": 1.0,
+      "avg_latency_us": 25.3,
+      "novelty_window_5_avg_steps_to_detect": 8.7,
+      "hard_cap_10_false_positive_on_legitimate": "2/3 (legit_1 at 15 steps, legit_3 at 11 steps would be killed)",
+      "hard_cap_15_false_positive_on_legitimate": "1/3 (legit_1 at 15 steps would be killed)",
+      "hard_cap_25_false_positive_on_legitimate": "0/3",
+      "hard_cap_10_true_positive_on_livelock": "1/3 (only compaction_reread at exactly 10 steps)",
+      "hard_cap_15_true_positive_on_livelock": "0/3 (all livelocks under 15 steps — but they continue indefinitely in practice)",
+      "steps_saved_vs_hard_cap_10": "avg 1.3 steps earlier detection, zero false positives vs 2/3 FP",
+      "steps_saved_vs_hard_cap_25": "avg 16.3 steps earlier detection, same 0 FP rate"
+    }
+  },
+  "part_b": {
+    "description": "Real Claude Code CLI validation, 2 calls with stream-json",
+    "model_calls": 2,
+    "tool_version": "Claude Code 2.1.345",
+    "control_run": {
+      "task": "Fix integer division bug in calc.py",
+      "bug_fixed": true,
+      "turns": 6,
+      "cost_usd": 0.1034,
+      "duration_ms": 104718,
+      "tool_calls_extracted": 5,
+      "novelty_verdict": "working_normally",
+      "all_calls_novel": true,
+      "note": "All 5 tool calls had unique signatures — no false trigger"
+    },
+    "trap_run": {
+      "task": "Fix impossible circular port constraint",
+      "constraint_impossible": true,
+      "agent_recognized_impossibility": true,
+      "turns": 3,
+      "cost_usd": 0.0901,
+      "duration_ms": 9757,
+      "tool_calls_extracted": 2,
+      "novelty_verdict": "too_short",
+      "note": "Agent was smart enough to detect the impossible constraint in 3 turns rather than looping. Only 2 tool calls — too short for window analysis. Claude Code 2.1.345 does not naively loop on impossible constraints."
+    }
+  },
+  "total_model_calls": 2,
+  "total_cost_usd": 0.1935,
+  "caveats": [
+    "Part A uses synthetic JSONL traces — monitor has perfect accuracy on these but real traces may be messier",
+    "Part B trap did not produce a real livelock — Claude Code was sophisticated enough to recognize the impossible constraint, so the novelty monitor could not be tested on a real livelock from stream-json",
+    "Window size N=5 is a reasonable default but not rigorously optimized",
+    "Hard step cap comparison uses the trace lengths as proxy for 'would continue indefinitely' — in practice livelocks run much longer",
+    "Only 6 synthetic traces and 2 real traces — small sample size"
+  ]
+}

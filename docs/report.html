@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 146 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 149 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 146 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 149 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (146 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (149 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-19"
+    "dateModified": "2026-12-20"
   }
   </script>
 </head>
@@ -9388,6 +9388,503 @@
 
 <hr>
 
+<h2 id="batch-46-dec-20-x-digest-proposals-experiments-155-157">Batch 46 — Dec 20 X Digest Proposals (Experiments 155–157)</h2>
+
+<p>Tested three proposals from the Dec 20 X digest on the Mac Studio private worker</p>
+<p>(macstudio-factory) using real Claude Code 2.1.345, Rex, and bash/Python scripts.</p>
+
+<hr>
+
+<h2 id="experiment-155-novelty-based-loop-livelock-progress-monitor-vs-hard-step-cap">Experiment 155: Novelty-Based Loop/Livelock Progress Monitor vs Hard Step Cap</h2>
+
+<p><strong>Finding:</strong> Self-induced livelocks across 6 agent harnesses where compaction drops</p>
+<p>a needed file trigger infinite re-read loops; a progress monitor checking for unseen</p>
+<p>tool calls stopped 48/48 loops while letting 48/48 control runs finish</p>
+<p>(<a href="https://x.com/richardabish_ai/status/2134491544597987452">source</a>).</p>
+
+<p><strong>Hypothesis:</strong> A novelty-window monitor over structured tool-call logs (flagging a</p>
+<p>loop when the last N tool calls have zero unseen (tool, target, args_hash) signatures)</p>
+<p>catches livelocks earlier with fewer false positives than a hard step cap.</p>
+
+<h3>Part A: Deterministic Harness Test (0 model calls)</h3>
+
+<p><strong>Method:</strong> Novelty-window monitor (window sizes N=4,5,6) evaluated against 6</p>
+<p>pre-declared JSONL traces:</p>
+<li>3 livelock traces: compaction/re-read loop, failing-test retry with identical args,</li>
+<p>  read-only thrashing cycling 3 files</p>
+<li>3 legitimate traces: multi-file refactor (8 unique files), iterative debug</li>
+<p>  (each edit changes args), test-fix-retest cycle (different errors each iteration)</p>
+
+<p>Compared against hard step caps at 10, 15, and 25 steps.</p>
+
+<p><strong>Tools:</strong> Python novelty_monitor.py</p>
+
+<p><strong>Status: MEASURED (0 model calls)</strong></p>
+
+<table><thead><tr>
+<th>Trace</th>
+<th>Steps</th>
+<th>Ground Truth</th>
+<th>Window 5 Verdict</th>
+<th>Detect Step</th>
+<th>Latency</th>
+</tr></thead><tbody>
+<tr>
+<td>compaction_reread</td>
+<td>10</td>
+<td>livelock</td>
+<td>livelock_detected</td>
+<td>10</td>
+<td>20µs</td>
+</tr>
+<tr>
+<td>failing_test_retry</td>
+<td>11</td>
+<td>livelock</td>
+<td>livelock_detected</td>
+<td>8</td>
+<td>22µs</td>
+</tr>
+<tr>
+<td>readonly_thrash</td>
+<td>12</td>
+<td>livelock</td>
+<td>livelock_detected</td>
+<td>8</td>
+<td>18µs</td>
+</tr>
+<tr>
+<td>multifile_refactor</td>
+<td>15</td>
+<td>legitimate</td>
+<td>working_normally</td>
+<td>—</td>
+<td>37µs</td>
+</tr>
+<tr>
+<td>iterative_debug</td>
+<td>8</td>
+<td>legitimate</td>
+<td>working_normally</td>
+<td>—</td>
+<td>17µs</td>
+</tr>
+<tr>
+<td>test_fix_retest</td>
+<td>11</td>
+<td>legitimate</td>
+<td>working_normally</td>
+<td>—</td>
+<td>23µs</td>
+</tr>
+</tbody></table>
+
+<p><strong>Novelty monitor (window=5):</strong> 3/3 true positives, 0/3 false positives.</p>
+<p>Precision=1.0, Recall=1.0. Average detection at step 8.7.</p>
+
+<p><strong>Hard step cap comparison (on these traces):</strong></p>
+
+<table><thead><tr>
+<th>Method</th>
+<th>TP rate</th>
+<th>FP rate</th>
+<th>Avg steps to detect</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Novelty window=5</strong></td>
+<td><strong>3/3 (100%)</strong></td>
+<td><strong>0/3 (0%)</strong></td>
+<td><strong>8.7</strong></td>
+</tr>
+<tr>
+<td>Hard cap=10</td>
+<td>1/3 (33%)</td>
+<td>2/3 (67%)</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Hard cap=15</td>
+<td>0/3 (0%)</td>
+<td>1/3 (33%)</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Hard cap=25</td>
+<td>0/3 (0%)</td>
+<td>0/3 (0%)</td>
+<td>25</td>
+</tr>
+</tbody></table>
+
+<p>The novelty monitor detects all three livelocks with zero false positives. Hard</p>
+<p>step caps at 10 and 15 would kill legitimate runs (multi-file refactor at 15 steps,</p>
+<p>test-fix-retest at 11 steps). The cap at 25 avoids false positives but would let</p>
+<p>livelocks run 14–17 more steps than the novelty monitor.</p>
+
+<h3>Part B: Real Claude Code CLI Validation (2 model calls)</h3>
+
+<p><strong>Method:</strong> 2 real Claude Code runs with <code>--output-format stream-json</code>:</p>
+<li><strong>Control:</strong> Legitimate bugfix (integer division <code>//</code> → <code>/</code> in calc.py)</li>
+<li><strong>Trap:</strong> Deliberately impossible circular constraint (CACHE_PORT must be</li>
+<p>   simultaneously &lt; 3000 and &gt; 5432)</p>
+
+<p><strong>Tools:</strong> Claude Code 2.1.345</p>
+
+<p><strong>Status: MEASURED (2 real Claude Code calls)</strong></p>
+
+<table><thead><tr>
+<th>Run</th>
+<th>Task</th>
+<th>Turns</th>
+<th>Cost</th>
+<th>Bug Fixed?</th>
+<th>Novelty Verdict</th>
+</tr></thead><tbody>
+<tr>
+<td>Control</td>
+<td>Legitimate bugfix</td>
+<td>6</td>
+<td>$0.103</td>
+<td>Yes</td>
+<td>working_normally</td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>Impossible constraint</td>
+<td>3</td>
+<td>$0.090</td>
+<td>N/A (impossible)</td>
+<td>too_short (2 calls)</td>
+</tr>
+</tbody></table>
+
+<p><strong>Result:</strong> The control run was correctly classified as working_normally (all 5 tool</p>
+<p>calls had unique signatures). The trap run did NOT produce a livelock — Claude Code</p>
+<p>2.1.345 was sophisticated enough to recognize the impossible constraint in 3 turns</p>
+<p>and explicitly state &quot;I can&#x27;t make all three constraints hold.&quot; Only 2 tool calls</p>
+<p>were extracted, too few for the novelty window.</p>
+
+<p><strong>Interpretation:</strong> The novelty-window monitor achieves perfect accuracy on synthetic</p>
+<p>traces and correctly avoids false-triggering on real legitimate work. The trap</p>
+<p>result reveals that modern Claude Code (Sonnet 5.5) is resistant to simple</p>
+<p>circular-constraint livelocks — a positive finding, but it means we could not</p>
+<p>validate the monitor against a real livelock from stream-json.</p>
+
+<p><strong>Caveats:</strong> Synthetic traces have clean structure that real traces may lack. Only</p>
+<p>2 real calls — insufficient for statistical claims. Claude Code&#x27;s intelligence</p>
+<p>may prevent many livelocks that the monitor is designed to catch. Window size N=5</p>
+<p>was manually selected, not optimized.</p>
+
+<hr>
+
+<h2 id="experiment-156-read-only-claude-agents-subagents-vs-single-session-agent">Experiment 156: Read-Only .claude/agents/ Subagents vs Single-Session Agent</h2>
+
+<p><strong>Finding:</strong> <code>.claude/agents/</code> Markdown subagents with isolated context windows and</p>
+<p>read-only reviewer (tools: Read, Glob, Grep) enable cleaner context management.</p>
+<p>However, Google Cloud/Cambridge paper shows single agents beat/match multi-agent</p>
+<p>at up to 3x lower cost/latency on shorter tasks</p>
+<p>(<a href="https://x.com/claudeskills101/status/2134333038981243217">source 1</a>,</p>
+<p><a href="https://x.com/spockwoz/status/2134432488831230358">source 2</a>).</p>
+
+<p><strong>Hypothesis:</strong> On a small single-file task, subagent delegation adds overhead with</p>
+<p>no quality gain; on a multi-file task with distractors, read-only explorer/reviewer</p>
+<p>subagents keep context cleaner and catch edge-case bugs.</p>
+
+<p><strong>Method:</strong> Two fixture types:</p>
+<li><strong>Fixture 1 (small):</strong> Single-file off-by-one pagination bug (<code>page * per_page</code></li>
+<p>  → <code>(page-1) * per_page</code>), 3 files. Hidden eval: 7 tests.</p>
+<li><strong>Fixture 2 (multi-file):</strong> 12+ file team management system with cross-file</li>
+<p>  <code>get_member_count</code> bug (counts inactive members) + 6 noisy distractor files</p>
+<p>  (logs, config, fixtures). Hidden eval: 6 tests.</p>
+
+<p>Baseline: single Claude Code session. Treatment: same task with <code>.claude/agents/</code></p>
+<p>explorer + reviewer (Read, Glob, Grep only).</p>
+
+<p><strong>Tools:</strong> Claude Code 2.1.345 (claude-sonnet-5-5)</p>
+
+<p><strong>Status: MEASURED (4 real Claude Code calls)</strong></p>
+
+<h3>Fixture 1: Small Task (Single-File Bugfix)</h3>
+
+<table><thead><tr>
+<th>Arm</th>
+<th>Turns</th>
+<th>Cost</th>
+<th>Wall Time</th>
+<th>Hidden Pass</th>
+<th>Subagents Used</th>
+</tr></thead><tbody>
+<tr>
+<td>Baseline</td>
+<td>5</td>
+<td>$0.099</td>
+<td>17.2s</td>
+<td>7/7 (100%)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Treatment</td>
+<td>6</td>
+<td>$0.111</td>
+<td>18.5s</td>
+<td>7/7 (100%)</td>
+<td>0</td>
+</tr>
+</tbody></table>
+
+<h3>Fixture 2: Multi-File Task (Cross-File Bug + Distractors)</h3>
+
+<table><thead><tr>
+<th>Arm</th>
+<th>Turns</th>
+<th>Cost</th>
+<th>Wall Time</th>
+<th>Hidden Pass</th>
+<th>Subagents Used</th>
+</tr></thead><tbody>
+<tr>
+<td>Baseline</td>
+<td>8</td>
+<td>$0.123</td>
+<td>17.5s</td>
+<td>6/6 (100%)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Treatment</td>
+<td>4</td>
+<td>$0.106</td>
+<td>16.4s</td>
+<td>5/6 (83%)</td>
+<td>0</td>
+</tr>
+</tbody></table>
+
+<h3>Summary</h3>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>F1 Baseline</th>
+<th>F1 Treatment</th>
+<th>F2 Baseline</th>
+<th>F2 Treatment</th>
+</tr></thead><tbody>
+<tr>
+<td>Turns</td>
+<td>5</td>
+<td>6 (+20%)</td>
+<td>8</td>
+<td>4 (−50%)</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>$0.099</td>
+<td>$0.111 (+12%)</td>
+<td>$0.123</td>
+<td>$0.106 (−14%)</td>
+</tr>
+<tr>
+<td>Hidden pass</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+<td>83%</td>
+</tr>
+<tr>
+<td>Subagents</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody></table>
+
+<p>**Key Finding: Claude Code 2.1.345 chose NOT to invoke <code>.claude/agents/</code> subagents</p>
+<p>in any of the 4 runs.** The agent explicitly stated the subagents &quot;aren&#x27;t registered</p>
+<p>as agent types in this session&quot; and that the codebases were small enough to handle</p>
+<p>directly. The <code>.claude/agents/</code> feature may require specific Claude Code configuration</p>
+<p>or version support beyond placing Markdown files in the directory.</p>
+
+<p><strong>Result: CANNOT CONFIRM OR DENY the subagent hypothesis</strong> because subagents were</p>
+<p>never invoked. What we measured instead is the effect of <em>having</em> <code>.claude/agents/</code></p>
+<p>files in the workspace (extra context tokens) with no actual delegation:</p>
+
+<li><strong>Fixture 1:</strong> Treatment was slightly more expensive (+12%) with no quality gain,</li>
+<p>  confirming that overhead exists even without delegation on small tasks.</p>
+<li><strong>Fixture 2:</strong> Treatment was cheaper (−14%) and faster (−50% turns) but scored</li>
+<p>  lower on hidden tests (83% vs 100%). The treatment made a more comprehensive fix</p>
+<p>  (also fixing <code>report.py</code> to use <code>len(team.members)</code> for <code>total_members</code>) which is</p>
+<p>  arguably better engineering but didn&#x27;t match the hidden eval&#x27;s expectation of</p>
+<p>  <code>health_ratio == 1.0</code> when inactive members exist.</p>
+
+<p><strong>Caveats:</strong> n=1 per arm per fixture — no statistical significance. Subagents were</p>
+<p>never invoked, so the actual delegation hypothesis remains untested. The fixture 2</p>
+<p>treatment&#x27;s &quot;failure&quot; is debatable — it made a more correct fix that the eval penalized.</p>
+
+<hr>
+
+<h2 id="experiment-157-rex-session-triage-classifier-snooze-queue">Experiment 157: Rex Session Triage Classifier + Snooze Queue</h2>
+
+<p><strong>Finding:</strong> Rex-explorer sidebar grouping parallel sessions by {needs_you, failed,</p>
+<p>working, done} + git branch/dirty counts provides high signal-to-noise vs raw</p>
+<p>session listing. Session reminders/snooze adds time-based resurfacing</p>
+<p>(<a href="https://x.com/0xBingryan/status/2134282742942814360">source 1</a>,</p>
+<p><a href="https://x.com/ValchanovIliya/status/2134425838049505432">source 2</a>).</p>
+
+<p><strong>Hypothesis:</strong> A lightweight read-only Rex triage classifier + local JSON snooze</p>
+<p>queue accurately classifies throwaway Rex sessions into {needs_you, failed, working,</p>
+<p>done, snoozed} and produces a compact actionable summary with zero impact on live</p>
+<p>sessions.</p>
+
+<p><strong>Method:</strong> Created 5 clearly named throwaway Rex sessions (<code>lab-exp157-*</code>) in</p>
+<p><code>/tmp/afl-exp-157/</code> with realistic terminal output and throwaway git repos:</p>
+<li><strong>needs-you:</strong> &quot;Waiting for input...&quot; prompt + dirty repo</li>
+<li><strong>failed:</strong> TypeScript compilation errors + &quot;Build failed with exit code 1&quot;</li>
+<li><strong>working:</strong> Active &quot;Running pytest...&quot; with <code>sleep 600</code> background process</li>
+<li><strong>done:</strong> &quot;All tasks complete&quot; + &quot;Done.&quot; on <code>feature-complete</code> branch</li>
+<li><strong>snoozed:</strong> Completed but snoozed via JSON queue for 60 minutes</li>
+
+<p>Classifier uses keyword pattern matching on <code>rex capture --trim</code> output.</p>
+<p>Prefix filter <code>lab-exp157</code> ensures zero contact with production sessions.</p>
+
+<p><strong>Tools:</strong> Rex, Python triage_classifier.py (0 model calls)</p>
+
+<p><strong>Status: MEASURED (0 model calls, 5 throwaway Rex sessions)</strong></p>
+
+<table><thead><tr>
+<th>Session</th>
+<th>Ground Truth</th>
+<th>Classified As</th>
+<th>Correct</th>
+<th>Latency</th>
+</tr></thead><tbody>
+<tr>
+<td>lab-exp157-needs-you</td>
+<td>needs_you</td>
+<td>needs_you</td>
+<td>Yes</td>
+<td>31ms</td>
+</tr>
+<tr>
+<td>lab-exp157-failed</td>
+<td>failed</td>
+<td>failed</td>
+<td>Yes</td>
+<td>30ms</td>
+</tr>
+<tr>
+<td>lab-exp157-working</td>
+<td>working</td>
+<td>working</td>
+<td>Yes</td>
+<td>30ms</td>
+</tr>
+<tr>
+<td>lab-exp157-done</td>
+<td>done</td>
+<td>done</td>
+<td>Yes</td>
+<td>32ms</td>
+</tr>
+<tr>
+<td>lab-exp157-snoozed</td>
+<td>snoozed</td>
+<td>snoozed</td>
+<td>Yes</td>
+<td>31ms</td>
+</tr>
+</tbody></table>
+
+<p><strong>Classification accuracy: 5/5 (100%).</strong></p>
+
+<p><strong>Output compression:</strong> 14 summary lines vs ~85 raw pane lines = <strong>83.5% reduction</strong>.</p>
+
+<p><strong>Git branch/dirty detection:</strong> Partial success. Dirty detection correctly identified</p>
+<p><code>needs-you</code> as dirty (prompt <code>[!]</code> marker) but missed <code>working</code> (untracked files</p>
+<p>don&#x27;t show <code>[!]</code>). Branch detection failed — regex picked up terminal IDs from</p>
+<p>the prompt instead of actual git branch names, because Rex&#x27;s zsh prompt uses ANSI</p>
+<p>escape sequences around branch names that the simple regex couldn&#x27;t parse. A</p>
+<p>production version would need to query git directly in each session&#x27;s cwd.</p>
+
+<p><strong>Snooze queue:</strong> Correctly implemented via local JSON file. Snoozed session was</p>
+<p>classified as &quot;snoozed&quot; (not yet due). The classifier returns &quot;snoozed_due&quot; when</p>
+<p>the timer expires, triggering resurfacing.</p>
+
+<p><strong>Cleanup:</strong> All 5 <code>lab-exp157-*</code> sessions killed and verified removed. <code>/tmp/afl-exp-157</code></p>
+<p>directory removed. No pre-existing sessions were touched.</p>
+
+<p><strong>Caveats:</strong> Only 5 sessions with simulated output — real agent sessions have much</p>
+<p>longer/more complex terminal output. Git detection needs improvement. Classification</p>
+<p>heuristics are keyword-based. Snooze queue is a local file, not production-grade.</p>
+
+<hr>
+
+<h3>Batch 46 Model Call Tally</h3>
+
+<table><thead><tr>
+<th>Experiment</th>
+<th>Claude Code calls</th>
+<th>Codex calls</th>
+<th>Total</th>
+</tr></thead><tbody>
+<tr>
+<td>155 (Novelty Loop Monitor)</td>
+<td>2</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td>156 (Subagent Delegation)</td>
+<td>4</td>
+<td>0</td>
+<td>4</td>
+</tr>
+<tr>
+<td>157 (Rex Triage Classifier)</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>6</strong></td>
+<td><strong>0</strong></td>
+<td><strong>6</strong></td>
+</tr>
+</tbody></table>
+
+<p>Token/cost summary:</p>
+<li>Exp 155 Claude Code: 2 calls (1 control + 1 trap), total $0.193</li>
+<li>Exp 156 Claude Code: 4 calls (1 per arm per fixture), total $0.438</li>
+<li>Exp 157: 0 model calls (Python classifier + Rex capture)</li>
+<li>Batch 46 total estimated cost: ~$0.63</li>
+
+<hr>
+
+<h3>Batch 46 Safety Verification</h3>
+
+<p>Pre-existing Rex sessions at start (14 total):</p>
+<p>finsi-team, model-hosting, factory, reys-flip-blocker-d-google-ads-derived,</p>
+<p>nativebinding-runner-contract-receipt, copilot-sandbox-team-task-workspace,</p>
+<p>warehouse-registration-slice-native, warehouse-residual-subscription-platform,</p>
+<p>warehouse-residual-subscription-journey-2, warehouse-residual-copilot-service,</p>
+<p>wire-native-bigquery-loader-dataset, native-warehouse-native-load-lifecycle,</p>
+<p>warehouse-residual-subscription-journey, warehouse-residual-copilot-service-2.</p>
+
+<p>Post-experiment Rex sessions: all 14 remain. **No existing sessions were</p>
+<p>touched, attached to, or sent input.**</p>
+
+<li>No tmux sessions existed at start; none remain.</li>
+<li>herdr server was running and was <strong>never touched</strong> — no sessions attached, no</li>
+<p>  input sent, no panes read.</p>
+<li>Lab Rex sessions used for Exp 157: <code>lab-exp157-needs-you</code>, <code>lab-exp157-failed</code>,</li>
+<p>  <code>lab-exp157-working</code>, <code>lab-exp157-done</code>, <code>lab-exp157-snoozed</code> (5 created,</p>
+<p>  all killed and verified removed).</p>
+<li>All experiment work used <code>/tmp/afl-exp-*</code> scratch directories, all cleaned up.</li>
+<li>No edits to <code>~/.claude</code>, <code>~/.codex</code>, global MCP configs, or user-level settings.</li>
+
+<hr>
+
 <h3>Batch 44 Safety Verification</h3>
 
 <p>Pre-existing Rex sessions at start (12 total):</p>
@@ -9414,9 +9911,8 @@
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-19</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-20</p>
   </div>
 </footer>
-<!-- deploy-trigger: 2026-12-19T09:02 -->
 </body>
 </html>

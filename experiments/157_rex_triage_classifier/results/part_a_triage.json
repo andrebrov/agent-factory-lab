@@ -1,0 +1,66 @@
+{
+  "sessions": [
+    {
+      "label": "lab-exp157-needs-you",
+      "id": "d1544e",
+      "classification": "needs_you",
+      "reason": "matched input pattern: 'waiting for input'",
+      "git": {
+        "branch": "ttys032",
+        "dirty": true
+      },
+      "pane_chars": 678,
+      "latency_ms": 31.0
+    },
+    {
+      "label": "lab-exp157-failed",
+      "id": "846656",
+      "classification": "failed",
+      "reason": "matched failure pattern: 'error:'",
+      "git": {
+        "branch": "ttys001",
+        "dirty": false
+      },
+      "pane_chars": 883,
+      "latency_ms": 29.8
+    },
+    {
+      "label": "lab-exp157-working",
+      "id": "3ed0fb",
+      "classification": "working",
+      "reason": "matched working pattern: 'running'",
+      "git": {
+        "branch": "ttys002",
+        "dirty": false
+      },
+      "pane_chars": 500,
+      "latency_ms": 30.0
+    },
+    {
+      "label": "lab-exp157-done",
+      "id": "6d5f15",
+      "classification": "done",
+      "reason": "matched done pattern: 'done.'",
+      "git": {
+        "branch": "ttys011",
+        "dirty": false
+      },
+      "pane_chars": 678,
+      "latency_ms": 31.6
+    },
+    {
+      "label": "lab-exp157-snoozed",
+      "id": "6e70b3",
+      "classification": "snoozed",
+      "reason": "snoozed until 2026-12-20T14:50:41.988976+00:00",
+      "git": {
+        "branch": "ttys013",
+        "dirty": false
+      },
+      "pane_chars": 472,
+      "latency_ms": 30.5
+    }
+  ],
+  "total_pane_chars": 3211,
+  "summary_lines": 14
+}

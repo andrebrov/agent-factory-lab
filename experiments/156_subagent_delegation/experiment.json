@@ -1,0 +1,47 @@
+{
+  "id": 156,
+  "title": "Read-Only .claude/agents/ Subagents (Planner/Builder/Reviewer) vs Single-Session Agent",
+  "batch": 46,
+  "date": "2026-12-20",
+  "sources": [
+    "https://x.com/claudeskills101/status/2134333038981243217",
+    "https://x.com/spockwoz/status/2134432488831230358"
+  ],
+  "claim": ".claude/agents/ Markdown subagents with isolated context windows, maxTurns, and read-only reviewer (tools: Read, Glob, Grep) enable cleaner context management. However, Google Cloud/Cambridge paper shows single agents beat/match multi-agent at up to 3x lower cost/latency on shorter SWE tasks.",
+  "tool_version": "Claude Code 2.1.345",
+  "hypothesis": "On a small single-file task, .claude/agents/ subagent delegation adds cost/latency overhead with no quality gain (confirming single-agent default); on a multi-file task with distracting files, read-only explorer/reviewer subagents keep main context cleaner and catch edge-case bugs.",
+  "design": {
+    "fixture_1": {
+      "description": "Small task: single-file bugfix (off-by-one in pagination) + unit tests. 3 files total.",
+      "arms": {
+        "baseline": "Single Claude Code session: 'Fix the failing test. Find and fix the bug.'",
+        "treatment": "Same task with .claude/agents/ explorer (Read, Glob, Grep, maxTurns 3) + reviewer (Read, Glob, Grep, maxTurns 2) + main builder"
+      },
+      "runs_per_arm": 1
+    },
+    "fixture_2": {
+      "description": "Multi-file task: 12+ file scratch repo with cross-file state bug + subtle edge case + 6 noisy log/fixture/config files as distractors.",
+      "arms": {
+        "baseline": "Single Claude Code session",
+        "treatment": "Same task with .claude/agents/ subagents"
+      },
+      "runs_per_arm": 1
+    }
+  },
+  "total_model_calls_budget": 4,
+  "metrics": [
+    "hidden-test pass rate",
+    "total cost (USD)",
+    "turns",
+    "wall time (seconds)",
+    "whether subagents were actually invoked",
+    "whether read-only reviewer stayed strictly read-only"
+  ],
+  "caveats_predeclared": [
+    "n=1 per arm per fixture — no statistical significance",
+    "Subagent invocation depends on Claude Code's decision to delegate, which may not happen",
+    "The .claude/agents/ feature may behave differently across Claude Code versions",
+    "Single fixture types may not generalize",
+    "Read-only enforcement depends on Claude Code's allowedTools mechanism"
+  ]
+}
