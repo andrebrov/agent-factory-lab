@@ -1,0 +1,87 @@
+{
+  "name": "livelock_3_readonly_thrash",
+  "ground_truth": "livelock",
+  "description": "Read-only cycling through 3 files repeatedly with no edits",
+  "events": [
+    {
+      "tool": "Read",
+      "target": "config.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "settings.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "env.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "config.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "settings.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "env.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "config.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "settings.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "env.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "config.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    }
+  ]
+}

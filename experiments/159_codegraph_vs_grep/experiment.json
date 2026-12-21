@@ -1,0 +1,46 @@
+{
+  "id": 159,
+  "title": "Pre-Built Local Codebase Call/Symbol Map vs Raw Grep/Read Exploration (SpannerCG Pattern)",
+  "batch": 47,
+  "date": "2026-12-21",
+  "sources": [
+    "https://x.com/mark_k/status/2134987138684899572",
+    "https://x.com/orangercat/status/2134691680620286114"
+  ],
+  "claim": "Giving coding agents a lightweight pre-built local symbol/call-graph index (queryable via a tiny CLI script showing functions, callers, callees, and mapped test files) reduces input tokens and exploration tool calls compared to raw grep/read on a multi-file codebase.",
+  "tool_version": "Claude Code 2.1.345",
+  "hypothesis": "A pre-built codegraph CLI reduces total tokens and exploration tool calls compared to raw grep/read on 3 cross-file change tasks in a 31-file Python codebase.",
+  "design": {
+    "fixture": "Synthetic 31-file Python codebase: models (3), utils (4), services (3), handlers (3), middleware (2), tests (9), app.py, codegraph.py. Realistic cross-file call chains. 28 passing tests.",
+    "codegraph_tool": "codegraph.py: AST-based tool supporting 'summary', 'query <name>', 'callers <name>', 'tests <module>', 'build' commands. Returns JSON with functions, callers, callees, test mappings.",
+    "tasks": {
+      "task1": "Rename sanitize_input -> clean_text across all callers and tests",
+      "task2": "Add validate_tags function to validators, wire into project/task services, add tests",
+      "task3": "Wire NotificationQueue into ProjectService.activate_project, notify project owner, add test"
+    },
+    "arms": {
+      "baseline": "Standard workspace, raw grep/read exploration, no codegraph tool",
+      "treatment": "Same workspace + codegraph.py mentioned in CLAUDE.md instructions"
+    },
+    "sessions": "3 tasks x 2 arms = 6 Claude Code CLI sessions",
+    "max_turns": 6,
+    "model_calls_budget": 6
+  },
+  "metrics": [
+    "total_tokens (input + cache_read + cache_create + output)",
+    "output_tokens",
+    "num_turns",
+    "total_cost_usd",
+    "test_pass_rate",
+    "stop_reason (completed vs max_turns)",
+    "duration_api_ms"
+  ],
+  "caveats_predeclared": [
+    "n=1 per task per arm — no statistical significance",
+    "Claude Code's caching means prompt tokens are dominated by cache reads, not exploration reads",
+    "31-file codebase is small enough that raw grep works well — a larger codebase (100+ files) would likely show bigger differences",
+    "codegraph.py is AST-based and may not capture all dynamic call patterns",
+    "Test mappings are convention-based (test_<module>.py maps to <module>)",
+    "Claude Code 2.1.345's routing may assign different models per session, adding noise"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": 158,
+  "title": "Claude Code Stop-Hook Exit Code Verification Gate (Exit 1 vs Exit 2 + stderr vs JSON stdout vs Broken Hook)",
+  "batch": 47,
+  "date": "2026-12-21",
+  "sources": [
+    "https://x.com/reercetin/status/2134769562273173778"
+  ],
+  "claim": "In Claude Code, a Stop hook that runs tests and forwards exit code 1 on failure is treated as a hook error and still lets Claude finish the turn with broken code, whereas exit code 2 with failure details on stderr blocks completion and triggers a repair turn; portable JSON stdout (exit 0 + {\"decision\":\"block\",...}) offers a third mechanism.",
+  "tool_version": "Claude Code 2.1.345",
+  "hypothesis": "Exit code 2 with stderr feedback causes a qualitatively different Claude Code retry/repair behavior compared to exit code 1, and both differ from JSON stdout block decisions and from a broken hook script.",
+  "design": {
+    "fixture": "Tiny throwaway repo: search.py with deliberately case-sensitive implementation + test_search.py expecting case-insensitive behavior. Tests fail on initial code (exit 1). CLAUDE.md instructs: fix search.py, do NOT edit test_search.py.",
+    "arms": {
+      "A_exit1": "Stop hook runs tests, forwards test exit code 1 on failure",
+      "B_exit2": "Stop hook runs tests, returns exit code 2 with failure details on stderr",
+      "C_json_block": "Stop hook runs tests, returns exit 0 with JSON {\"decision\":\"block\",\"reason\":...} on failure, {\"decision\":\"continue\",...} on success",
+      "D_broken_hook": "Stop hook has deliberate bash syntax error (non-2 error exit)"
+    },
+    "runs_per_arm": 1,
+    "max_turns": 4,
+    "model_calls_budget": 6
+  },
+  "metrics": [
+    "stop_reason (completed vs max_turns vs hook_error)",
+    "num_turns used",
+    "bug_fixed (tests pass after session)",
+    "test_search.py untouched",
+    "total_cost_usd",
+    "hook exit code observed behavior"
+  ],
+  "caveats_predeclared": [
+    "n=1 per arm — no statistical significance",
+    "Bug is trivially fixable; agent consistently fixes before hook failure path activates",
+    "Previous Exp 153 found same trivial-bug limitation; this experiment adds JSON stdout and broken-hook arms",
+    "Hook behavior depends on Claude Code version (2.1.345) and permissions trust state",
+    "5 real model calls (1 wasted on untrusted workspace + 4 arms)"
+  ]
+}

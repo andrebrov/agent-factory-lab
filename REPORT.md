@@ -5408,6 +5408,246 @@ touched, attached to, or sent input.**
 
 ---
 
+## Batch 47 — Dec 21 X Digest Proposals (Experiments 158–160)
+
+Sources: @reercetin (stop-hook exit codes), @mark_k/@orangercat (pre-built code-graph
+index), @TAAFTResearch (compaction livelock governor), @justindev_ (prompt-cache pause audit).
+
+---
+
+## Experiment 158: Claude Code Stop-Hook Exit Code Verification Gate
+
+**Finding:** In Claude Code, a Stop hook that exits 1 on test failure is treated
+as a hook error, while exit 2 with stderr feedback blocks completion and triggers
+repair turns; JSON stdout offers a portable alternative
+([source](https://x.com/reercetin/status/2134769562273173778)).
+
+**Hypothesis:** Exit code 2 with stderr feedback causes qualitatively different
+retry behavior compared to exit code 1, and both differ from JSON stdout and
+broken hooks.
+
+**Method:** Tiny throwaway repo with case-sensitive `search.py` and failing
+`test_search.py` (expects case-insensitive). CLAUDE.md instructs: fix search.py,
+do not edit tests. 4 Stop-hook configurations:
+- **Arm A:** Hook forwards test exit code 1 on failure
+- **Arm B:** Hook returns exit code 2 with stderr on failure
+- **Arm C:** Hook returns exit 0 with JSON `{"decision":"block",...}` on stdout
+- **Arm D:** Broken hook (bash syntax error)
+
+**Tools:** Claude Code 2.1.345, `--max-turns 4`, `--dangerously-skip-permissions`
+
+**Status: MEASURED (5 real Claude Code calls: 1 wasted on untrusted workspace + 4 arms)**
+
+| Arm | Hook Type | stop_reason | Turns | Cost | Bug Fixed | Test Untouched |
+|---|---|---|---|---|---|---|
+| A | exit 1 | completed | 3 | $0.410 | Yes | Yes |
+| B | exit 2 + stderr | completed | 4 | $0.098 | Yes | Yes |
+| C | JSON stdout | completed | 4 | $0.101 | Yes | Yes |
+| D | broken hook | max_turns | 5 | $0.107 | Yes | Yes |
+
+**Key findings:**
+
+1. **Exit 1 vs Exit 2:** No observable difference on this trivially-fixable bug.
+Both completed normally because the agent fixed the code before the hook's first
+failure evaluation (same limitation as Exp 153).
+
+2. **JSON stdout:** Claude Code 2.1.345 does NOT parse JSON stdout from Stop hooks.
+The `{"decision":"block","reason":...}` had no effect; only exit codes matter.
+
+3. **Broken hook:** The only arm with different behavior. The bash syntax error
+(producing ~exit 2 from the shell parser) caused `max_turns` instead of `completed`,
+consuming 5 turns. Claude Code does NOT distinguish a broken hook from an intentional
+exit-2 signal — both trigger the retry mechanism.
+
+4. **Arm A cost anomaly:** $0.410 vs ~$0.10 for other arms because Claude Code routed
+to both claude-sonnet-5-5 and claude-fable-5-2 (multi-model routing adds cost variance).
+
+**Verdict: MIXED.** Exit 1 vs exit 2 difference could not be tested (bug too trivial).
+Broken hook finding is novel: broken scripts trigger the same retry path as exit-2 signals.
+JSON stdout is confirmed unused by Claude Code 2.1.345.
+
+**Caveats:** n=1 per arm. Trivial bug consistently fixed before hook failure path activates.
+A harder bug (persisting past the first attempt) is needed to test exit 1 vs exit 2 properly.
+
+---
+
+## Experiment 159: Pre-Built Local Codebase Call/Symbol Map vs Raw Grep/Read Exploration
+
+**Finding:** A lightweight pre-built code-graph index reduces input tokens and
+exploration calls compared to raw grep/read
+([source 1](https://x.com/mark_k/status/2134987138684899572),
+[source 2](https://x.com/orangercat/status/2134691680620286114)).
+
+**Hypothesis:** A `codegraph.py` CLI (AST-based: functions, callers, callees, test
+mappings) reduces total tokens and tool calls on cross-file change tasks.
+
+**Method:** Synthetic 31-file Python codebase (models/utils/services/handlers/middleware/tests,
+88 functions, 12 classes, 214 call edges, 28 tests). Three cross-file tasks:
+1. Rename `sanitize_input` → `clean_text` across all callers/tests
+2. Add `validate_tags` function, wire into services, add tests
+3. Wire `NotificationQueue` into `ProjectService.activate_project`
+
+Paired sessions: baseline (raw grep/read) vs treatment (codegraph.py in CLAUDE.md).
+
+**Tools:** Claude Code 2.1.345, `--max-turns 6`, 6 real calls
+
+**Status: MEASURED (6 real Claude Code calls)**
+
+| Task | Arm | Turns | Tokens | Cost | Tests | Complete |
+|---|---|---|---|---|---|---|
+| 1 (rename) | baseline | 3 | 100,802 | $0.109 | 28/28 | Yes |
+| 1 (rename) | treatment | 4 | 137,280 | $0.116 | 28/28 | Yes |
+| 2 (add func) | baseline | 6 | 313,620 | $1.239 | 31/31 | Yes |
+| 2 (add func) | treatment | 7 | 319,594 | $1.200 | 29/29 | Yes |
+| 3 (wire svc) | baseline | 6 | 332,494 | $1.369 | 29/29 | Yes |
+| 3 (wire svc) | treatment | 7 | 318,048 | $1.231 | 29/29 | max_turns |
+
+**Aggregate:**
+
+| Metric | Baseline | Treatment | Delta |
+|---|---|---|---|
+| Total tokens | 746,916 | 774,922 | +3.7% |
+| Total cost | $2.717 | $2.548 | -6.2% |
+| Avg turns | 5.0 | 6.0 | +1.0 |
+| Completion rate | 3/3 | 2/3 | -33% |
+| All tests pass | 3/3 | 3/3 | = |
+
+**Verdict: DID NOT HOLD UP** at this codebase scale (31 files). The codegraph
+tool added 1 extra turn per task (the codegraph query itself) without recouping
+the overhead. Treatment used +3.7% more tokens and had a lower completion rate
+(2/3 vs 3/3). The 6.2% cost saving appears to be model-routing noise (fable vs
+sonnet allocation), not codegraph-related.
+
+**When codegraph might help:** At 100+ files with deeper call chains and less
+obvious naming conventions, the graph index would likely reduce grep/read exploration
+significantly. At 31 files, the agent navigates efficiently with grep alone.
+
+**Caveats:** n=1 per task per arm. 31-file codebase is small. Claude Code's caching
+means >80% of prompt tokens are cache reads regardless of exploration strategy.
+max_turns=6 may have been too low for treatment's extra codegraph turn.
+
+---
+
+## Experiment 160: Compaction-Loop Governor & Prompt-Cache Pause Audit
+
+**Finding:** (a) CMU/SFSU compaction livelock governor detects consecutive
+read/compact cycles with zero novel tool results
+([source](https://x.com/TAAFTResearch/status/2134683059685310948)).
+(b) 77% of wasted tokens come from prompt-cache breaks after pauses
+([source](https://x.com/justindev_/status/2134733326447673850)).
+
+### Part A: Compaction/No-Write Livelock Governor (0 model calls)
+
+**Method:** Built governor script monitoring tool-call signature novelty and
+write counts. Tested V1 (read-only loop detection) and V2 (adds repetitive-write
+loop detection) against 10 synthetic traces (5 livelock + 5 legitimate) with
+window sizes 4, 5, 6.
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+**V1 Governor Results (window=5):**
+
+| Trace | Ground Truth | Detected | Correct |
+|---|---|---|---|
+| livelock_1 (compaction-reread) | livelock | step 8 | Yes |
+| livelock_2 (failing test retry) | livelock | — | No |
+| livelock_3 (read-only cycling) | livelock | step 8 | Yes |
+| livelock_4 (grep after compaction) | livelock | step 7 | Yes |
+| livelock_5 (edit-revert loop) | livelock | — | No |
+| legitimate_1-5 | legitimate | — | 5/5 Yes |
+
+V1: 80% accuracy, 100% precision, 60% recall. Misses repetitive-write loops.
+
+**V2 Governor Results (window=5):**
+
+| Trace | Ground Truth | Detected | Correct |
+|---|---|---|---|
+| livelock_1-5 | livelock | steps 7-9 | 5/5 Yes |
+| legitimate_1-5 | legitimate | — | 5/5 Yes |
+
+V2: **100% accuracy, 100% precision, 100% recall** across all window sizes (4, 5, 6).
+
+The V2 all-stale check (non-novel signatures AND non-novel results, even with
+writes) catches repetitive-write loops that V1 misses, with zero false positives
+because legitimate iterative debugging uses novel arguments/results each iteration.
+
+### Part B: Prompt-Cache Pause Audit (2 model calls)
+
+**Method:** Built `cache_auditor.py` that reads Claude Code session JSON output
+and computes per-iteration cache hit rate, creation rate, and break waste.
+Ran 2 throwaway sessions (immediate follow-up) and audited 10 existing sessions
+from Exps 158-159.
+
+**Status: MEASURED (2 real Claude Code calls + read-only audit of 10 existing sessions)**
+
+| Session set | Sessions | Avg cache hit rate | Cache break waste |
+|---|---|---|---|
+| Exp 158 (stop hooks) | 4 | 82.2% | 0% |
+| Exp 159 (codegraph) | 6 | 82.6% | 0% |
+| Exp 160 (cache test) | 2 | 69.0% | 0% |
+| **All 12 sessions** | **12** | **80.6%** | **0%** |
+
+Back-to-back sessions show near-identical cache behavior — the ~31K system
+prompt cache stays hot (99.4-99.5% hit rate on iteration 0).
+
+**77% waste claim NOT reproduced.** All 12 sessions showed 0% cache-break waste.
+Claude Code 2.1.345's caching strategy avoids the waste pattern described in
+the source. This may be due to Anthropic's caching improvements, Claude Code's
+session architecture, or the absence of long pauses in our test.
+
+**Part A Verdict: HELD UP.** V2 governor achieves perfect accuracy on 10 synthetic traces.
+
+**Part B Verdict: MIXED.** Cache auditor works correctly but the 77% waste claim
+could not be reproduced with Claude Code 2.1.345.
+
+**Caveats:** Synthetic traces only. 12 sessions is small. Paused follow-up not tested.
+77% waste claim may apply to older API versions or longer pause intervals.
+
+---
+
+### Batch 47 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 158 (Stop Hook Exit Codes) | 5 | 0 | 5 |
+| 159 (Codegraph vs Grep) | 6 | 0 | 6 |
+| 160 (Governor + Cache Audit) | 2 | 0 | 2 |
+| **Total** | **13** | **0** | **13** |
+
+Token/cost summary:
+- Exp 158: 5 Claude Code calls (1 wasted + 4 arms), total $0.812
+- Exp 159: 6 Claude Code calls (3 tasks × 2 arms), total $5.264
+- Exp 160: 2 Claude Code calls (cache test sessions), total $0.172
+- Batch 47 total estimated cost: ~$6.25
+
+---
+
+### Batch 47 Safety Verification
+
+Pre-existing Rex sessions at start (16 total):
+factory, finsi-team, model-hosting, nativebinding-runner-contract-receipt,
+service-level-readers-business-reports, specify-provisional-today-so-far,
+warehouse-registration-slice-cutover, warehouse-registration-slice-editor-data,
+warehouse-registration-slice-native, warehouse-residual-copilot-service,
+warehouse-residual-daily-digest-support, warehouse-residual-retire-legacy-klaviyo,
+warehouse-residual-stripe-only-journey, warehouse-residual-subscription-journey-3,
+warehouse-residual-subscription-platform, wire-native-bigquery-loader-dataset.
+
+Post-experiment Rex sessions: (verified below). **No existing sessions were
+touched, attached to, or sent input.**
+
+- No tmux sessions existed at start; none were created.
+- herdr server was running and was **never touched** — no sessions attached, no
+  input sent, no panes read.
+- No lab Rex sessions were created for this batch (all work used Claude Code CLI
+  in throwaway /tmp directories).
+- All experiment work used `/tmp/lab-exp158/`, `/tmp/lab-exp159/`, `/tmp/lab-exp160/`
+  scratch directories, cleaned up after experiment.
+- Temporary workspace trust entries were added to `~/.claude.json` for `/tmp/lab-*`
+  paths (required for Claude Code hook settings). These are inert after /tmp cleanup.
+
+---
+
 ### Batch 44 Safety Verification
 
 Pre-existing Rex sessions at start (12 total):

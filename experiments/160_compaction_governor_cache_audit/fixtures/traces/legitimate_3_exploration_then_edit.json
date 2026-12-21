@@ -1,0 +1,87 @@
+{
+  "name": "legitimate_3_exploration_then_edit",
+  "ground_truth": "legitimate",
+  "description": "Long exploration phase then targeted edits",
+  "events": [
+    {
+      "tool": "Glob",
+      "target": "src/",
+      "args_summary": "find_py",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/models.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/views.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/routes.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/auth.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/db.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Grep",
+      "target": "src/",
+      "args_summary": "find_handler",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/views.py",
+      "args_summary": "add_endpoint",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/routes.py",
+      "args_summary": "add_route",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_all",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    }
+  ]
+}

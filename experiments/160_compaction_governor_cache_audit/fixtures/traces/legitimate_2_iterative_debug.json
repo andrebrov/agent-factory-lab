@@ -1,0 +1,79 @@
+{
+  "name": "legitimate_2_iterative_debug",
+  "ground_truth": "legitimate",
+  "description": "Iterative debugging: each edit changes different args/approach",
+  "events": [
+    {
+      "tool": "Read",
+      "target": "app.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_failing",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "app.py",
+      "args_summary": "fix_attempt_1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_failing",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "app.py",
+      "args_summary": "fix_attempt_2",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_failing",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "lib.py",
+      "args_summary": "check_dependency",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "app.py",
+      "args_summary": "fix_attempt_3",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_all",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    }
+  ]
+}

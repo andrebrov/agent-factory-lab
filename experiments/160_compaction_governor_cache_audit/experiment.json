@@ -1,0 +1,52 @@
+{
+  "id": 160,
+  "title": "Compaction-Loop Governor & Prompt-Cache Pause Audit",
+  "batch": 47,
+  "date": "2026-12-21",
+  "sources": [
+    "https://x.com/TAAFTResearch/status/2134683059685310948",
+    "https://x.com/justindev_/status/2134733326447673850"
+  ],
+  "claim": "(a) CMU/SFSU compaction livelock governor can detect consecutive read/compact cycles with zero novel tool results. (b) 77% of wasted tokens come from prompt-cache breaks after pauses.",
+  "tool_version": "Claude Code 2.1.345, Python 3.15",
+  "hypothesis": "(a) A lightweight governor monitoring tool-call novelty and write counts detects compaction/no-write livelocks with high accuracy and zero false positives. (b) Prompt-cache hit rate and cache-break waste can be measured from session JSON logs, and immediate follow-up sessions preserve cache better than delayed ones.",
+  "design": {
+    "part_a": {
+      "title": "Compaction/No-Write Livelock Governor",
+      "description": "Deterministic harness test, 0 model calls",
+      "method": "Build governor script monitoring tool-call signatures for novelty (unseen tool+target+args) and write counts. Test two versions (V1: read-only loop detection; V2: also detects repetitive write loops) against 10 pre-declared synthetic traces (5 livelock + 5 legitimate) with window sizes 4, 5, 6.",
+      "traces": {
+        "livelock_1": "compaction-eviction re-read loop (12 steps)",
+        "livelock_2": "failing test retry with identical edit/command (11 steps)",
+        "livelock_3": "read-only cycling through 3 files (10 steps)",
+        "livelock_4": "grep loop after compaction drops results (10 steps)",
+        "livelock_5": "edit-revert loop with identical writes (10 steps)",
+        "legitimate_1": "multi-file refactor with unique diffs (12 steps)",
+        "legitimate_2": "iterative debug with progressive fixes (9 steps)",
+        "legitimate_3": "long exploration then targeted edits (10 steps)",
+        "legitimate_4": "test-fix-retest with different fixes (8 steps)",
+        "legitimate_5": "compaction then novel work (9 steps)"
+      },
+      "model_calls": 0
+    },
+    "part_b": {
+      "title": "Prompt-Cache Pause Audit",
+      "description": "Cache auditor script + 2 real Claude Code sessions",
+      "method": "Build a cache_auditor.py that reads Claude Code session JSON output and computes per-iteration cache_hit_rate, cache_creation_pct, and cache_break_waste. Run 2 throwaway sessions (immediate follow-up) and audit their cache behavior. Also audit existing Exp 158/159 sessions (read-only).",
+      "model_calls": 2
+    }
+  },
+  "total_model_calls_budget": 2,
+  "metrics": [
+    "Part A: detection rate, false positive rate, detection step, accuracy, precision, recall",
+    "Part B: cache_hit_rate, cache_creation_pct, cache_break_waste_pct per session and iteration"
+  ],
+  "caveats_predeclared": [
+    "Part A uses synthetic JSONL traces, not real model outputs",
+    "Part A V2 all-stale check assumes has_novel_result field is available (may need approximation on real streams)",
+    "Part B: 2 sessions is too few for statistical significance",
+    "Part B: paused follow-up not tested (would require manual delay or separate run)",
+    "Cache behavior depends on Claude Code version and Anthropic's server-side cache TTL",
+    "Claude Code output-format json only shows aggregate usage, not per-API-call detail"
+  ]
+}

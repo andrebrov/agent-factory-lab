@@ -1,0 +1,87 @@
+{
+  "name": "livelock_4_grep_loop",
+  "ground_truth": "livelock",
+  "description": "Same grep query repeated after compaction drops results",
+  "events": [
+    {
+      "tool": "Grep",
+      "target": "src/",
+      "args_summary": "find_function_foo",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/bar.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Compact",
+      "target": "context",
+      "args_summary": "compact",
+      "is_write": false,
+      "is_compaction": true,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Grep",
+      "target": "src/",
+      "args_summary": "find_function_foo",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/bar.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Compact",
+      "target": "context",
+      "args_summary": "compact",
+      "is_write": false,
+      "is_compaction": true,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Grep",
+      "target": "src/",
+      "args_summary": "find_function_foo",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/bar.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Compact",
+      "target": "context",
+      "args_summary": "compact",
+      "is_write": false,
+      "is_compaction": true,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Grep",
+      "target": "src/",
+      "args_summary": "find_function_foo",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    }
+  ]
+}

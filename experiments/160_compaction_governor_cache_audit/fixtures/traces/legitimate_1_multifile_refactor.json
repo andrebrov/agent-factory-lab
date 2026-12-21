@@ -1,0 +1,103 @@
+{
+  "name": "legitimate_1_multifile_refactor",
+  "ground_truth": "legitimate",
+  "description": "Multi-file refactor: each edit touches a different file with unique diffs",
+  "events": [
+    {
+      "tool": "Grep",
+      "target": "src/",
+      "args_summary": "find_old_name",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/a.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/a.py",
+      "args_summary": "rename_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/b.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/b.py",
+      "args_summary": "rename_v2",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/c.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/c.py",
+      "args_summary": "rename_v3",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "tests/test_a.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "tests/test_a.py",
+      "args_summary": "update_imports",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_all",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/d.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/d.py",
+      "args_summary": "rename_v4",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    }
+  ]
+}

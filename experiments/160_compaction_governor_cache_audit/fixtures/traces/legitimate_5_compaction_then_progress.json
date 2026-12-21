@@ -1,0 +1,79 @@
+{
+  "name": "legitimate_5_compaction_then_progress",
+  "ground_truth": "legitimate",
+  "description": "Compaction happens but followed by novel work (not stuck)",
+  "events": [
+    {
+      "tool": "Read",
+      "target": "src/main.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/helper.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/main.py",
+      "args_summary": "initial_fix",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Compact",
+      "target": "context",
+      "args_summary": "compact",
+      "is_write": false,
+      "is_compaction": true,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/main.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/helper.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Write",
+      "target": "src/helper.py",
+      "args_summary": "new_method",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/main.py",
+      "args_summary": "use_new_method",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_all",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    }
+  ]
+}

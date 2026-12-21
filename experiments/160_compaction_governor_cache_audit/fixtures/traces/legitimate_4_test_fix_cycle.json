@@ -1,0 +1,71 @@
+{
+  "name": "legitimate_4_test_fix_cycle",
+  "ground_truth": "legitimate",
+  "description": "Test-fix-retest: each fix is different, progressively closer",
+  "events": [
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_all",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "calc.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "calc.py",
+      "args_summary": "fix_div_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_all",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "calc.py",
+      "args_summary": "fix_div_v2",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_all",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "calc.py",
+      "args_summary": "fix_div_v3_final",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_all",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    }
+  ]
+}

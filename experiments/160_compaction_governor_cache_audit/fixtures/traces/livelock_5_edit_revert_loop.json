@@ -1,0 +1,87 @@
+{
+  "name": "livelock_5_edit_revert_loop",
+  "ground_truth": "livelock",
+  "description": "Edit-revert cycle: writes identical content each time",
+  "events": [
+    {
+      "tool": "Read",
+      "target": "api.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "api.py",
+      "args_summary": "add_check_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "tests",
+      "args_summary": "run",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "api.py",
+      "args_summary": "revert_to_original",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Write",
+      "target": "api.py",
+      "args_summary": "add_check_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Bash",
+      "target": "tests",
+      "args_summary": "run",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Write",
+      "target": "api.py",
+      "args_summary": "revert_to_original",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Write",
+      "target": "api.py",
+      "args_summary": "add_check_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Bash",
+      "target": "tests",
+      "args_summary": "run",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Write",
+      "target": "api.py",
+      "args_summary": "revert_to_original",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    }
+  ]
+}

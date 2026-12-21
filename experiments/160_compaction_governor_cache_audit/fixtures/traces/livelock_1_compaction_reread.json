@@ -1,0 +1,103 @@
+{
+  "name": "livelock_1_compaction_reread",
+  "ground_truth": "livelock",
+  "description": "Compaction drops a needed file, triggering infinite re-read loop",
+  "events": [
+    {
+      "tool": "Read",
+      "target": "src/main.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Read",
+      "target": "src/utils.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "src/main.py",
+      "args_summary": "fix_import",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Compact",
+      "target": "context",
+      "args_summary": "compact",
+      "is_write": false,
+      "is_compaction": true,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/main.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/utils.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Compact",
+      "target": "context",
+      "args_summary": "compact",
+      "is_write": false,
+      "is_compaction": true,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/main.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/utils.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Compact",
+      "target": "context",
+      "args_summary": "compact",
+      "is_write": false,
+      "is_compaction": true,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/main.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Read",
+      "target": "src/utils.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "name": "livelock_2_failing_test_retry",
+  "ground_truth": "livelock",
+  "description": "Failing test retry with identical edit/command args",
+  "events": [
+    {
+      "tool": "Read",
+      "target": "test_app.py",
+      "args_summary": "full",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "app.py",
+      "args_summary": "fix_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_tests",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": true
+    },
+    {
+      "tool": "Write",
+      "target": "app.py",
+      "args_summary": "fix_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_tests",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Write",
+      "target": "app.py",
+      "args_summary": "fix_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_tests",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Write",
+      "target": "app.py",
+      "args_summary": "fix_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_tests",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Write",
+      "target": "app.py",
+      "args_summary": "fix_v1",
+      "is_write": true,
+      "is_compaction": false,
+      "has_novel_result": false
+    },
+    {
+      "tool": "Bash",
+      "target": "pytest",
+      "args_summary": "run_tests",
+      "is_write": false,
+      "is_compaction": false,
+      "has_novel_result": false
+    }
+  ]
+}
