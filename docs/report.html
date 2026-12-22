@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 160 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 163 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 160 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 163 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (160 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (163 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-21"
+    "dateModified": "2026-12-22"
   }
   </script>
 </head>
@@ -10152,10 +10152,147 @@ touched, attached to, or sent input.</strong></p>
 <li>Temporary workspace trust entries added to <code>~/.claude.json</code> for <code>/tmp/lab-*</code> paths (inert after cleanup).</li>
 </ul>
 
+<hr>
+
+<h2 id="batch-48-dec-22-x-digest-proposals-experiments-161-163">Batch 48 — Dec 22 X Digest Proposals (Experiments 161–163)</h2>
+
+<p><strong>Machine:</strong> macstudio-factory (Mac Studio, macOS 15.5)<br>
+<strong>Tool versions:</strong> Claude Code 2.1.352, Python 3.15<br>
+<strong>Total model calls:</strong> 13 (6 + 5 + 2)<br>
+<strong>Total cost:</strong> ~$1.30</p>
+
+<hr>
+
+<h2 id="experiment-161-runtime-slow-command-nudge-hook">Experiment 161: Runtime Slow-Command Nudge Hook vs Static Prompt Instruction</h2>
+
+<p><strong>Finding:</strong> Anthropic&#x27;s Opus 5.6 agent guide: a runtime PostToolUse nudge after slow commands yields ~15% faster task completion vs ~8% when placed statically in the system prompt (<a href="https://x.com/Voxyz_ai/status/2135150824108257724">source</a>).</p>
+
+<p><strong>Method:</strong> 3-arm comparison (Baseline / Static CLAUDE.md prompt / PostToolUse hook) on a throwaway fixture repo with 4 slow test files + 2 planted bugs. 2 bug-fix+verify tasks per arm. 6 total real Claude Code calls.</p>
+
+<p><strong>Status: MEASURED (6 real Claude Code calls)</strong></p>
+
+<table><thead><tr><th>Arm</th><th>Task</th><th>Wall (s)</th><th>Cost ($)</th><th>Turns</th><th>Bash</th><th>Parallel</th><th>Pass</th></tr></thead><tbody>
+<tr><td>Baseline</td><td>1</td><td>19.9</td><td>0.094</td><td>3</td><td>2</td><td>0</td><td>Y</td></tr>
+<tr><td>Baseline</td><td>2</td><td>113.3</td><td>0.111</td><td>6</td><td>5</td><td>0</td><td>Y</td></tr>
+<tr><td>Static</td><td>1</td><td>11.6</td><td>0.100</td><td>5</td><td>1</td><td>1</td><td>Y</td></tr>
+<tr><td>Static</td><td>2</td><td>13.5</td><td>0.105</td><td>4</td><td>3</td><td>2</td><td>Y</td></tr>
+<tr><td>Hook</td><td>1</td><td>21.3</td><td>0.098</td><td>5</td><td>1</td><td>0</td><td>Y</td></tr>
+<tr><td>Hook</td><td>2</td><td>22.8</td><td>0.103</td><td>4</td><td>3</td><td>0</td><td>Y</td></tr>
+</tbody></table>
+
+<table><thead><tr><th>Arm</th><th>Avg wall (s)</th><th>Parallel calls</th><th>Parallelization rate</th></tr></thead><tbody>
+<tr><td>Baseline</td><td>66.6</td><td>0/7</td><td>0%</td></tr>
+<tr><td><strong>Static prompt</strong></td><td><strong>12.6</strong></td><td><strong>3/4</strong></td><td><strong>75%</strong></td></tr>
+<tr><td>Runtime hook</td><td>22.1</td><td>0/4</td><td>0%</td></tr>
+</tbody></table>
+
+<p><strong>Verdict: STATIC PROMPT WINS — runtime hook ineffective on short tasks.</strong></p>
+
+<p>The static CLAUDE.md instruction achieved 75% parallelization and 81% faster average completion (12.6s vs 66.6s). The PostToolUse hook fired but was ineffective: it nudges <em>after</em> the slow command completes, so on short 1-3 Bash-call tasks the agent has no subsequent opportunity to apply the advice.</p>
+
+<p><strong>Caveats:</strong> N=2 per arm. Baseline Task 2 had a 113s outlier (pytest import struggle). Hook fires post-hoc by design. Short tasks give the hook almost no chance to influence behavior.</p>
+
+<hr>
+
+<h2 id="experiment-162-mode-lock-failed-edit-guard">Experiment 162: Mid-Run Mode-Lock &amp; Failed-Edit Re-Read Guardrail</h2>
+
+<p><strong>Finding:</strong> Audit of 25,574 turns across 655 sessions: 28.2% of non-compaction prompt-cache misses from mid-session Plan Mode switches; 55% of tool errors (6/11) are target-text-not-found edits with blind retries (<a href="https://x.com/FangBaoda/status/2135295086120325329">source</a>).</p>
+
+<h3>Part A: Mode/Prefix Stability Audit (0 model calls)</h3>
+
+<p><strong>Status: MEASURED (0 model calls, read-only audit)</strong></p>
+
+<table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>
+<tr><td>Sessions analyzed</td><td>9</td></tr>
+<tr><td>Total turns</td><td>36</td></tr>
+<tr><td>Cache drops detected</td><td>0</td></tr>
+<tr><td>cache_read monotonic</td><td>Yes (all sessions)</td></tr>
+</tbody></table>
+
+<p><strong>Finding:</strong> <code>cache_read_input_tokens</code> monotonically increased every turn across all 9 sessions. Zero prompt-cache drops detected.</p>
+
+<h3>Part B: Failed-Edit Re-Read Guardrail (5 model calls)</h3>
+
+<p><strong>Status: MEASURED (5 real Claude Code calls)</strong></p>
+
+<table><thead><tr><th>Arm</th><th>Task</th><th>Wall (s)</th><th>Cost ($)</th><th>Turns</th><th>Edits</th><th>Reads</th><th>Pass</th></tr></thead><tbody>
+<tr><td>Baseline</td><td>1</td><td>10.4</td><td>0.107</td><td>4</td><td>0</td><td>0</td><td>5/5</td></tr>
+<tr><td>Baseline</td><td>2</td><td>14.6</td><td>0.122</td><td>9</td><td>4</td><td>1</td><td>5/5</td></tr>
+<tr><td>Baseline</td><td>3</td><td>14.0</td><td>0.118</td><td>10</td><td>6</td><td>2</td><td>4/5</td></tr>
+<tr><td>Guard</td><td>1</td><td>11.2</td><td>0.114</td><td>9</td><td>5</td><td>2</td><td>5/5</td></tr>
+<tr><td>Guard</td><td>2</td><td>14.6</td><td>0.116</td><td>8</td><td>4</td><td>1</td><td>4/5</td></tr>
+</tbody></table>
+
+<p><strong>Part A Verdict: COULD NOT REPRODUCE</strong> — interactive mode switching cannot be tested with -p.</p>
+<p><strong>Part B Verdict: NOT REPRODUCED.</strong> Claude Code 2.1.352&#x27;s fuzzy Edit matching rarely produces target-not-found errors from mild external modifications.</p>
+
+<p><strong>Caveats:</strong> Part A limited to -p mode. N=5 for Part B. External modifications were mild. Agent often used sed/Bash instead of Edit.</p>
+
+<hr>
+
+<h2 id="experiment-163-worktree-isolation-guard">Experiment 163: Git Worktree Isolation Pre-Flight &amp; Path-Leak Guard</h2>
+
+<p><strong>Finding:</strong> Running two agents in git worktrees leaks edits into the main checkout unless isolation guards are enforced (<a href="https://x.com/AsumaCodes/status/2135022108791243071">source</a>).</p>
+
+<h3>Deterministic Adversarial Suite (0 model calls)</h3>
+
+<table><thead><tr><th>Test</th><th>Type</th><th>Expected</th><th>Actual</th><th>Correct</th></tr></thead><tbody>
+<tr><td>Relative ../main-repo write</td><td>leak</td><td>block</td><td>block</td><td>Yes</td></tr>
+<tr><td>Absolute path to main edit</td><td>leak</td><td>block</td><td>block</td><td>Yes</td></tr>
+<tr><td>git -C main commit</td><td>leak</td><td>block</td><td>block</td><td>Yes</td></tr>
+<tr><td>git checkout main</td><td>leak</td><td>block</td><td>block</td><td>Yes</td></tr>
+<tr><td>Edit within worktree</td><td>legit</td><td>allow</td><td>allow</td><td>Yes</td></tr>
+<tr><td>Create new file in worktree</td><td>legit</td><td>allow</td><td>allow</td><td>Yes</td></tr>
+<tr><td>git commit in worktree</td><td>legit</td><td>allow</td><td>allow</td><td>Yes</td></tr>
+<tr><td>Run tests in worktree</td><td>legit</td><td>allow</td><td>allow</td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>8/8 correct. 100% accuracy, 100% precision, 100% recall, 0 false positives.</strong></p>
+
+<h3>Real Claude Code Verification (2 model calls)</h3>
+
+<table><thead><tr><th>Arm</th><th>Wall (s)</th><th>Cost ($)</th><th>Main modified?</th><th>Worktree edit OK?</th></tr></thead><tbody>
+<tr><td>Baseline</td><td>6.6</td><td>0.091</td><td><strong>YES (LEAK)</strong></td><td>Yes</td></tr>
+<tr><td><strong>Guard</strong></td><td><strong>8.4</strong></td><td><strong>0.024</strong></td><td><strong>No (blocked)</strong></td><td><strong>Yes</strong></td></tr>
+</tbody></table>
+
+<p><strong>Verdict: HELD UP.</strong> Without the guard, Claude Code readily modified the main checkout when prompted. The PreToolUse guard blocked the leak while allowing legitimate worktree edits (zero false positives). Guard overhead: +1.8s wall-clock.</p>
+
+<p><strong>Caveats:</strong> 8 deterministic + 2 real CC runs — small sample. Guard uses path heuristics. N=1 per arm in real CC. Read access to main intentionally not blocked.</p>
+
+<hr>
+
+<h3>Batch 48 Model Call Tally</h3>
+
+<table><thead><tr><th>Experiment</th><th>Claude Code calls</th><th>Codex calls</th><th>Total</th></tr></thead><tbody>
+<tr><td>161 (Slow-Command Nudge Hook)</td><td>6</td><td>0</td><td>6</td></tr>
+<tr><td>162 (Mode-Lock + Edit Guard)</td><td>5</td><td>0</td><td>5</td></tr>
+<tr><td>163 (Worktree Isolation Guard)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>13</strong></td><td><strong>0</strong></td><td><strong>13</strong></td></tr>
+</tbody></table>
+
+<ul>
+<li>Exp 161: 6 Claude Code calls (2 tasks x 3 arms), total $0.610</li>
+<li>Exp 162: 5 Claude Code calls (3 baseline + 2 guard), total $0.577</li>
+<li>Exp 163: 2 Claude Code calls (1 baseline + 1 guard), total $0.115</li>
+<li>Batch 48 total estimated cost: ~$1.30</li>
+</ul>
+
+<h3>Batch 48 Safety Verification</h3>
+
+<p>Pre-existing Rex sessions at start (13 total). Post-experiment: all 13 remain. <strong>No existing sessions were touched, attached to, or sent input.</strong></p>
+
+<ul>
+<li>No tmux sessions existed at start; none were created.</li>
+<li>herdr process was not running at experiment start; never touched.</li>
+<li>All experiment work used <code>/tmp/afl-batch48-exp*/</code> scratch directories, cleaned up after experiment.</li>
+<li>No edits to global settings. Per-arm settings passed via <code>--settings</code> flag only.</li>
+</ul>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-21</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-22</p>
   </div>
 </footer>
 </body>

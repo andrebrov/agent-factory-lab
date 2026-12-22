@@ -1,0 +1,37 @@
+{
+  "id": 162,
+  "title": "Mid-Run Mode-Lock & Failed-Edit Re-Read Guardrail",
+  "batch": 48,
+  "date": "2026-12-22",
+  "sources": [
+    "https://x.com/FangBaoda/status/2135295086120325329"
+  ],
+  "claim": "(a) 28.2% of non-compaction prompt-cache misses come from mid-session Plan Mode switches mutating the prompt prefix. (b) 55% of tool errors (6/11) are target-text-not-found edits including blind retries without re-reading.",
+  "tool_version": "Claude Code 2.1.352, Python 3.15",
+  "hypothesis": "(a) Keeping execution mode locked avoids cache_read_input_tokens drops. (b) A PostToolUse guardrail that detects failed Edit and instructs re-read before retry reduces blind-retry count and improves convergence.",
+  "design": {
+    "part_a": {
+      "title": "Mode/Prefix Stability Audit",
+      "description": "Analyze per-turn cache metrics from Claude Code session JSONLs",
+      "method": "Parse assistant-turn usage blocks from 9 Exp-161 sessions (36 turns total) for cache_read_input_tokens and cache_creation_input_tokens monotonicity. Report any inter-turn drops.",
+      "model_calls": 0,
+      "limitation": "Cannot test mid-session Plan Mode switching with -p (non-interactive). The source claim about mode-switch cache misses applies to interactive sessions."
+    },
+    "part_b": {
+      "title": "Failed-Edit Re-Read Guardrail",
+      "description": "PostToolUse hook detects Edit failures and injects re-read instruction",
+      "method": "Throwaway config_manager.py with external modifications (inserted lines to shift line numbers). Task: fix 5 config values using Edit tool. Compare baseline vs guard hook across 2+3 runs.",
+      "model_calls": 5,
+      "metrics": ["Edit calls", "Read calls", "Bash calls", "test pass rate", "wall-clock time", "cost"]
+    }
+  },
+  "total_model_calls_budget": 5,
+  "caveats_predeclared": [
+    "Part A: Cannot trigger Plan Mode switches in -p mode; only tests prefix stability within single-mode sessions",
+    "Part A: 9 sessions / 36 turns from one experiment batch — may not generalize",
+    "Part B: 5 runs total (3 baseline, 2 guard) is small sample",
+    "Part B: Agent may use sed/Bash instead of Edit tool, bypassing the guardrail scenario",
+    "Part B: External modification is mild (inserted comments); real concurrent edits may cause worse mismatches",
+    "Part B: Claude Code's built-in Edit tool already does fuzzy matching, reducing target-not-found errors"
+  ]
+}

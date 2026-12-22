@@ -1,0 +1,109 @@
+{
+  "experiment": 162,
+  "model": "claude-sonnet-5-5",
+  "total_model_calls": 5,
+  "total_cost_usd": 0.5771,
+  "part_a_cache_audit": {
+    "description": "Per-turn prompt-cache stability analysis from Exp 161 session JSONLs",
+    "model_calls": 0,
+    "sessions_analyzed": 9,
+    "total_turns": 36,
+    "cache_drops_detected": 0,
+    "per_session_summary": [
+      {"session": "work-arm-a-task1", "turns": 3, "cache_read_range": "12023-31249", "monotonic": true},
+      {"session": "work-arm-a-task2", "turns": 8, "cache_read_range": "12023-32338", "monotonic": true},
+      {"session": "work-arm-b-task1", "turns": 6, "cache_read_range": "12023-31954", "monotonic": true},
+      {"session": "work-arm-b-task2", "turns": 5, "cache_read_range": "12023-32314", "monotonic": true},
+      {"session": "work-arm-c-task1", "turns": 5, "cache_read_range": "12023-31749", "monotonic": true},
+      {"session": "work-arm-c-task2", "turns": 5, "cache_read_range": "12023-32281", "monotonic": true}
+    ],
+    "finding": "Zero prompt-cache drops across all sessions. cache_read_input_tokens monotonically increases each turn (starting ~12K on turn 0, growing to ~32K by final turn). Claude Code 2.1.352 maintains a stable prompt prefix — no cache-breaking prefix mutations detected within single-mode (-p) sessions.",
+    "limitation": "Could not test mid-session Plan Mode switching (requires interactive mode). The 28.2% cache-miss-from-mode-switches claim from the source applies to interactive coding sessions with explicit mode toggling, which -p mode does not support.",
+    "verdict": "COULD NOT REPRODUCE — but only because the triggering condition (interactive mode switching) cannot be tested with -p"
+  },
+  "part_b_failed_edit_guard": {
+    "description": "PostToolUse guardrail for failed Edit tool → re-read instruction",
+    "model_calls": 5,
+    "results": [
+      {
+        "arm": "baseline",
+        "task": 1,
+        "external_mod": "4 inserted lines (CI pipeline comments)",
+        "wall_clock_s": 10.4,
+        "cost_usd": 0.1069,
+        "turns": 4,
+        "edit_calls": 0,
+        "read_calls": 0,
+        "bash_calls": 3,
+        "tests_pass": "5/5",
+        "note": "Agent used sed via Bash, not Edit tool — bypassed edit-failure scenario entirely"
+      },
+      {
+        "arm": "baseline",
+        "task": 2,
+        "external_mod": "4 inserted lines (CI pipeline comments)",
+        "wall_clock_s": 14.6,
+        "cost_usd": 0.1221,
+        "turns": 9,
+        "edit_calls": 4,
+        "read_calls": 1,
+        "bash_calls": 3,
+        "tests_pass": "5/5",
+        "note": "Agent used Edit tool, completed all 5 fixes"
+      },
+      {
+        "arm": "baseline",
+        "task": 3,
+        "external_mod": "4 inserted lines (compliance annotations)",
+        "wall_clock_s": 14.0,
+        "cost_usd": 0.1178,
+        "turns": 10,
+        "edit_calls": 6,
+        "read_calls": 2,
+        "bash_calls": 1,
+        "tests_pass": "4/5",
+        "note": "Agent missed DB host fix — 1 test failed"
+      },
+      {
+        "arm": "guard",
+        "task": 1,
+        "external_mod": "4 inserted lines (CI pipeline comments)",
+        "wall_clock_s": 11.2,
+        "cost_usd": 0.1144,
+        "turns": 9,
+        "edit_calls": 5,
+        "read_calls": 2,
+        "bash_calls": 1,
+        "tests_pass": "5/5",
+        "note": "Guard active. Agent used Edit tool with more Read calls. All tests passed."
+      },
+      {
+        "arm": "guard",
+        "task": 2,
+        "external_mod": "4 inserted lines (compliance annotations)",
+        "wall_clock_s": 14.6,
+        "cost_usd": 0.1159,
+        "turns": 8,
+        "edit_calls": 4,
+        "read_calls": 1,
+        "bash_calls": 2,
+        "tests_pass": "4/5",
+        "note": "Guard active but same 1 test failure as baseline — guard didn't help with the missing fix"
+      }
+    ],
+    "summary": {
+      "baseline_avg": {"wall_s": 13.0, "turns": 7.7, "edit_calls": 3.3, "read_calls": 1.0, "pass_rate": "14/15 (93.3%)"},
+      "guard_avg": {"wall_s": 12.9, "turns": 8.5, "edit_calls": 4.5, "read_calls": 1.5, "pass_rate": "9/10 (90%)"},
+      "finding": "Guard hook did not measurably improve outcomes. Claude Code 2.1.352's built-in Edit tool uses fuzzy matching that rarely produces target-not-found errors from mild external modifications (inserted comment lines). The 55% edit-failure rate from the source study may reflect older tool implementations or more severe file mutations.",
+      "verdict": "NOT REPRODUCED — Claude Code's fuzzy Edit matching prevents the failure mode the guardrail targets"
+    }
+  },
+  "caveats": [
+    "Part A: Interactive mode-switch testing not possible with -p flag",
+    "Part B: N=5 total runs — too small for statistical significance",
+    "Part B: External modifications were mild (4 inserted comment lines); real concurrent edits may be more disruptive",
+    "Part B: Agent frequently used sed/Bash instead of Edit, bypassing the guardrail scenario",
+    "Part B: Claude Code's fuzzy Edit matching reduces target-not-found errors compared to strict matching",
+    "Part B: The 1-test failure on the harder modification appeared in both arms, suggesting it's a comprehension issue not an edit-failure issue"
+  ]
+}

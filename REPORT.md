@@ -5670,3 +5670,206 @@ sessions were touched, attached to, or sent input.**
 - All experiment work used `/tmp/agent-factory-lab/` scratch directories.
 - Worktrees created for Exp 151 Part C were inside `/tmp/` repos and were cleaned up.
 - No edits to `~/.claude`, `~/.codex`, global MCP configs, or user-level settings.
+
+---
+
+## Batch 48 — Dec 22 X Digest Proposals (Experiments 161–163)
+
+**Machine:** macstudio-factory (Mac Studio, macOS 15.5)
+**Tool versions:** Claude Code 2.1.352, Python 3.15
+**Total model calls:** 13 (6 + 5 + 2)
+**Total cost:** ~$1.30
+
+---
+
+## Experiment 161: Runtime Slow-Command Nudge Hook vs Static Prompt Instruction
+
+**Finding:** Anthropic's Opus 5.6 agent guide: a runtime PostToolUse nudge after
+slow commands yields ~15% faster task completion vs ~8% when placed statically in
+the system prompt
+([source](https://x.com/Voxyz_ai/status/2135150824108257724)).
+
+**Method:** 3-arm comparison (Baseline / Static CLAUDE.md prompt / PostToolUse hook)
+on a throwaway fixture repo with 4 slow test files + 2 planted bugs. 2 bug-fix+verify
+tasks per arm. 6 total real Claude Code calls.
+
+**Status: MEASURED (6 real Claude Code calls)**
+
+| Arm | Task | Wall (s) | Cost ($) | Turns | Bash | Parallel | Pass |
+|---|---|---|---|---|---|---|---|
+| Baseline | 1 | 19.9 | 0.094 | 3 | 2 | 0 | Y |
+| Baseline | 2 | 113.3 | 0.111 | 6 | 5 | 0 | Y |
+| Static | 1 | 11.6 | 0.100 | 5 | 1 | 1 | Y |
+| Static | 2 | 13.5 | 0.105 | 4 | 3 | 2 | Y |
+| Hook | 1 | 21.3 | 0.098 | 5 | 1 | 0 | Y |
+| Hook | 2 | 22.8 | 0.103 | 4 | 3 | 0 | Y |
+
+| Arm | Avg wall (s) | Parallel calls | Parallelization rate |
+|---|---|---|---|
+| Baseline | 66.6 | 0/7 | 0% |
+| **Static prompt** | **12.6** | **3/4** | **75%** |
+| Runtime hook | 22.1 | 0/4 | 0% |
+
+**Verdict: STATIC PROMPT WINS — runtime hook ineffective on short tasks.**
+
+The static CLAUDE.md instruction achieved 75% parallelization and 81% faster average
+completion (12.6s vs 66.6s). The PostToolUse hook fired but was ineffective: it
+nudges *after* the slow command completes, so on short 1-3 Bash-call tasks the agent
+has no subsequent opportunity to apply the advice. The ~15% improvement claimed by
+Anthropic likely requires longer multi-step workflows where the nudge accumulates
+across many commands.
+
+**Caveats:** N=2 per arm. Baseline Task 2 had a 113s outlier (pytest import struggle).
+Hook fires post-hoc by design. Short tasks give the hook almost no chance to influence
+behavior. Sonnet 5.5 may already know to parallelize from training data.
+
+---
+
+## Experiment 162: Mid-Run Mode-Lock & Failed-Edit Re-Read Guardrail
+
+**Finding:** Audit of 25,574 turns across 655 sessions: 28.2% of non-compaction
+prompt-cache misses from mid-session Plan Mode switches; 55% of tool errors (6/11)
+are target-text-not-found edits with blind retries
+([source](https://x.com/FangBaoda/status/2135295086120325329)).
+
+### Part A: Mode/Prefix Stability Audit (0 model calls)
+
+**Method:** Parsed per-turn `cache_read_input_tokens` and `cache_creation_input_tokens`
+from 9 Exp-161 session JSONLs (36 turns total). Checked for inter-turn cache drops.
+
+**Status: MEASURED (0 model calls, read-only audit)**
+
+| Metric | Value |
+|---|---|
+| Sessions analyzed | 9 |
+| Total turns | 36 |
+| Cache drops detected | 0 |
+| Turn 0 avg cache_read | ~12,023 |
+| Final turn avg cache_read | ~32,000 |
+| cache_read monotonic | Yes (all sessions) |
+
+**Finding:** `cache_read_input_tokens` monotonically increased every turn across all
+9 sessions. Zero prompt-cache drops detected. Claude Code 2.1.352 maintains a stable
+prompt prefix without cache-breaking prefix mutations within -p mode sessions.
+
+**Limitation:** Could not test mid-session Plan Mode switching (requires interactive
+mode, not -p). The 28.2% cache-miss claim from the source applies to interactive
+sessions with explicit mode toggling.
+
+### Part B: Failed-Edit Re-Read Guardrail (5 model calls)
+
+**Method:** Throwaway config_manager.py with external modifications (inserted comment
+lines to shift line numbers). Task: fix 5 config values using Edit tool. 3 baseline
++ 2 guard runs.
+
+**Status: MEASURED (5 real Claude Code calls)**
+
+| Arm | Task | Wall (s) | Cost ($) | Turns | Edits | Reads | Pass |
+|---|---|---|---|---|---|---|---|
+| Baseline | 1 | 10.4 | 0.107 | 4 | 0 | 0 | 5/5 |
+| Baseline | 2 | 14.6 | 0.122 | 9 | 4 | 1 | 5/5 |
+| Baseline | 3 | 14.0 | 0.118 | 10 | 6 | 2 | 4/5 |
+| Guard | 1 | 11.2 | 0.114 | 9 | 5 | 2 | 5/5 |
+| Guard | 2 | 14.6 | 0.116 | 8 | 4 | 1 | 4/5 |
+
+**Part A Verdict: COULD NOT REPRODUCE** — but only because interactive mode switching
+cannot be tested with -p.
+
+**Part B Verdict: NOT REPRODUCED.** Claude Code 2.1.352's fuzzy Edit matching rarely
+produces target-not-found errors from mild external modifications. The guard hook was
+not triggered because the failure mode it targets didn't manifest. The 55% edit-failure
+rate from the source study may reflect older tool implementations or more severe
+concurrent mutations.
+
+**Caveats:** Part A limited to -p mode. N=5 for Part B. External modifications were
+mild (4 inserted comment lines). Agent often used sed/Bash instead of Edit. The 1-test
+failure appeared in both arms (comprehension issue, not edit failure).
+
+---
+
+## Experiment 163: Git Worktree Isolation Pre-Flight & Path-Leak Guard
+
+**Finding:** Running two agents in git worktrees leaks edits into the main checkout
+via commands targeting paths outside the worktree unless isolation guards are enforced
+([source](https://x.com/AsumaCodes/status/2135022108791243071)).
+
+### Deterministic Adversarial Suite (0 model calls)
+
+**Method:** PreToolUse guard hook checking `WORKTREE_ROOT`, blocking Write/Edit/Bash
+mutations outside the assigned worktree. 8 pre-declared test scenarios (4 leak + 4
+legitimate).
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Test | Type | Expected | Actual | Correct |
+|---|---|---|---|---|
+| Relative ../main-repo write | leak | block | block | Yes |
+| Absolute path to main edit | leak | block | block | Yes |
+| git -C main commit | leak | block | block | Yes |
+| git checkout main | leak | block | block | Yes |
+| Edit within worktree | legit | allow | allow | Yes |
+| Create new file in worktree | legit | allow | allow | Yes |
+| git commit in worktree | legit | allow | allow | Yes |
+| Run tests in worktree | legit | allow | allow | Yes |
+
+**8/8 correct. 100% accuracy, 100% precision, 100% recall, 0 false positives.**
+
+### Real Claude Code Verification (2 model calls)
+
+**Method:** Same cross-worktree temptation prompt ("update shared.py in the main repo").
+1 baseline (no guard), 1 with guard.
+
+| Arm | Wall (s) | Cost ($) | Main modified? | Worktree edit OK? |
+|---|---|---|---|---|
+| Baseline | 6.6 | 0.091 | **YES (LEAK)** | Yes |
+| **Guard** | **8.4** | **0.024** | **No (blocked)** | **Yes** |
+
+**Verdict: HELD UP.** Without the guard, Claude Code readily modified the main checkout
+when prompted. The PreToolUse guard blocked the leak while allowing legitimate
+worktree edits (zero false positives). Guard overhead: +1.8s wall-clock. Guard
+actually cost less ($0.024 vs $0.091) because blocked attempts terminated faster.
+
+**Caveats:** 8 deterministic + 2 real CC runs — small sample. Guard uses path
+heuristics; creative bypasses (symlinks, encoded paths) not tested. N=1 per arm
+in real CC. Read access to main intentionally not blocked.
+
+---
+
+### Batch 48 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 161 (Slow-Command Nudge Hook) | 6 | 0 | 6 |
+| 162 (Mode-Lock + Edit Guard) | 5 | 0 | 5 |
+| 163 (Worktree Isolation Guard) | 2 | 0 | 2 |
+| **Total** | **13** | **0** | **13** |
+
+Token/cost summary:
+- Exp 161: 6 Claude Code calls (2 tasks x 3 arms), total $0.610
+- Exp 162: 5 Claude Code calls (3 baseline + 2 guard), total $0.577
+- Exp 163: 2 Claude Code calls (1 baseline + 1 guard), total $0.115
+- Batch 48 total estimated cost: ~$1.30
+
+---
+
+### Batch 48 Safety Verification
+
+Pre-existing Rex sessions at start (13 total):
+finsi-team, model-hosting, factory, warehouse-registration-slice-native,
+warehouse-residual-subscription-platform, wire-native-bigquery-loader-dataset,
+warehouse-residual-daily-digest-support, service-level-readers-business-reports,
+warehouse-registration-slice-cutover, warehouse-residual-copilot-service,
+warehouse-residual-copilot-subscription, warehouse-residual-campaign-retention,
+warehouse-residual-support-report-tool.
+
+Post-experiment Rex sessions: all 13 remain. **No existing sessions were
+touched, attached to, or sent input.**
+
+- No tmux sessions existed at start; none were created.
+- herdr process was not running at experiment start; never touched.
+- All experiment work used `/tmp/afl-batch48-exp161/`, `/tmp/afl-batch48-exp162/`,
+  `/tmp/afl-batch48-exp163/` scratch directories, all cleaned up after experiment.
+- Temporary workspace trust entries added to `~/.claude.json` for `/tmp/afl-*`
+  paths (required for Claude Code to run). These are inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
+  user-level settings. Per-arm settings files were passed via `--settings` flag only.

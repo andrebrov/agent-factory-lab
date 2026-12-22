@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/tmp/afl-batch48-exp162/failed_edit_guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

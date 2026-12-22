@@ -1,0 +1,34 @@
+{
+  "id": 161,
+  "title": "Runtime Slow-Command Nudge Hook vs Static Prompt Instruction",
+  "batch": 48,
+  "date": "2026-12-22",
+  "sources": [
+    "https://x.com/Voxyz_ai/status/2135150824108257724"
+  ],
+  "claim": "Anthropic's Opus 5.6 agent guide: a runtime PostToolUse nudge when a command exceeds a threshold yields ~15% faster task completion vs ~8% when placed statically in the system prompt.",
+  "tool_version": "Claude Code 2.1.352, Python 3.15",
+  "hypothesis": "A PostToolUse hook that fires after slow (>4s) Bash commands, nudging the agent to parallelize independent commands, will cause measurably more parallelization and faster completion than a static CLAUDE.md instruction alone, and both will outperform baseline.",
+  "design": {
+    "fixture": "Throwaway git repo with 4 independent slow test files (~0.8s sleep per test, 3 tests each) plus utils.py with 2 planted bugs and test_utils.py.",
+    "arms": {
+      "arm_a": "Baseline: no slow-command guidance",
+      "arm_b": "Static prompt: CLAUDE.md with parallelization instruction",
+      "arm_c": "Runtime hook: PostToolUse slow-command nudge (>4s threshold, rate-limited 1x/min)"
+    },
+    "tasks": {
+      "task_1": "Fix 2 bugs in utils.py and verify all 5 test files pass (explicit bug description given)",
+      "task_2": "Diagnose failing test_utils.py, fix bugs, run full test suite (diagnostic framing)"
+    },
+    "runs_per_arm": 2,
+    "total_model_calls": 6,
+    "metrics": ["wall-clock duration (s)", "parallel Bash calls", "total Bash calls", "cost (USD)", "num turns", "test pass rate"]
+  },
+  "caveats_predeclared": [
+    "2 tasks per arm is too few for statistical significance",
+    "PostToolUse hook fires AFTER the slow command completes, so the nudge only helps on subsequent commands",
+    "Fixture test sleep times are short (0.8s each), so the 4s threshold may not trigger on well-structured single runs",
+    "Claude Sonnet 5.5 may already know to parallelize from training data, dampening the static prompt effect",
+    "Single model (Sonnet 5.5) — results may differ with other models"
+  ]
+}

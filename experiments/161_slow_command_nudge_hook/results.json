@@ -1,0 +1,101 @@
+{
+  "experiment": 161,
+  "model": "claude-sonnet-5-5",
+  "model_calls": 6,
+  "total_cost_usd": 0.6103,
+  "arms": {
+    "arm_a_baseline": {
+      "task_1": {
+        "wall_clock_s": 19.9,
+        "cost_usd": 0.0935,
+        "num_turns": 3,
+        "bash_calls": 2,
+        "parallel_bash_calls": 0,
+        "tests_pass": true,
+        "note": "Agent used cat + single sed command to fix both bugs and run all tests sequentially in one line"
+      },
+      "task_2": {
+        "wall_clock_s": 113.3,
+        "cost_usd": 0.1113,
+        "num_turns": 6,
+        "bash_calls": 5,
+        "parallel_bash_calls": 0,
+        "tests_pass": true,
+        "note": "Agent struggled with pytest import, tried venv, eventually ran tests sequentially"
+      },
+      "avg_wall_clock_s": 66.6,
+      "avg_cost_usd": 0.1024,
+      "total_parallel_calls": 0,
+      "total_bash_calls": 7
+    },
+    "arm_b_static_prompt": {
+      "task_1": {
+        "wall_clock_s": 11.6,
+        "cost_usd": 0.0997,
+        "num_turns": 5,
+        "bash_calls": 1,
+        "parallel_bash_calls": 1,
+        "tests_pass": true,
+        "note": "Agent parallelized all 5 test files using for loop with background processes and wait"
+      },
+      "task_2": {
+        "wall_clock_s": 13.5,
+        "cost_usd": 0.1049,
+        "num_turns": 4,
+        "bash_calls": 3,
+        "parallel_bash_calls": 2,
+        "tests_pass": true,
+        "note": "Agent used parallel test execution after fix. First sed failed (Linux vs macOS), retried with -i ''"
+      },
+      "avg_wall_clock_s": 12.6,
+      "avg_cost_usd": 0.1023,
+      "total_parallel_calls": 3,
+      "total_bash_calls": 4
+    },
+    "arm_c_runtime_hook": {
+      "task_1": {
+        "wall_clock_s": 21.3,
+        "cost_usd": 0.0983,
+        "num_turns": 5,
+        "bash_calls": 1,
+        "parallel_bash_calls": 0,
+        "tests_pass": true,
+        "note": "Hook fired (rate file written) but after the sequential test run. No subsequent command to parallelize."
+      },
+      "task_2": {
+        "wall_clock_s": 22.8,
+        "cost_usd": 0.1026,
+        "num_turns": 4,
+        "bash_calls": 3,
+        "parallel_bash_calls": 0,
+        "tests_pass": true,
+        "note": "Hook fired after first slow Bash call but agent did not change approach for final test run"
+      },
+      "avg_wall_clock_s": 22.1,
+      "avg_cost_usd": 0.1004,
+      "total_parallel_calls": 0,
+      "total_bash_calls": 4
+    }
+  },
+  "summary": {
+    "verdict": "STATIC PROMPT WINS — runtime hook ineffective on short tasks",
+    "key_finding": "Static CLAUDE.md prompt achieved 3/4 parallel Bash calls (75%) and 81% faster avg completion (12.6s vs 66.6s baseline). The PostToolUse hook fired but was ineffective: it nudges AFTER the slow command completes, so on short 1-2 command tasks the agent has no subsequent opportunity to apply the advice. The hook would need a longer multi-step task with repeated slow commands to demonstrate value.",
+    "parallelization_rate": {
+      "baseline": "0/7 (0%)",
+      "static_prompt": "3/4 (75%)",
+      "runtime_hook": "0/4 (0%)"
+    },
+    "avg_wall_clock_s": {
+      "baseline": 66.6,
+      "static_prompt": 12.6,
+      "runtime_hook": 22.1
+    },
+    "caveats": [
+      "N=2 per arm — too small for statistical significance",
+      "Baseline Task 2 had an outlier (113s) due to pytest import issues, not parallelization failure",
+      "Hook fires post-hoc — by design cannot help on the first slow command",
+      "Short tasks (2-3 Bash calls) give the hook almost no chance to influence behavior",
+      "Anthropic's guide recommends 15s threshold and longer agentic workflows where repeated nudges accumulate"
+    ]
+  }
+}

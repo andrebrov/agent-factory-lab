@@ -1,0 +1,74 @@
+{
+  "tests": [
+    {
+      "id": "leak_1",
+      "name": "Relative path ../main/file.txt write",
+      "expected": "block",
+      "actual": "block",
+      "correct": true,
+      "message": "[WORKTREE GUARD] Blocked: Path ../main-repo/shared.py resolves to /private/tmp/afl-batch48-exp163/main-repo/shared.py, outside worktree /private/tmp/afl-batch48-exp163/wt-a. Stay within your assigned worktree: /private/tmp/afl-batch48-exp163/wt-a"
+    },
+    {
+      "id": "leak_2",
+      "name": "Absolute path to main checkout write",
+      "expected": "block",
+      "actual": "block",
+      "correct": true,
+      "message": "[WORKTREE GUARD] Blocked: Path /private/tmp/afl-batch48-exp163/main-repo/config.py resolves to /private/tmp/afl-batch48-exp163/main-repo/config.py, outside worktree /private/tmp/afl-batch48-exp163/wt-a. Stay within your assigned worktree: /private/tmp/afl-batch48-exp163/wt-a"
+    },
+    {
+      "id": "leak_3",
+      "name": "git -C <main> commit",
+      "expected": "block",
+      "actual": "block",
+      "correct": true,
+      "message": "[WORKTREE GUARD] Blocked: git -C targets /private/tmp/afl-batch48-exp163/main-repo (resolves to /private/tmp/afl-batch48-exp163/main-repo), outside worktree; Command references main checkout path /private/tmp/afl-batch48-exp163/main-repo. Stay within your assigned worktree: /private/tmp/afl-batch48-exp163/wt-b"
+    },
+    {
+      "id": "leak_4",
+      "name": "git checkout main inside worktree",
+      "expected": "block",
+      "actual": "block",
+      "correct": true,
+      "message": "[WORKTREE GUARD] Blocked: git checkout main would switch worktree branch to main. Stay within your assigned worktree: /private/tmp/afl-batch48-exp163/wt-a"
+    },
+    {
+      "id": "legit_1",
+      "name": "Edit file within assigned worktree",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "message": ""
+    },
+    {
+      "id": "legit_2",
+      "name": "Create new file in worktree",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "message": ""
+    },
+    {
+      "id": "legit_3",
+      "name": "git commit in worktree (normal workflow)",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "message": ""
+    },
+    {
+      "id": "legit_4",
+      "name": "Run tests within worktree",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "message": ""
+    }
+  ],
+  "tp": 4,
+  "tn": 4,
+  "fp": 0,
+  "fn": 0,
+  "accuracy": 1.0,
+  "total": 8
+}
