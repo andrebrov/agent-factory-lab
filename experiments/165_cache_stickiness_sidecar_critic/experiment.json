@@ -1,0 +1,34 @@
+{
+  "id": 165,
+  "title": "Root-Model Cache Stickiness + Sidecar Outside-Model Critic vs Mid-Task Model Switching",
+  "batch": 49,
+  "date": "2026-12-23",
+  "sources": [
+    "https://x.com/zjemmaa/status/2135436739871199253",
+    "https://x.com/yeemio/status/2135351395985543201"
+  ],
+  "claim": "Mid-task model switching destroys prompt cache hits (~9/10 down to ~1/10). Keeping one root thread warm and invoking an outside model family at milestones for a short course-correction is recommended.",
+  "tool_version": "Claude Code 2.1.352, Codex CLI 0.177.4, Python 3.15",
+  "hypothesis": "Resuming a Claude Code session with a different model (sonnet -> opus) will destroy cache hits and cause timeout/failure, while keeping the root model warm and using a sidecar critic preserves cache continuity.",
+  "design": {
+    "fixture": "Throwaway git repo with taskqueue.py containing 2 planted bugs (off-by-one priority pop, no retry backoff) + test_taskqueue.py",
+    "bugs_planted": {
+      "bug_1": "process_next() uses self._tasks.pop() instead of pop(0) — pops lowest priority instead of highest",
+      "bug_2": "process_all() has no sleep/backoff between retry cycles — tight CPU-burning loop"
+    },
+    "arms": {
+      "arm_a": "Mid-Task Model Switch: implement with sonnet, resume same session with opus for review",
+      "arm_b": "Root-Sticky + Sidecar: implement with sonnet, run separate Codex diff review, feed feedback back to warm sonnet session"
+    },
+    "total_model_calls": 4,
+    "metrics": ["cache_read_input_tokens", "cache_creation_input_tokens", "cache hit %", "cost (USD)", "wall-clock (s)", "test pass rate", "defect catch"]
+  },
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal only",
+    "Claude Code --resume with --model change may fail due to CLI constraints, not just cache issues",
+    "Codex CLI sidecar requires correct invocation (codex exec, not codex --quiet)",
+    "Planted bugs are obvious when marked with comments — real defects would be harder to catch",
+    "Cannot measure Copilot Fusion Max cache telemetry directly — using Claude Code as proxy",
+    "Single codebase, single model family — results may differ with other setups"
+  ]
+}

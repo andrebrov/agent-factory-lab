@@ -5873,3 +5873,219 @@ touched, attached to, or sent input.**
   paths (required for Claude Code to run). These are inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
   user-level settings. Per-arm settings files were passed via `--settings` flag only.
+
+---
+
+## Batch 49 — Dec 23 X Digest Proposals (Experiments 164–166)
+
+**Machine:** macstudio-factory (Mac Studio, macOS 15.5)
+**Tool versions:** Claude Code 2.1.352, Codex CLI 0.177.4, Python 3.15
+**Total model calls:** 13 (9 + 4 + 0)
+**Total cost:** ~$1.47
+
+---
+
+## Experiment 164: Warm Thread Reuse vs Fresh Reset vs Forced Compaction (Token Cost & Cache Retention)
+
+**Finding:** Prompt caching lasts longer than intuition suggests; scheduled thread
+resets guarantee cold-start tuition; forced compaction hurts more than staying warm
+([source](https://x.com/yeemio/status/2135351395985543201)).
+
+**Method:** 3-arm comparison on a throwaway mathlib.py repo with 3 sequential related
+tasks (T1: implement lcm + tests, T2: implement prime_factors + tests, T3: edge-case
+verification). Each arm ran the same 3-task sequence with Sonnet 5.5.
+
+- **Arm A (Warm Reuse):** Single session resumed (`--resume`) across T1 -> T2 -> T3
+- **Arm B (Fresh Reset):** New session for each of T1, T2, T3
+- **Arm C (Warm + Compaction):** Resumed session with `--autocompact 100000` across T1 -> T2 -> T3
+
+**Status: MEASURED (9 real Claude Code calls)**
+
+| Arm | Task | Wall (s) | Cost ($) | Turns | Cache Read | Cache Create | Hit % |
+|---|---|---|---|---|---|---|---|
+| Warm Reuse | T1 | 25.4 | 0.127 | 10 | 216,709 | 21,437 | 91.0% |
+| Warm Reuse | T2 | 11.2 | 0.154 | 2 | 71,830 | 2,131 | 97.1% |
+| Warm Reuse | T3 | 10.5 | 0.175 | 2 | 75,811 | 1,683 | 97.8% |
+| Fresh Reset | T1 | 18.1 | 0.128 | 10 | 212,024 | 22,479 | 90.4% |
+| Fresh Reset | T2 | 23.0 | 0.125 | 8 | 215,815 | 21,014 | 91.1% |
+| Fresh Reset | T3 | 21.1 | 0.137 | 11 | 254,616 | 22,961 | 91.7% |
+| Compaction | T1 | 18.1 | 0.049 | 10 | 232,838 | 1,978 | 99.2% |
+| Compaction | T2 | 13.0 | 0.084 | 5 | 106,500 | 2,326 | 97.9% |
+| Compaction | T3 | 10.8 | 0.118 | 5 | 112,984 | 2,768 | 97.6% |
+
+| Arm | Total Wall (s) | Total Cost ($) | Total Cache Hit % | Cache Create |
+|---|---|---|---|---|
+| Warm Reuse | 47.1 | **0.455** | 93.5% | 25,251 |
+| Fresh Reset | 62.2 | 0.389 | 91.1% | **66,454** |
+| **Compaction** | **41.9** | **0.251** | **98.5%** | 7,072 |
+
+**Verdict: COMPACTION CHEAPEST — claim that "compaction hurts" NOT CONFIRMED.**
+
+Contrary to the source claim, the autocompact arm was cheapest ($0.251 vs $0.389 fresh
+vs $0.455 warm-resume) and fastest (41.9s). Fresh Reset was slowest (62.2s) with 2.6x
+more cache_creation tokens than Warm Reuse and 9.4x more than Compaction. The Warm
+Reuse arm showed monotonically increasing cache hit % per task (91% -> 97.1% -> 97.8%),
+confirming the source claim that "prompt caching lasts longer than intuition suggests."
+However, the accumulated conversation history inflated per-turn cost, making Warm Reuse
+the most expensive arm overall.
+
+**Caveats:** N=1 per arm — anecdotal only. `--autocompact 100000` is not the same as
+explicit `/compact` command. Cache hit rates include system prompt caching (~210k tokens)
+which is constant across arms. Small codebase — effects may differ on larger projects.
+Compaction arm's lower cost is partly because autocompact trimmed token windows.
+
+---
+
+## Experiment 165: Root-Model Cache Stickiness + Sidecar Outside-Model Critic vs Mid-Task Model Switching
+
+**Finding:** GitHub Copilot Fusion Max telemetry shows mid-task model switching destroys
+prompt cache hits from ~9/10 down to ~1/10
+([source](https://x.com/zjemmaa/status/2135436739871199253)). Keeping one root thread
+warm and invoking an outside model family at milestones for course-correction is recommended
+([source](https://x.com/yeemio/status/2135351395985543201)).
+
+**Method:** Throwaway taskqueue.py repo with 2 planted bugs (off-by-one priority pop,
+no retry backoff). Two arms:
+
+- **Arm A (Mid-Task Switch):** Implement fix with Sonnet 5.5, then resume same session
+  with Opus 4.6 for review
+- **Arm B (Root-Sticky + Sidecar):** Implement fix with Sonnet 5.5, run separate Codex
+  diff review (sidecar), feed feedback back to warm Sonnet session
+
+**Status: MEASURED (4 real Claude Code calls, 1 failed Codex attempt)**
+
+### Arm A: Mid-Task Model Switch
+
+| Step | Model | Wall (s) | Cost ($) | Cache Read | Cache Create | Hit % |
+|---|---|---|---|---|---|---|
+| Implement | Sonnet 5.5 | 23.5 | 0.123 | 177,787 | 22,716 | 88.7% |
+| Review (resume) | Opus 4.6 | **180.0** | 0.000 | 0 | 0 | **TIMEOUT** |
+
+### Arm B: Root-Sticky + Sidecar Critic
+
+| Step | Model | Wall (s) | Cost ($) | Cache Read | Cache Create | Hit % |
+|---|---|---|---|---|---|---|
+| Implement | Sonnet 5.5 | 21.2 | 0.117 | 182,265 | 21,331 | 89.5% |
+| Sidecar Critic | Codex o4-mini | 0.1 | 0.000 | — | — | **FAILED** |
+| Fix (resume) | Sonnet 5.5 | 10.7 | 0.132 | 71,372 | 1,005 | **98.6%** |
+
+**Arm B root session cache_creation dropped from 21,331 (step 1) to 1,005 (step 3) —
+a 95% reduction, confirming same-model resume preserves cache.**
+
+**Verdict: MODEL SWITCH DESTROYS SESSION (PARTIALLY CONFIRMED).**
+
+Resuming a Sonnet session with Opus caused a 180s timeout — the session was effectively
+destroyed. Same-model resume (Arm B) preserved cache hits (89.5% -> 98.6%) with 95% less
+cache creation overhead. The Codex sidecar critic failed due to incorrect CLI invocation
+(`codex --quiet` not supported; correct usage is `codex exec`), so the sidecar pattern
+was not fully tested.
+
+**Caveats:** N=1 per arm. Cannot distinguish "cache destruction" from "resume+model-change
+not supported in -p mode." Codex sidecar invocation failed — pattern not fully validated.
+The 180s timeout may be a Claude Code CLI limitation, not an API-level issue. Planted
+bugs were marked with comments, making them unrealistically easy to find.
+
+---
+
+## Experiment 166: Silent Handoff Stall Watchdog & Git Worktree Hygiene Gate
+
+**Finding:** A 30-minute silent handoff stall where an upstream handoff was never picked
+up downstream, plus redundant polling waste
+([source](https://x.com/yeemio/status/2135351395985543201)). 313 orphaned dirty git
+worktrees from parallel coding agents
+([source](https://x.com/avikonduru/status/2135570015948530063)).
+
+### Part A: Handoff Watchdog + Poll Deduplication (0 model calls)
+
+**Method:** Deterministic simulation of upstream->downstream file/receipt handoff with
+HANDOFF_READY signal (timestamp + checksum), configurable SLA timeout, injected stalls,
+and duplicate status polls. 6 pre-declared scenarios.
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Scenario | Stall? | Dup Polls | Detected | FP | Dedup % | Latency (s) |
+|---|---|---|---|---|---|---|
+| baseline_no_stall | No | 0 | 0 | 0 | — | — |
+| stall_no_dup | Yes | 0 | 1 | 0 | — | 0.84 |
+| no_stall_5_dup | No | 5 | 0 | 0 | 90% | — |
+| stall_10_dup | Yes | 10 | 1 | 0 | 90% | 0.72 |
+| fast_ack_tight_sla | No | 3 | 0 | 0 | 83% | — |
+| slow_ack_tight_sla | Yes | 3 | 1 | 0 | 67% | 0.80 |
+
+**6/6 scenarios passed. Avg detection latency: 0.79s. Zero false positives.
+Avg poll dedup: 82.5%.**
+
+### Part B: Worktree Hygiene Gate (0 model calls)
+
+**Method:** Throwaway repo with 4 simulated worker worktrees (1 clean merged, 1 clean
+unmerged, 1 dirty uncommitted, 1 stale/prunable). Deterministic cleanup gate using
+`git merge-base --is-ancestor` for merge detection.
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Test | Expected | Actual | Pass |
+|---|---|---|---|
+| clean_merged_removed | remove | remove | Yes |
+| clean_unmerged_blocked | block | block | Yes |
+| dirty_blocked | block | block | Yes |
+| stale_pruned | prune | prune | Yes |
+| exactly_2_removed | 2 | 2 | Yes |
+| exactly_2_blocked | 2 | 2 | Yes |
+| zero_data_loss | true | true | Yes |
+| all_worktrees_detected | 4 | 4 | Yes |
+
+**8/8 tests passed. 100% accuracy, 100% precision, 100% recall, 0 false positives,
+0 data loss.**
+
+**Verdict: BOTH GUARDS HELD UP.**
+
+The handoff watchdog detected all injected stalls within <1s of SLA breach with zero
+false positives and reduced duplicate polls by 67-90%. The worktree hygiene gate
+correctly classified all 4 worktree types: removed clean-merged and stale, blocked
+dirty and unmerged. Both guards are deterministic and add zero model cost.
+
+**Caveats:** Fully deterministic simulation — no real agent interactions. Handoff
+watchdog uses `time.sleep()` delays, not real async coordination. Worktree gate tested
+on 4 synthetic worktrees, not 313 real orphans. Real deployments need edge-case handling
+(symlinks, submodules, concurrent operations). Poll dedup window is fixed at 1.0s.
+
+---
+
+### Batch 49 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 164 (Warm/Fresh/Compaction) | 9 | 0 | 9 |
+| 165 (Cache Stickiness + Critic) | 4 | 0 (1 failed) | 4 |
+| 166 (Watchdog + Hygiene Gate) | 0 | 0 | 0 |
+| **Total** | **13** | **0** | **13** |
+
+Token/cost summary:
+- Exp 164: 9 Claude Code calls (3 tasks x 3 arms), total $1.096
+- Exp 165: 4 Claude Code calls (2 arms x 2 steps, 1 timeout), total $0.372
+- Exp 166: 0 model calls (deterministic), total $0.00
+- Batch 49 total estimated cost: ~$1.47
+
+---
+
+### Batch 49 Safety Verification
+
+Pre-existing Rex sessions at start (10 total):
+foreman-claude-retired, model-hosting, factory,
+bound-every-tier-parity-collector-one, warehouse-residual-subscription-journey,
+warehouse-residual-stripe-only-journey, warehouse-registration-slice-editor-data,
+warehouse-residual-subscription-journey-2, warehouse-residual-copilot-subscription,
+ads-campaign-quarantine-guard-campaign.
+
+Post-experiment Rex sessions: all 10 remain. **No existing sessions were
+touched, attached to, or sent input.**
+
+- No tmux sessions existed at start; throwaway sessions (lab-exp164-run,
+  lab-exp165-run) created for experiment execution and cleaned up after.
+- herdr process was not running at experiment start; never touched.
+- All experiment work used `/tmp/lab-batch49-exp164/`, `/tmp/lab-batch49-exp165/`,
+  `/tmp/lab-batch49-exp166/` scratch directories, all cleaned up after experiment.
+- Temporary workspace trust entries added to `~/.claude.json` for `/tmp/lab-batch49-*`
+  paths (required for Claude Code to run). These are inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
+  user-level settings.

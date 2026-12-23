@@ -1,0 +1,48 @@
+{
+  "id": 166,
+  "title": "Silent Handoff Stall Watchdog & Git Worktree Hygiene Gate",
+  "batch": 49,
+  "date": "2026-12-23",
+  "sources": [
+    "https://x.com/yeemio/status/2135351395985543201",
+    "https://x.com/avikonduru/status/2135570015948530063"
+  ],
+  "claim": "Part A: 30-minute silent handoff stalls where upstream handoffs are never picked up downstream, plus redundant polling waste. Part B: 313 orphaned dirty git worktrees from parallel coding agents.",
+  "tool_version": "Python 3.15, git 2.49",
+  "hypothesis": "Part A: A watchdog with SLA timeout and poll deduplication can detect silent stalls within seconds and reduce duplicate polls by >80%. Part B: A deterministic cleanup gate can safely identify and remove only clean merged/stale worktrees while blocking dirty/unmerged ones with 0 data loss.",
+  "design": {
+    "part_a": {
+      "description": "Handoff Watchdog + Poll Deduplication",
+      "scenarios": [
+        "baseline_no_stall_no_dup: normal handoff, no duplicate polls",
+        "stall_no_dup: injected stall, no duplicate polls",
+        "no_stall_5_dup_polls: normal handoff, 5 duplicate polls",
+        "stall_10_dup_polls: injected stall, 10 duplicate polls",
+        "fast_ack_tight_sla: fast ack, tight 1s SLA, 3 dup polls",
+        "slow_ack_tight_sla: stall, tight 1s SLA, 3 dup polls"
+      ],
+      "metrics": ["stall detection latency (s)", "false positive rate", "duplicate poll reduction %"]
+    },
+    "part_b": {
+      "description": "Worktree Hygiene Gate",
+      "worktrees": [
+        "wt-clean-merged: branch merged into main (safe to remove)",
+        "wt-clean-unmerged: branch NOT merged (block)",
+        "wt-dirty: uncommitted changes (block — data loss risk)",
+        "wt-stale: directory removed but git metadata remains (safe to prune)"
+      ],
+      "tests": 8,
+      "metrics": ["accuracy", "precision", "recall", "false positives", "data loss"]
+    },
+    "total_model_calls": 0,
+    "note": "Fully deterministic — 0 real model calls"
+  },
+  "caveats_predeclared": [
+    "Deterministic simulation — no real agent handoffs or worktree creation by agents",
+    "Handoff watchdog uses simulated time.sleep() delays, not real multi-agent coordination",
+    "Worktree hygiene tested on a single throwaway repo with 4 synthetic worktrees",
+    "Real-world worktree cleanup would need to handle symlinks, submodules, and nested repos",
+    "313 orphaned worktrees scenario from source was not reproduced — only tested cleanup logic",
+    "Watchdog poll dedup window is fixed at 1.0s — real deployments would need tuning"
+  ]
+}

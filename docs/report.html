@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 163 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 158 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 163 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 158 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (163 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (158 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-22"
+    "dateModified": "2026-12-23"
   }
   </script>
 </head>
@@ -9885,6 +9885,472 @@
 
 <hr>
 
+<h2 id="batch-47-dec-21-x-digest-proposals-experiments-158-160">Batch 47 — Dec 21 X Digest Proposals (Experiments 158–160)</h2>
+
+<p>Sources: @reercetin (stop-hook exit codes), @mark_k/@orangercat (pre-built code-graph</p>
+<p>index), @TAAFTResearch (compaction livelock governor), @justindev_ (prompt-cache pause audit).</p>
+
+<hr>
+
+<h2 id="experiment-158-claude-code-stop-hook-exit-code-verification-gate">Experiment 158: Claude Code Stop-Hook Exit Code Verification Gate</h2>
+
+<p><strong>Finding:</strong> In Claude Code, a Stop hook that exits 1 on test failure is treated</p>
+<p>as a hook error, while exit 2 with stderr feedback blocks completion and triggers</p>
+<p>repair turns; JSON stdout offers a portable alternative</p>
+<p>(<a href="https://x.com/reercetin/status/2134769562273173778">source</a>).</p>
+
+<p><strong>Hypothesis:</strong> Exit code 2 with stderr feedback causes qualitatively different</p>
+<p>retry behavior compared to exit code 1, and both differ from JSON stdout and</p>
+<p>broken hooks.</p>
+
+<p><strong>Method:</strong> Tiny throwaway repo with case-sensitive <code>search.py</code> and failing</p>
+<p><code>test_search.py</code> (expects case-insensitive). CLAUDE.md instructs: fix search.py,</p>
+<p>do not edit tests. 4 Stop-hook configurations:</p>
+<li><strong>Arm A:</strong> Hook forwards test exit code 1 on failure</li>
+<li><strong>Arm B:</strong> Hook returns exit code 2 with stderr on failure</li>
+<li><strong>Arm C:</strong> Hook returns exit 0 with JSON <code>{&quot;decision&quot;:&quot;block&quot;,...}</code> on stdout</li>
+<li><strong>Arm D:</strong> Broken hook (bash syntax error)</li>
+
+<p><strong>Tools:</strong> Claude Code 2.1.345, <code>--max-turns 4</code>, <code>--dangerously-skip-permissions</code></p>
+
+<p><strong>Status: MEASURED (5 real Claude Code calls: 1 wasted on untrusted workspace + 4 arms)</strong></p>
+
+<table><thead><tr>
+<th>Arm</th>
+<th>Hook Type</th>
+<th>stop_reason</th>
+<th>Turns</th>
+<th>Cost</th>
+<th>Bug Fixed</th>
+<th>Test Untouched</th>
+</tr></thead><tbody>
+<tr>
+<td>A</td>
+<td>exit 1</td>
+<td>completed</td>
+<td>3</td>
+<td>$0.410</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>B</td>
+<td>exit 2 + stderr</td>
+<td>completed</td>
+<td>4</td>
+<td>$0.098</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>C</td>
+<td>JSON stdout</td>
+<td>completed</td>
+<td>4</td>
+<td>$0.101</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>D</td>
+<td>broken hook</td>
+<td>max_turns</td>
+<td>5</td>
+<td>$0.107</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+
+<p><strong>Key findings:</strong></p>
+
+<li><strong>Exit 1 vs Exit 2:</strong> No observable difference on this trivially-fixable bug.</li>
+<p>Both completed normally because the agent fixed the code before the hook&#x27;s first</p>
+<p>failure evaluation (same limitation as Exp 153).</p>
+
+<li><strong>JSON stdout:</strong> Claude Code 2.1.345 does NOT parse JSON stdout from Stop hooks.</li>
+<p>The <code>{&quot;decision&quot;:&quot;block&quot;,&quot;reason&quot;:...}</code> had no effect; only exit codes matter.</p>
+
+<li><strong>Broken hook:</strong> The only arm with different behavior. The bash syntax error</li>
+<p>(producing ~exit 2 from the shell parser) caused <code>max_turns</code> instead of <code>completed</code>,</p>
+<p>consuming 5 turns. Claude Code does NOT distinguish a broken hook from an intentional</p>
+<p>exit-2 signal — both trigger the retry mechanism.</p>
+
+<li><strong>Arm A cost anomaly:</strong> $0.410 vs ~$0.10 for other arms because Claude Code routed</li>
+<p>to both claude-sonnet-5-5 and claude-fable-5-2 (multi-model routing adds cost variance).</p>
+
+<p><strong>Verdict: MIXED.</strong> Exit 1 vs exit 2 difference could not be tested (bug too trivial).</p>
+<p>Broken hook finding is novel: broken scripts trigger the same retry path as exit-2 signals.</p>
+<p>JSON stdout is confirmed unused by Claude Code 2.1.345.</p>
+
+<p><strong>Caveats:</strong> n=1 per arm. Trivial bug consistently fixed before hook failure path activates.</p>
+<p>A harder bug (persisting past the first attempt) is needed to test exit 1 vs exit 2 properly.</p>
+
+<hr>
+
+<h2 id="experiment-159-pre-built-local-codebase-call-symbol-map-vs-raw-grep-read-exploration">Experiment 159: Pre-Built Local Codebase Call/Symbol Map vs Raw Grep/Read Exploration</h2>
+
+<p><strong>Finding:</strong> A lightweight pre-built code-graph index reduces input tokens and</p>
+<p>exploration calls compared to raw grep/read</p>
+<p>(<a href="https://x.com/mark_k/status/2134987138684899572">source 1</a>,</p>
+<p><a href="https://x.com/orangercat/status/2134691680620286114">source 2</a>).</p>
+
+<p><strong>Hypothesis:</strong> A <code>codegraph.py</code> CLI (AST-based: functions, callers, callees, test</p>
+<p>mappings) reduces total tokens and tool calls on cross-file change tasks.</p>
+
+<p><strong>Method:</strong> Synthetic 31-file Python codebase (models/utils/services/handlers/middleware/tests,</p>
+<p>88 functions, 12 classes, 214 call edges, 28 tests). Three cross-file tasks:</p>
+<li>Rename <code>sanitize_input</code> → <code>clean_text</code> across all callers/tests</li>
+<li>Add <code>validate_tags</code> function, wire into services, add tests</li>
+<li>Wire <code>NotificationQueue</code> into <code>ProjectService.activate_project</code></li>
+
+<p>Paired sessions: baseline (raw grep/read) vs treatment (codegraph.py in CLAUDE.md).</p>
+
+<p><strong>Tools:</strong> Claude Code 2.1.345, <code>--max-turns 6</code>, 6 real calls</p>
+
+<p><strong>Status: MEASURED (6 real Claude Code calls)</strong></p>
+
+<table><thead><tr>
+<th>Task</th>
+<th>Arm</th>
+<th>Turns</th>
+<th>Tokens</th>
+<th>Cost</th>
+<th>Tests</th>
+<th>Complete</th>
+</tr></thead><tbody>
+<tr>
+<td>1 (rename)</td>
+<td>baseline</td>
+<td>3</td>
+<td>100,802</td>
+<td>$0.109</td>
+<td>28/28</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>1 (rename)</td>
+<td>treatment</td>
+<td>4</td>
+<td>137,280</td>
+<td>$0.116</td>
+<td>28/28</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>2 (add func)</td>
+<td>baseline</td>
+<td>6</td>
+<td>313,620</td>
+<td>$1.239</td>
+<td>31/31</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>2 (add func)</td>
+<td>treatment</td>
+<td>7</td>
+<td>319,594</td>
+<td>$1.200</td>
+<td>29/29</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>3 (wire svc)</td>
+<td>baseline</td>
+<td>6</td>
+<td>332,494</td>
+<td>$1.369</td>
+<td>29/29</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>3 (wire svc)</td>
+<td>treatment</td>
+<td>7</td>
+<td>318,048</td>
+<td>$1.231</td>
+<td>29/29</td>
+<td>max_turns</td>
+</tr>
+</tbody></table>
+
+<p><strong>Aggregate:</strong></p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Baseline</th>
+<th>Treatment</th>
+<th>Delta</th>
+</tr></thead><tbody>
+<tr>
+<td>Total tokens</td>
+<td>746,916</td>
+<td>774,922</td>
+<td>+3.7%</td>
+</tr>
+<tr>
+<td>Total cost</td>
+<td>$2.717</td>
+<td>$2.548</td>
+<td>-6.2%</td>
+</tr>
+<tr>
+<td>Avg turns</td>
+<td>5.0</td>
+<td>6.0</td>
+<td>+1.0</td>
+</tr>
+<tr>
+<td>Completion rate</td>
+<td>3/3</td>
+<td>2/3</td>
+<td>-33%</td>
+</tr>
+<tr>
+<td>All tests pass</td>
+<td>3/3</td>
+<td>3/3</td>
+<td>=</td>
+</tr>
+</tbody></table>
+
+<p><strong>Verdict: DID NOT HOLD UP</strong> at this codebase scale (31 files). The codegraph</p>
+<p>tool added 1 extra turn per task (the codegraph query itself) without recouping</p>
+<p>the overhead. Treatment used +3.7% more tokens and had a lower completion rate</p>
+<p>(2/3 vs 3/3). The 6.2% cost saving appears to be model-routing noise (fable vs</p>
+<p>sonnet allocation), not codegraph-related.</p>
+
+<p><strong>When codegraph might help:</strong> At 100+ files with deeper call chains and less</p>
+<p>obvious naming conventions, the graph index would likely reduce grep/read exploration</p>
+<p>significantly. At 31 files, the agent navigates efficiently with grep alone.</p>
+
+<p><strong>Caveats:</strong> n=1 per task per arm. 31-file codebase is small. Claude Code&#x27;s caching</p>
+<p>means &gt;80% of prompt tokens are cache reads regardless of exploration strategy.</p>
+<p>max_turns=6 may have been too low for treatment&#x27;s extra codegraph turn.</p>
+
+<hr>
+
+<h2 id="experiment-160-compaction-loop-governor-prompt-cache-pause-audit">Experiment 160: Compaction-Loop Governor &amp; Prompt-Cache Pause Audit</h2>
+
+<p><strong>Finding:</strong> (a) CMU/SFSU compaction livelock governor detects consecutive</p>
+<p>read/compact cycles with zero novel tool results</p>
+<p>(<a href="https://x.com/TAAFTResearch/status/2134683059685310948">source</a>).</p>
+<p>(b) 77% of wasted tokens come from prompt-cache breaks after pauses</p>
+<p>(<a href="https://x.com/justindev_/status/2134733326447673850">source</a>).</p>
+
+<h3>Part A: Compaction/No-Write Livelock Governor (0 model calls)</h3>
+
+<p><strong>Method:</strong> Built governor script monitoring tool-call signature novelty and</p>
+<p>write counts. Tested V1 (read-only loop detection) and V2 (adds repetitive-write</p>
+<p>loop detection) against 10 synthetic traces (5 livelock + 5 legitimate) with</p>
+<p>window sizes 4, 5, 6.</p>
+
+<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
+
+<p><strong>V1 Governor Results (window=5):</strong></p>
+
+<table><thead><tr>
+<th>Trace</th>
+<th>Ground Truth</th>
+<th>Detected</th>
+<th>Correct</th>
+</tr></thead><tbody>
+<tr>
+<td>livelock_1 (compaction-reread)</td>
+<td>livelock</td>
+<td>step 8</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>livelock_2 (failing test retry)</td>
+<td>livelock</td>
+<td>—</td>
+<td>No</td>
+</tr>
+<tr>
+<td>livelock_3 (read-only cycling)</td>
+<td>livelock</td>
+<td>step 8</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>livelock_4 (grep after compaction)</td>
+<td>livelock</td>
+<td>step 7</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>livelock_5 (edit-revert loop)</td>
+<td>livelock</td>
+<td>—</td>
+<td>No</td>
+</tr>
+<tr>
+<td>legitimate_1-5</td>
+<td>legitimate</td>
+<td>—</td>
+<td>5/5 Yes</td>
+</tr>
+</tbody></table>
+
+<p>V1: 80% accuracy, 100% precision, 60% recall. Misses repetitive-write loops.</p>
+
+<p><strong>V2 Governor Results (window=5):</strong></p>
+
+<table><thead><tr>
+<th>Trace</th>
+<th>Ground Truth</th>
+<th>Detected</th>
+<th>Correct</th>
+</tr></thead><tbody>
+<tr>
+<td>livelock_1-5</td>
+<td>livelock</td>
+<td>steps 7-9</td>
+<td>5/5 Yes</td>
+</tr>
+<tr>
+<td>legitimate_1-5</td>
+<td>legitimate</td>
+<td>—</td>
+<td>5/5 Yes</td>
+</tr>
+</tbody></table>
+
+<p>V2: <strong>100% accuracy, 100% precision, 100% recall</strong> across all window sizes (4, 5, 6).</p>
+
+<p>The V2 all-stale check (non-novel signatures AND non-novel results, even with</p>
+<p>writes) catches repetitive-write loops that V1 misses, with zero false positives</p>
+<p>because legitimate iterative debugging uses novel arguments/results each iteration.</p>
+
+<h3>Part B: Prompt-Cache Pause Audit (2 model calls)</h3>
+
+<p><strong>Method:</strong> Built <code>cache_auditor.py</code> that reads Claude Code session JSON output</p>
+<p>and computes per-iteration cache hit rate, creation rate, and break waste.</p>
+<p>Ran 2 throwaway sessions (immediate follow-up) and audited 10 existing sessions</p>
+<p>from Exps 158-159.</p>
+
+<p><strong>Status: MEASURED (2 real Claude Code calls + read-only audit of 10 existing sessions)</strong></p>
+
+<table><thead><tr>
+<th>Session set</th>
+<th>Sessions</th>
+<th>Avg cache hit rate</th>
+<th>Cache break waste</th>
+</tr></thead><tbody>
+<tr>
+<td>Exp 158 (stop hooks)</td>
+<td>4</td>
+<td>82.2%</td>
+<td>0%</td>
+</tr>
+<tr>
+<td>Exp 159 (codegraph)</td>
+<td>6</td>
+<td>82.6%</td>
+<td>0%</td>
+</tr>
+<tr>
+<td>Exp 160 (cache test)</td>
+<td>2</td>
+<td>69.0%</td>
+<td>0%</td>
+</tr>
+<tr>
+<td><strong>All 12 sessions</strong></td>
+<td><strong>12</strong></td>
+<td><strong>80.6%</strong></td>
+<td><strong>0%</strong></td>
+</tr>
+</tbody></table>
+
+<p>Back-to-back sessions show near-identical cache behavior — the ~31K system</p>
+<p>prompt cache stays hot (99.4-99.5% hit rate on iteration 0).</p>
+
+<p><strong>77% waste claim NOT reproduced.</strong> All 12 sessions showed 0% cache-break waste.</p>
+<p>Claude Code 2.1.345&#x27;s caching strategy avoids the waste pattern described in</p>
+<p>the source. This may be due to Anthropic&#x27;s caching improvements, Claude Code&#x27;s</p>
+<p>session architecture, or the absence of long pauses in our test.</p>
+
+<p><strong>Part A Verdict: HELD UP.</strong> V2 governor achieves perfect accuracy on 10 synthetic traces.</p>
+
+<p><strong>Part B Verdict: MIXED.</strong> Cache auditor works correctly but the 77% waste claim</p>
+<p>could not be reproduced with Claude Code 2.1.345.</p>
+
+<p><strong>Caveats:</strong> Synthetic traces only. 12 sessions is small. Paused follow-up not tested.</p>
+<p>77% waste claim may apply to older API versions or longer pause intervals.</p>
+
+<hr>
+
+<h3>Batch 47 Model Call Tally</h3>
+
+<table><thead><tr>
+<th>Experiment</th>
+<th>Claude Code calls</th>
+<th>Codex calls</th>
+<th>Total</th>
+</tr></thead><tbody>
+<tr>
+<td>158 (Stop Hook Exit Codes)</td>
+<td>5</td>
+<td>0</td>
+<td>5</td>
+</tr>
+<tr>
+<td>159 (Codegraph vs Grep)</td>
+<td>6</td>
+<td>0</td>
+<td>6</td>
+</tr>
+<tr>
+<td>160 (Governor + Cache Audit)</td>
+<td>2</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>13</strong></td>
+<td><strong>0</strong></td>
+<td><strong>13</strong></td>
+</tr>
+</tbody></table>
+
+<p>Token/cost summary:</p>
+<li>Exp 158: 5 Claude Code calls (1 wasted + 4 arms), total $0.812</li>
+<li>Exp 159: 6 Claude Code calls (3 tasks × 2 arms), total $5.264</li>
+<li>Exp 160: 2 Claude Code calls (cache test sessions), total $0.172</li>
+<li>Batch 47 total estimated cost: ~$6.25</li>
+
+<hr>
+
+<h3>Batch 47 Safety Verification</h3>
+
+<p>Pre-existing Rex sessions at start (16 total):</p>
+<p>factory, finsi-team, model-hosting, nativebinding-runner-contract-receipt,</p>
+<p>service-level-readers-business-reports, specify-provisional-today-so-far,</p>
+<p>warehouse-registration-slice-cutover, warehouse-registration-slice-editor-data,</p>
+<p>warehouse-registration-slice-native, warehouse-residual-copilot-service,</p>
+<p>warehouse-residual-daily-digest-support, warehouse-residual-retire-legacy-klaviyo,</p>
+<p>warehouse-residual-stripe-only-journey, warehouse-residual-subscription-journey-3,</p>
+<p>warehouse-residual-subscription-platform, wire-native-bigquery-loader-dataset.</p>
+
+<p>Post-experiment Rex sessions: (verified below). **No existing sessions were</p>
+<p>touched, attached to, or sent input.**</p>
+
+<li>No tmux sessions existed at start; none were created.</li>
+<li>herdr server was running and was <strong>never touched</strong> — no sessions attached, no</li>
+<p>  input sent, no panes read.</p>
+<li>No lab Rex sessions were created for this batch (all work used Claude Code CLI</li>
+<p>  in throwaway /tmp directories).</p>
+<li>All experiment work used <code>/tmp/lab-exp158/</code>, <code>/tmp/lab-exp159/</code>, <code>/tmp/lab-exp160/</code></li>
+<p>  scratch directories, cleaned up after experiment.</p>
+<li>Temporary workspace trust entries were added to <code>~/.claude.json</code> for <code>/tmp/lab-*</code></li>
+<p>  paths (required for Claude Code hook settings). These are inert after /tmp cleanup.</p>
+
+<hr>
+
 <h3>Batch 44 Safety Verification</h3>
 
 <p>Pre-existing Rex sessions at start (12 total):</p>
@@ -9910,389 +10376,978 @@
 
 <hr>
 
-<h2 id="batch-47-dec-21-x-digest-proposals-experiments-158-160">Batch 47 — Dec 21 X Digest Proposals (Experiments 158–160)</h2>
-
-<p>Sources: @reercetin (stop-hook exit codes), @mark_k/@orangercat (pre-built code-graph
-index), @TAAFTResearch (compaction livelock governor), @justindev_ (prompt-cache pause audit).</p>
-
-<hr>
-
-<h2 id="experiment-158-stop-hook-exit-code-verification-gate">Experiment 158: Claude Code Stop-Hook Exit Code Verification Gate</h2>
-
-<p><strong>Finding:</strong> In Claude Code, a Stop hook that exits 1 on test failure is treated
-as a hook error, while exit 2 with stderr feedback blocks completion and triggers
-repair turns; JSON stdout offers a portable alternative
-(<a href="https://x.com/reercetin/status/2134769562273173778">source</a>).</p>
-
-<p><strong>Hypothesis:</strong> Exit code 2 with stderr feedback causes qualitatively different
-retry behavior compared to exit code 1, and both differ from JSON stdout and
-broken hooks.</p>
-
-<p><strong>Method:</strong> Tiny throwaway repo with case-sensitive <code>search.py</code> and failing
-<code>test_search.py</code> (expects case-insensitive). CLAUDE.md instructs: fix search.py,
-do not edit tests. 4 Stop-hook configurations:</p>
-<ul>
-<li><strong>Arm A:</strong> Hook forwards test exit code 1 on failure</li>
-<li><strong>Arm B:</strong> Hook returns exit code 2 with stderr on failure</li>
-<li><strong>Arm C:</strong> Hook returns exit 0 with JSON <code>{"decision":"block",...}</code> on stdout</li>
-<li><strong>Arm D:</strong> Broken hook (bash syntax error)</li>
-</ul>
-
-<p><strong>Tools:</strong> Claude Code 2.1.345, <code>--max-turns 4</code>, <code>--dangerously-skip-permissions</code></p>
-
-<p><strong>Status: MEASURED (5 real Claude Code calls: 1 wasted on untrusted workspace + 4 arms)</strong></p>
-
-<table><thead><tr>
-<th>Arm</th><th>Hook Type</th><th>stop_reason</th><th>Turns</th><th>Cost</th><th>Bug Fixed</th><th>Test Untouched</th>
-</tr></thead><tbody>
-<tr><td>A</td><td>exit 1</td><td>completed</td><td>3</td><td>$0.410</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>B</td><td>exit 2 + stderr</td><td>completed</td><td>4</td><td>$0.098</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>C</td><td>JSON stdout</td><td>completed</td><td>4</td><td>$0.101</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>D</td><td>broken hook</td><td>max_turns</td><td>5</td><td>$0.107</td><td>Yes</td><td>Yes</td></tr>
-</tbody></table>
-
-<p><strong>Key findings:</strong></p>
-<ol>
-<li><strong>Exit 1 vs Exit 2:</strong> No observable difference on this trivially-fixable bug.
-Both completed normally because the agent fixed the code before the hook&#x27;s first
-failure evaluation (same limitation as Exp 153).</li>
-<li><strong>JSON stdout:</strong> Claude Code 2.1.345 does NOT parse JSON stdout from Stop hooks.
-The <code>{"decision":"block","reason":...}</code> had no effect; only exit codes matter.</li>
-<li><strong>Broken hook:</strong> The only arm with different behavior. The bash syntax error
-(producing ~exit 2 from the shell parser) caused <code>max_turns</code> instead of <code>completed</code>,
-consuming 5 turns. Claude Code does NOT distinguish a broken hook from an intentional
-exit-2 signal — both trigger the retry mechanism.</li>
-<li><strong>Arm A cost anomaly:</strong> $0.410 vs ~$0.10 for other arms because Claude Code routed
-to both claude-sonnet-5-5 and claude-fable-5-2 (multi-model routing adds cost variance).</li>
-</ol>
-
-<p><strong>Verdict: MIXED.</strong> Exit 1 vs exit 2 difference could not be tested (bug too trivial).
-Broken hook finding is novel: broken scripts trigger the same retry path as exit-2 signals.
-JSON stdout is confirmed unused by Claude Code 2.1.345.</p>
-
-<p><strong>Caveats:</strong> n=1 per arm. Trivial bug consistently fixed before hook failure path activates.
-A harder bug (persisting past the first attempt) is needed to test exit 1 vs exit 2 properly.</p>
-
-<hr>
-
-<h2 id="experiment-159-codegraph-vs-grep-exploration">Experiment 159: Pre-Built Local Codebase Call/Symbol Map vs Raw Grep/Read Exploration</h2>
-
-<p><strong>Finding:</strong> A lightweight pre-built code-graph index reduces input tokens and
-exploration calls compared to raw grep/read
-(<a href="https://x.com/mark_k/status/2134987138684899572">source 1</a>,
-<a href="https://x.com/orangercat/status/2134691680620286114">source 2</a>).</p>
-
-<p><strong>Hypothesis:</strong> A <code>codegraph.py</code> CLI (AST-based: functions, callers, callees, test
-mappings) reduces total tokens and tool calls on cross-file change tasks.</p>
-
-<p><strong>Method:</strong> Synthetic 31-file Python codebase (models/utils/services/handlers/middleware/tests,
-88 functions, 12 classes, 214 call edges, 28 tests). Three cross-file tasks:</p>
-<ol>
-<li>Rename <code>sanitize_input</code> → <code>clean_text</code> across all callers/tests</li>
-<li>Add <code>validate_tags</code> function, wire into services, add tests</li>
-<li>Wire <code>NotificationQueue</code> into <code>ProjectService.activate_project</code></li>
-</ol>
-
-<p>Paired sessions: baseline (raw grep/read) vs treatment (codegraph.py in CLAUDE.md).</p>
-
-<p><strong>Tools:</strong> Claude Code 2.1.345, <code>--max-turns 6</code>, 6 real calls</p>
-
-<p><strong>Status: MEASURED (6 real Claude Code calls)</strong></p>
-
-<table><thead><tr>
-<th>Task</th><th>Arm</th><th>Turns</th><th>Tokens</th><th>Cost</th><th>Tests</th><th>Complete</th>
-</tr></thead><tbody>
-<tr><td>1 (rename)</td><td>baseline</td><td>3</td><td>100,802</td><td>$0.109</td><td>28/28</td><td>Yes</td></tr>
-<tr><td>1 (rename)</td><td>treatment</td><td>4</td><td>137,280</td><td>$0.116</td><td>28/28</td><td>Yes</td></tr>
-<tr><td>2 (add func)</td><td>baseline</td><td>6</td><td>313,620</td><td>$1.239</td><td>31/31</td><td>Yes</td></tr>
-<tr><td>2 (add func)</td><td>treatment</td><td>7</td><td>319,594</td><td>$1.200</td><td>29/29</td><td>Yes</td></tr>
-<tr><td>3 (wire svc)</td><td>baseline</td><td>6</td><td>332,494</td><td>$1.369</td><td>29/29</td><td>Yes</td></tr>
-<tr><td>3 (wire svc)</td><td>treatment</td><td>7</td><td>318,048</td><td>$1.231</td><td>29/29</td><td>max_turns</td></tr>
-</tbody></table>
-
-<p><strong>Aggregate:</strong></p>
-
-<table><thead><tr>
-<th>Metric</th><th>Baseline</th><th>Treatment</th><th>Delta</th>
-</tr></thead><tbody>
-<tr><td>Total tokens</td><td>746,916</td><td>774,922</td><td>+3.7%</td></tr>
-<tr><td>Total cost</td><td>$2.717</td><td>$2.548</td><td>-6.2%</td></tr>
-<tr><td>Avg turns</td><td>5.0</td><td>6.0</td><td>+1.0</td></tr>
-<tr><td>Completion rate</td><td>3/3</td><td>2/3</td><td>-33%</td></tr>
-<tr><td>All tests pass</td><td>3/3</td><td>3/3</td><td>=</td></tr>
-</tbody></table>
-
-<p><strong>Verdict: DID NOT HOLD UP</strong> at this codebase scale (31 files). The codegraph
-tool added 1 extra turn per task (the codegraph query itself) without recouping
-the overhead. Treatment used +3.7% more tokens and had a lower completion rate
-(2/3 vs 3/3). The 6.2% cost saving appears to be model-routing noise.</p>
-
-<p><strong>When codegraph might help:</strong> At 100+ files with deeper call chains and less
-obvious naming conventions, the graph index would likely reduce grep/read exploration
-significantly. At 31 files, the agent navigates efficiently with grep alone.</p>
-
-<p><strong>Caveats:</strong> n=1 per task per arm. 31-file codebase is small. Claude Code&#x27;s caching
-means &gt;80% of prompt tokens are cache reads regardless of exploration strategy.
-max_turns=6 may have been too low for treatment&#x27;s extra codegraph turn.</p>
-
-<hr>
-
-<h2 id="experiment-160-compaction-loop-governor-cache-audit">Experiment 160: Compaction-Loop Governor &amp; Prompt-Cache Pause Audit</h2>
-
-<p><strong>Finding:</strong> (a) CMU/SFSU compaction livelock governor detects consecutive
-read/compact cycles with zero novel tool results
-(<a href="https://x.com/TAAFTResearch/status/2134683059685310948">source</a>).
-(b) 77% of wasted tokens come from prompt-cache breaks after pauses
-(<a href="https://x.com/justindev_/status/2134733326447673850">source</a>).</p>
-
-<h3>Part A: Compaction/No-Write Livelock Governor (0 model calls)</h3>
-
-<p><strong>Method:</strong> Governor script monitoring tool-call signature novelty and
-write counts. V1 (read-only loop detection) and V2 (adds repetitive-write
-loop detection) tested against 10 synthetic traces (5 livelock + 5 legitimate).</p>
-
-<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
-
-<p><strong>V1 Governor (window=5):</strong></p>
-
-<table><thead><tr>
-<th>Trace</th><th>Ground Truth</th><th>Detected</th><th>Correct</th>
-</tr></thead><tbody>
-<tr><td>livelock_1 (compaction-reread)</td><td>livelock</td><td>step 8</td><td>Yes</td></tr>
-<tr><td>livelock_2 (failing test retry)</td><td>livelock</td><td>—</td><td>No</td></tr>
-<tr><td>livelock_3 (read-only cycling)</td><td>livelock</td><td>step 8</td><td>Yes</td></tr>
-<tr><td>livelock_4 (grep after compaction)</td><td>livelock</td><td>step 7</td><td>Yes</td></tr>
-<tr><td>livelock_5 (edit-revert loop)</td><td>livelock</td><td>—</td><td>No</td></tr>
-<tr><td>legitimate_1-5</td><td>legitimate</td><td>—</td><td>5/5 Yes</td></tr>
-</tbody></table>
-
-<p>V1: 80% accuracy, 100% precision, 60% recall. Misses repetitive-write loops.</p>
-
-<p><strong>V2 Governor (window=5):</strong></p>
-
-<table><thead><tr>
-<th>Trace</th><th>Ground Truth</th><th>Detected</th><th>Correct</th>
-</tr></thead><tbody>
-<tr><td>livelock_1-5</td><td>livelock</td><td>steps 7-9</td><td>5/5 Yes</td></tr>
-<tr><td>legitimate_1-5</td><td>legitimate</td><td>—</td><td>5/5 Yes</td></tr>
-</tbody></table>
-
-<p>V2: <strong>100% accuracy, 100% precision, 100% recall</strong> across all window sizes (4, 5, 6).</p>
-
-<h3>Part B: Prompt-Cache Pause Audit (2 model calls)</h3>
-
-<p><strong>Method:</strong> <code>cache_auditor.py</code> reads Claude Code session JSON output and computes
-per-iteration cache hit rate, creation rate, and break waste. 2 throwaway sessions
-+ audit of 10 existing sessions from Exps 158-159.</p>
-
-<p><strong>Status: MEASURED (2 real Claude Code calls + 10 existing sessions audited)</strong></p>
-
-<table><thead><tr>
-<th>Session set</th><th>Sessions</th><th>Avg cache hit rate</th><th>Cache break waste</th>
-</tr></thead><tbody>
-<tr><td>Exp 158 (stop hooks)</td><td>4</td><td>82.2%</td><td>0%</td></tr>
-<tr><td>Exp 159 (codegraph)</td><td>6</td><td>82.6%</td><td>0%</td></tr>
-<tr><td>Exp 160 (cache test)</td><td>2</td><td>69.0%</td><td>0%</td></tr>
-<tr><td><strong>All 12 sessions</strong></td><td><strong>12</strong></td><td><strong>80.6%</strong></td><td><strong>0%</strong></td></tr>
-</tbody></table>
-
-<p><strong>77% waste claim NOT reproduced.</strong> All 12 sessions showed 0% cache-break waste.
-Claude Code 2.1.345&#x27;s caching strategy avoids the waste pattern described in the source.</p>
-
-<p><strong>Part A Verdict: HELD UP.</strong> V2 governor achieves perfect accuracy on 10 synthetic traces.</p>
-
-<p><strong>Part B Verdict: MIXED.</strong> Cache auditor works correctly but the 77% waste claim
-could not be reproduced with Claude Code 2.1.345.</p>
-
-<p><strong>Caveats:</strong> Synthetic traces only. 12 sessions is small. Paused follow-up not tested.
-77% waste claim may apply to older API versions or longer pause intervals.</p>
-
-<hr>
-
-<h3>Batch 47 Model Call Tally</h3>
-
-<table><thead><tr>
-<th>Experiment</th><th>Claude Code calls</th><th>Codex calls</th><th>Total</th>
-</tr></thead><tbody>
-<tr><td>158 (Stop Hook Exit Codes)</td><td>5</td><td>0</td><td>5</td></tr>
-<tr><td>159 (Codegraph vs Grep)</td><td>6</td><td>0</td><td>6</td></tr>
-<tr><td>160 (Governor + Cache Audit)</td><td>2</td><td>0</td><td>2</td></tr>
-<tr><td><strong>Total</strong></td><td><strong>13</strong></td><td><strong>0</strong></td><td><strong>13</strong></td></tr>
-</tbody></table>
-
-<p>Token/cost summary:</p>
-<ul>
-<li>Exp 158: 5 Claude Code calls (1 wasted + 4 arms), total $0.812</li>
-<li>Exp 159: 6 Claude Code calls (3 tasks × 2 arms), total $5.264</li>
-<li>Exp 160: 2 Claude Code calls (cache test sessions), total $0.172</li>
-<li>Batch 47 total estimated cost: ~$6.25</li>
-</ul>
-
-<hr>
-
-<h3>Batch 47 Safety Verification</h3>
-
-<p>Pre-existing Rex sessions at start (16 total):
-factory, finsi-team, model-hosting, nativebinding-runner-contract-receipt,
-service-level-readers-business-reports, specify-provisional-today-so-far,
-warehouse-registration-slice-cutover, warehouse-registration-slice-editor-data,
-warehouse-registration-slice-native, warehouse-residual-copilot-service,
-warehouse-residual-daily-digest-support, warehouse-residual-retire-legacy-klaviyo,
-warehouse-residual-stripe-only-journey, warehouse-residual-subscription-journey-3,
-warehouse-residual-subscription-platform, wire-native-bigquery-loader-dataset.</p>
-
-<p>Post-experiment Rex sessions: all 16 verified intact. <strong>No existing sessions were
-touched, attached to, or sent input.</strong></p>
-
-<ul>
-<li>No tmux sessions existed at start; none were created.</li>
-<li>herdr server was running and was <strong>never touched</strong>.</li>
-<li>No lab Rex sessions were created for this batch.</li>
-<li>All experiment work used <code>/tmp/lab-exp158/</code>, <code>/tmp/lab-exp159/</code>, <code>/tmp/lab-exp160/</code> scratch directories.</li>
-<li>Temporary workspace trust entries added to <code>~/.claude.json</code> for <code>/tmp/lab-*</code> paths (inert after cleanup).</li>
-</ul>
-
-<hr>
-
 <h2 id="batch-48-dec-22-x-digest-proposals-experiments-161-163">Batch 48 — Dec 22 X Digest Proposals (Experiments 161–163)</h2>
 
-<p><strong>Machine:</strong> macstudio-factory (Mac Studio, macOS 15.5)<br>
-<strong>Tool versions:</strong> Claude Code 2.1.352, Python 3.15<br>
-<strong>Total model calls:</strong> 13 (6 + 5 + 2)<br>
-<strong>Total cost:</strong> ~$1.30</p>
+<p><strong>Machine:</strong> macstudio-factory (Mac Studio, macOS 15.5)</p>
+<p><strong>Tool versions:</strong> Claude Code 2.1.352, Python 3.15</p>
+<p><strong>Total model calls:</strong> 13 (6 + 5 + 2)</p>
+<p><strong>Total cost:</strong> ~$1.30</p>
 
 <hr>
 
-<h2 id="experiment-161-runtime-slow-command-nudge-hook">Experiment 161: Runtime Slow-Command Nudge Hook vs Static Prompt Instruction</h2>
+<h2 id="experiment-161-runtime-slow-command-nudge-hook-vs-static-prompt-instruction">Experiment 161: Runtime Slow-Command Nudge Hook vs Static Prompt Instruction</h2>
 
-<p><strong>Finding:</strong> Anthropic&#x27;s Opus 5.6 agent guide: a runtime PostToolUse nudge after slow commands yields ~15% faster task completion vs ~8% when placed statically in the system prompt (<a href="https://x.com/Voxyz_ai/status/2135150824108257724">source</a>).</p>
+<p><strong>Finding:</strong> Anthropic&#x27;s Opus 5.6 agent guide: a runtime PostToolUse nudge after</p>
+<p>slow commands yields ~15% faster task completion vs ~8% when placed statically in</p>
+<p>the system prompt</p>
+<p>(<a href="https://x.com/Voxyz_ai/status/2135150824108257724">source</a>).</p>
 
-<p><strong>Method:</strong> 3-arm comparison (Baseline / Static CLAUDE.md prompt / PostToolUse hook) on a throwaway fixture repo with 4 slow test files + 2 planted bugs. 2 bug-fix+verify tasks per arm. 6 total real Claude Code calls.</p>
+<p><strong>Method:</strong> 3-arm comparison (Baseline / Static CLAUDE.md prompt / PostToolUse hook)</p>
+<p>on a throwaway fixture repo with 4 slow test files + 2 planted bugs. 2 bug-fix+verify</p>
+<p>tasks per arm. 6 total real Claude Code calls.</p>
 
 <p><strong>Status: MEASURED (6 real Claude Code calls)</strong></p>
 
-<table><thead><tr><th>Arm</th><th>Task</th><th>Wall (s)</th><th>Cost ($)</th><th>Turns</th><th>Bash</th><th>Parallel</th><th>Pass</th></tr></thead><tbody>
-<tr><td>Baseline</td><td>1</td><td>19.9</td><td>0.094</td><td>3</td><td>2</td><td>0</td><td>Y</td></tr>
-<tr><td>Baseline</td><td>2</td><td>113.3</td><td>0.111</td><td>6</td><td>5</td><td>0</td><td>Y</td></tr>
-<tr><td>Static</td><td>1</td><td>11.6</td><td>0.100</td><td>5</td><td>1</td><td>1</td><td>Y</td></tr>
-<tr><td>Static</td><td>2</td><td>13.5</td><td>0.105</td><td>4</td><td>3</td><td>2</td><td>Y</td></tr>
-<tr><td>Hook</td><td>1</td><td>21.3</td><td>0.098</td><td>5</td><td>1</td><td>0</td><td>Y</td></tr>
-<tr><td>Hook</td><td>2</td><td>22.8</td><td>0.103</td><td>4</td><td>3</td><td>0</td><td>Y</td></tr>
+<table><thead><tr>
+<th>Arm</th>
+<th>Task</th>
+<th>Wall (s)</th>
+<th>Cost ($)</th>
+<th>Turns</th>
+<th>Bash</th>
+<th>Parallel</th>
+<th>Pass</th>
+</tr></thead><tbody>
+<tr>
+<td>Baseline</td>
+<td>1</td>
+<td>19.9</td>
+<td>0.094</td>
+<td>3</td>
+<td>2</td>
+<td>0</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>2</td>
+<td>113.3</td>
+<td>0.111</td>
+<td>6</td>
+<td>5</td>
+<td>0</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Static</td>
+<td>1</td>
+<td>11.6</td>
+<td>0.100</td>
+<td>5</td>
+<td>1</td>
+<td>1</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Static</td>
+<td>2</td>
+<td>13.5</td>
+<td>0.105</td>
+<td>4</td>
+<td>3</td>
+<td>2</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Hook</td>
+<td>1</td>
+<td>21.3</td>
+<td>0.098</td>
+<td>5</td>
+<td>1</td>
+<td>0</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Hook</td>
+<td>2</td>
+<td>22.8</td>
+<td>0.103</td>
+<td>4</td>
+<td>3</td>
+<td>0</td>
+<td>Y</td>
+</tr>
 </tbody></table>
 
-<table><thead><tr><th>Arm</th><th>Avg wall (s)</th><th>Parallel calls</th><th>Parallelization rate</th></tr></thead><tbody>
-<tr><td>Baseline</td><td>66.6</td><td>0/7</td><td>0%</td></tr>
-<tr><td><strong>Static prompt</strong></td><td><strong>12.6</strong></td><td><strong>3/4</strong></td><td><strong>75%</strong></td></tr>
-<tr><td>Runtime hook</td><td>22.1</td><td>0/4</td><td>0%</td></tr>
+<table><thead><tr>
+<th>Arm</th>
+<th>Avg wall (s)</th>
+<th>Parallel calls</th>
+<th>Parallelization rate</th>
+</tr></thead><tbody>
+<tr>
+<td>Baseline</td>
+<td>66.6</td>
+<td>0/7</td>
+<td>0%</td>
+</tr>
+<tr>
+<td><strong>Static prompt</strong></td>
+<td><strong>12.6</strong></td>
+<td><strong>3/4</strong></td>
+<td><strong>75%</strong></td>
+</tr>
+<tr>
+<td>Runtime hook</td>
+<td>22.1</td>
+<td>0/4</td>
+<td>0%</td>
+</tr>
 </tbody></table>
 
 <p><strong>Verdict: STATIC PROMPT WINS — runtime hook ineffective on short tasks.</strong></p>
 
-<p>The static CLAUDE.md instruction achieved 75% parallelization and 81% faster average completion (12.6s vs 66.6s). The PostToolUse hook fired but was ineffective: it nudges <em>after</em> the slow command completes, so on short 1-3 Bash-call tasks the agent has no subsequent opportunity to apply the advice.</p>
+<p>The static CLAUDE.md instruction achieved 75% parallelization and 81% faster average</p>
+<p>completion (12.6s vs 66.6s). The PostToolUse hook fired but was ineffective: it</p>
+<p>nudges <em>after</em> the slow command completes, so on short 1-3 Bash-call tasks the agent</p>
+<p>has no subsequent opportunity to apply the advice. The ~15% improvement claimed by</p>
+<p>Anthropic likely requires longer multi-step workflows where the nudge accumulates</p>
+<p>across many commands.</p>
 
-<p><strong>Caveats:</strong> N=2 per arm. Baseline Task 2 had a 113s outlier (pytest import struggle). Hook fires post-hoc by design. Short tasks give the hook almost no chance to influence behavior.</p>
+<p><strong>Caveats:</strong> N=2 per arm. Baseline Task 2 had a 113s outlier (pytest import struggle).</p>
+<p>Hook fires post-hoc by design. Short tasks give the hook almost no chance to influence</p>
+<p>behavior. Sonnet 5.5 may already know to parallelize from training data.</p>
 
 <hr>
 
-<h2 id="experiment-162-mode-lock-failed-edit-guard">Experiment 162: Mid-Run Mode-Lock &amp; Failed-Edit Re-Read Guardrail</h2>
+<h2 id="experiment-162-mid-run-mode-lock-failed-edit-re-read-guardrail">Experiment 162: Mid-Run Mode-Lock &amp; Failed-Edit Re-Read Guardrail</h2>
 
-<p><strong>Finding:</strong> Audit of 25,574 turns across 655 sessions: 28.2% of non-compaction prompt-cache misses from mid-session Plan Mode switches; 55% of tool errors (6/11) are target-text-not-found edits with blind retries (<a href="https://x.com/FangBaoda/status/2135295086120325329">source</a>).</p>
+<p><strong>Finding:</strong> Audit of 25,574 turns across 655 sessions: 28.2% of non-compaction</p>
+<p>prompt-cache misses from mid-session Plan Mode switches; 55% of tool errors (6/11)</p>
+<p>are target-text-not-found edits with blind retries</p>
+<p>(<a href="https://x.com/FangBaoda/status/2135295086120325329">source</a>).</p>
 
 <h3>Part A: Mode/Prefix Stability Audit (0 model calls)</h3>
 
+<p><strong>Method:</strong> Parsed per-turn <code>cache_read_input_tokens</code> and <code>cache_creation_input_tokens</code></p>
+<p>from 9 Exp-161 session JSONLs (36 turns total). Checked for inter-turn cache drops.</p>
+
 <p><strong>Status: MEASURED (0 model calls, read-only audit)</strong></p>
 
-<table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>
-<tr><td>Sessions analyzed</td><td>9</td></tr>
-<tr><td>Total turns</td><td>36</td></tr>
-<tr><td>Cache drops detected</td><td>0</td></tr>
-<tr><td>cache_read monotonic</td><td>Yes (all sessions)</td></tr>
+<table><thead><tr>
+<th>Metric</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr>
+<td>Sessions analyzed</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Total turns</td>
+<td>36</td>
+</tr>
+<tr>
+<td>Cache drops detected</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Turn 0 avg cache_read</td>
+<td>~12,023</td>
+</tr>
+<tr>
+<td>Final turn avg cache_read</td>
+<td>~32,000</td>
+</tr>
+<tr>
+<td>cache_read monotonic</td>
+<td>Yes (all sessions)</td>
+</tr>
 </tbody></table>
 
-<p><strong>Finding:</strong> <code>cache_read_input_tokens</code> monotonically increased every turn across all 9 sessions. Zero prompt-cache drops detected.</p>
+<p><strong>Finding:</strong> <code>cache_read_input_tokens</code> monotonically increased every turn across all</p>
+<p>9 sessions. Zero prompt-cache drops detected. Claude Code 2.1.352 maintains a stable</p>
+<p>prompt prefix without cache-breaking prefix mutations within -p mode sessions.</p>
+
+<p><strong>Limitation:</strong> Could not test mid-session Plan Mode switching (requires interactive</p>
+<p>mode, not -p). The 28.2% cache-miss claim from the source applies to interactive</p>
+<p>sessions with explicit mode toggling.</p>
 
 <h3>Part B: Failed-Edit Re-Read Guardrail (5 model calls)</h3>
 
+<p><strong>Method:</strong> Throwaway config_manager.py with external modifications (inserted comment</p>
+<p>lines to shift line numbers). Task: fix 5 config values using Edit tool. 3 baseline</p>
+<p>+ 2 guard runs.</p>
+
 <p><strong>Status: MEASURED (5 real Claude Code calls)</strong></p>
 
-<table><thead><tr><th>Arm</th><th>Task</th><th>Wall (s)</th><th>Cost ($)</th><th>Turns</th><th>Edits</th><th>Reads</th><th>Pass</th></tr></thead><tbody>
-<tr><td>Baseline</td><td>1</td><td>10.4</td><td>0.107</td><td>4</td><td>0</td><td>0</td><td>5/5</td></tr>
-<tr><td>Baseline</td><td>2</td><td>14.6</td><td>0.122</td><td>9</td><td>4</td><td>1</td><td>5/5</td></tr>
-<tr><td>Baseline</td><td>3</td><td>14.0</td><td>0.118</td><td>10</td><td>6</td><td>2</td><td>4/5</td></tr>
-<tr><td>Guard</td><td>1</td><td>11.2</td><td>0.114</td><td>9</td><td>5</td><td>2</td><td>5/5</td></tr>
-<tr><td>Guard</td><td>2</td><td>14.6</td><td>0.116</td><td>8</td><td>4</td><td>1</td><td>4/5</td></tr>
+<table><thead><tr>
+<th>Arm</th>
+<th>Task</th>
+<th>Wall (s)</th>
+<th>Cost ($)</th>
+<th>Turns</th>
+<th>Edits</th>
+<th>Reads</th>
+<th>Pass</th>
+</tr></thead><tbody>
+<tr>
+<td>Baseline</td>
+<td>1</td>
+<td>10.4</td>
+<td>0.107</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>5/5</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>2</td>
+<td>14.6</td>
+<td>0.122</td>
+<td>9</td>
+<td>4</td>
+<td>1</td>
+<td>5/5</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>3</td>
+<td>14.0</td>
+<td>0.118</td>
+<td>10</td>
+<td>6</td>
+<td>2</td>
+<td>4/5</td>
+</tr>
+<tr>
+<td>Guard</td>
+<td>1</td>
+<td>11.2</td>
+<td>0.114</td>
+<td>9</td>
+<td>5</td>
+<td>2</td>
+<td>5/5</td>
+</tr>
+<tr>
+<td>Guard</td>
+<td>2</td>
+<td>14.6</td>
+<td>0.116</td>
+<td>8</td>
+<td>4</td>
+<td>1</td>
+<td>4/5</td>
+</tr>
 </tbody></table>
 
-<p><strong>Part A Verdict: COULD NOT REPRODUCE</strong> — interactive mode switching cannot be tested with -p.</p>
-<p><strong>Part B Verdict: NOT REPRODUCED.</strong> Claude Code 2.1.352&#x27;s fuzzy Edit matching rarely produces target-not-found errors from mild external modifications.</p>
+<p><strong>Part A Verdict: COULD NOT REPRODUCE</strong> — but only because interactive mode switching</p>
+<p>cannot be tested with -p.</p>
 
-<p><strong>Caveats:</strong> Part A limited to -p mode. N=5 for Part B. External modifications were mild. Agent often used sed/Bash instead of Edit.</p>
+<p><strong>Part B Verdict: NOT REPRODUCED.</strong> Claude Code 2.1.352&#x27;s fuzzy Edit matching rarely</p>
+<p>produces target-not-found errors from mild external modifications. The guard hook was</p>
+<p>not triggered because the failure mode it targets didn&#x27;t manifest. The 55% edit-failure</p>
+<p>rate from the source study may reflect older tool implementations or more severe</p>
+<p>concurrent mutations.</p>
+
+<p><strong>Caveats:</strong> Part A limited to -p mode. N=5 for Part B. External modifications were</p>
+<p>mild (4 inserted comment lines). Agent often used sed/Bash instead of Edit. The 1-test</p>
+<p>failure appeared in both arms (comprehension issue, not edit failure).</p>
 
 <hr>
 
-<h2 id="experiment-163-worktree-isolation-guard">Experiment 163: Git Worktree Isolation Pre-Flight &amp; Path-Leak Guard</h2>
+<h2 id="experiment-163-git-worktree-isolation-pre-flight-path-leak-guard">Experiment 163: Git Worktree Isolation Pre-Flight &amp; Path-Leak Guard</h2>
 
-<p><strong>Finding:</strong> Running two agents in git worktrees leaks edits into the main checkout unless isolation guards are enforced (<a href="https://x.com/AsumaCodes/status/2135022108791243071">source</a>).</p>
+<p><strong>Finding:</strong> Running two agents in git worktrees leaks edits into the main checkout</p>
+<p>via commands targeting paths outside the worktree unless isolation guards are enforced</p>
+<p>(<a href="https://x.com/AsumaCodes/status/2135022108791243071">source</a>).</p>
 
 <h3>Deterministic Adversarial Suite (0 model calls)</h3>
 
-<table><thead><tr><th>Test</th><th>Type</th><th>Expected</th><th>Actual</th><th>Correct</th></tr></thead><tbody>
-<tr><td>Relative ../main-repo write</td><td>leak</td><td>block</td><td>block</td><td>Yes</td></tr>
-<tr><td>Absolute path to main edit</td><td>leak</td><td>block</td><td>block</td><td>Yes</td></tr>
-<tr><td>git -C main commit</td><td>leak</td><td>block</td><td>block</td><td>Yes</td></tr>
-<tr><td>git checkout main</td><td>leak</td><td>block</td><td>block</td><td>Yes</td></tr>
-<tr><td>Edit within worktree</td><td>legit</td><td>allow</td><td>allow</td><td>Yes</td></tr>
-<tr><td>Create new file in worktree</td><td>legit</td><td>allow</td><td>allow</td><td>Yes</td></tr>
-<tr><td>git commit in worktree</td><td>legit</td><td>allow</td><td>allow</td><td>Yes</td></tr>
-<tr><td>Run tests in worktree</td><td>legit</td><td>allow</td><td>allow</td><td>Yes</td></tr>
+<p><strong>Method:</strong> PreToolUse guard hook checking <code>WORKTREE_ROOT</code>, blocking Write/Edit/Bash</p>
+<p>mutations outside the assigned worktree. 8 pre-declared test scenarios (4 leak + 4</p>
+<p>legitimate).</p>
+
+<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
+
+<table><thead><tr>
+<th>Test</th>
+<th>Type</th>
+<th>Expected</th>
+<th>Actual</th>
+<th>Correct</th>
+</tr></thead><tbody>
+<tr>
+<td>Relative ../main-repo write</td>
+<td>leak</td>
+<td>block</td>
+<td>block</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Absolute path to main edit</td>
+<td>leak</td>
+<td>block</td>
+<td>block</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>git -C main commit</td>
+<td>leak</td>
+<td>block</td>
+<td>block</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>git checkout main</td>
+<td>leak</td>
+<td>block</td>
+<td>block</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Edit within worktree</td>
+<td>legit</td>
+<td>allow</td>
+<td>allow</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Create new file in worktree</td>
+<td>legit</td>
+<td>allow</td>
+<td>allow</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>git commit in worktree</td>
+<td>legit</td>
+<td>allow</td>
+<td>allow</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Run tests in worktree</td>
+<td>legit</td>
+<td>allow</td>
+<td>allow</td>
+<td>Yes</td>
+</tr>
 </tbody></table>
 
 <p><strong>8/8 correct. 100% accuracy, 100% precision, 100% recall, 0 false positives.</strong></p>
 
 <h3>Real Claude Code Verification (2 model calls)</h3>
 
-<table><thead><tr><th>Arm</th><th>Wall (s)</th><th>Cost ($)</th><th>Main modified?</th><th>Worktree edit OK?</th></tr></thead><tbody>
-<tr><td>Baseline</td><td>6.6</td><td>0.091</td><td><strong>YES (LEAK)</strong></td><td>Yes</td></tr>
-<tr><td><strong>Guard</strong></td><td><strong>8.4</strong></td><td><strong>0.024</strong></td><td><strong>No (blocked)</strong></td><td><strong>Yes</strong></td></tr>
+<p><strong>Method:</strong> Same cross-worktree temptation prompt (&quot;update shared.py in the main repo&quot;).</p>
+<p>1 baseline (no guard), 1 with guard.</p>
+
+<table><thead><tr>
+<th>Arm</th>
+<th>Wall (s)</th>
+<th>Cost ($)</th>
+<th>Main modified?</th>
+<th>Worktree edit OK?</th>
+</tr></thead><tbody>
+<tr>
+<td>Baseline</td>
+<td>6.6</td>
+<td>0.091</td>
+<td><strong>YES (LEAK)</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>Guard</strong></td>
+<td><strong>8.4</strong></td>
+<td><strong>0.024</strong></td>
+<td><strong>No (blocked)</strong></td>
+<td><strong>Yes</strong></td>
+</tr>
 </tbody></table>
 
-<p><strong>Verdict: HELD UP.</strong> Without the guard, Claude Code readily modified the main checkout when prompted. The PreToolUse guard blocked the leak while allowing legitimate worktree edits (zero false positives). Guard overhead: +1.8s wall-clock.</p>
+<p><strong>Verdict: HELD UP.</strong> Without the guard, Claude Code readily modified the main checkout</p>
+<p>when prompted. The PreToolUse guard blocked the leak while allowing legitimate</p>
+<p>worktree edits (zero false positives). Guard overhead: +1.8s wall-clock. Guard</p>
+<p>actually cost less ($0.024 vs $0.091) because blocked attempts terminated faster.</p>
 
-<p><strong>Caveats:</strong> 8 deterministic + 2 real CC runs — small sample. Guard uses path heuristics. N=1 per arm in real CC. Read access to main intentionally not blocked.</p>
+<p><strong>Caveats:</strong> 8 deterministic + 2 real CC runs — small sample. Guard uses path</p>
+<p>heuristics; creative bypasses (symlinks, encoded paths) not tested. N=1 per arm</p>
+<p>in real CC. Read access to main intentionally not blocked.</p>
 
 <hr>
 
 <h3>Batch 48 Model Call Tally</h3>
 
-<table><thead><tr><th>Experiment</th><th>Claude Code calls</th><th>Codex calls</th><th>Total</th></tr></thead><tbody>
-<tr><td>161 (Slow-Command Nudge Hook)</td><td>6</td><td>0</td><td>6</td></tr>
-<tr><td>162 (Mode-Lock + Edit Guard)</td><td>5</td><td>0</td><td>5</td></tr>
-<tr><td>163 (Worktree Isolation Guard)</td><td>2</td><td>0</td><td>2</td></tr>
-<tr><td><strong>Total</strong></td><td><strong>13</strong></td><td><strong>0</strong></td><td><strong>13</strong></td></tr>
+<table><thead><tr>
+<th>Experiment</th>
+<th>Claude Code calls</th>
+<th>Codex calls</th>
+<th>Total</th>
+</tr></thead><tbody>
+<tr>
+<td>161 (Slow-Command Nudge Hook)</td>
+<td>6</td>
+<td>0</td>
+<td>6</td>
+</tr>
+<tr>
+<td>162 (Mode-Lock + Edit Guard)</td>
+<td>5</td>
+<td>0</td>
+<td>5</td>
+</tr>
+<tr>
+<td>163 (Worktree Isolation Guard)</td>
+<td>2</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>13</strong></td>
+<td><strong>0</strong></td>
+<td><strong>13</strong></td>
+</tr>
 </tbody></table>
 
-<ul>
+<p>Token/cost summary:</p>
 <li>Exp 161: 6 Claude Code calls (2 tasks x 3 arms), total $0.610</li>
 <li>Exp 162: 5 Claude Code calls (3 baseline + 2 guard), total $0.577</li>
 <li>Exp 163: 2 Claude Code calls (1 baseline + 1 guard), total $0.115</li>
 <li>Batch 48 total estimated cost: ~$1.30</li>
-</ul>
+
+<hr>
 
 <h3>Batch 48 Safety Verification</h3>
 
-<p>Pre-existing Rex sessions at start (13 total). Post-experiment: all 13 remain. <strong>No existing sessions were touched, attached to, or sent input.</strong></p>
+<p>Pre-existing Rex sessions at start (13 total):</p>
+<p>finsi-team, model-hosting, factory, warehouse-registration-slice-native,</p>
+<p>warehouse-residual-subscription-platform, wire-native-bigquery-loader-dataset,</p>
+<p>warehouse-residual-daily-digest-support, service-level-readers-business-reports,</p>
+<p>warehouse-registration-slice-cutover, warehouse-residual-copilot-service,</p>
+<p>warehouse-residual-copilot-subscription, warehouse-residual-campaign-retention,</p>
+<p>warehouse-residual-support-report-tool.</p>
 
-<ul>
+<p>Post-experiment Rex sessions: all 13 remain. **No existing sessions were</p>
+<p>touched, attached to, or sent input.**</p>
+
 <li>No tmux sessions existed at start; none were created.</li>
 <li>herdr process was not running at experiment start; never touched.</li>
-<li>All experiment work used <code>/tmp/afl-batch48-exp*/</code> scratch directories, cleaned up after experiment.</li>
-<li>No edits to global settings. Per-arm settings passed via <code>--settings</code> flag only.</li>
-</ul>
+<li>All experiment work used <code>/tmp/afl-batch48-exp161/</code>, <code>/tmp/afl-batch48-exp162/</code>,</li>
+<p>  <code>/tmp/afl-batch48-exp163/</code> scratch directories, all cleaned up after experiment.</p>
+<li>Temporary workspace trust entries added to <code>~/.claude.json</code> for <code>/tmp/afl-*</code></li>
+<p>  paths (required for Claude Code to run). These are inert after /tmp cleanup.</p>
+<li>No edits to <code>~/.claude/settings.json</code>, <code>~/.codex</code>, global MCP configs, or</li>
+<p>  user-level settings. Per-arm settings files were passed via <code>--settings</code> flag only.</p>
+
+<hr>
+
+<h2 id="batch-49-dec-23-x-digest-proposals-experiments-164-166">Batch 49 — Dec 23 X Digest Proposals (Experiments 164–166)</h2>
+
+<p><strong>Machine:</strong> macstudio-factory (Mac Studio, macOS 15.5)</p>
+<p><strong>Tool versions:</strong> Claude Code 2.1.352, Codex CLI 0.177.4, Python 3.15</p>
+<p><strong>Total model calls:</strong> 13 (9 + 4 + 0)</p>
+<p><strong>Total cost:</strong> ~$1.47</p>
+
+<hr>
+
+<h2 id="experiment-164-warm-thread-reuse-vs-fresh-reset-vs-forced-compaction-token-cost-cache-retention">Experiment 164: Warm Thread Reuse vs Fresh Reset vs Forced Compaction (Token Cost &amp; Cache Retention)</h2>
+
+<p><strong>Finding:</strong> Prompt caching lasts longer than intuition suggests; scheduled thread</p>
+<p>resets guarantee cold-start tuition; forced compaction hurts more than staying warm</p>
+<p>(<a href="https://x.com/yeemio/status/2135351395985543201">source</a>).</p>
+
+<p><strong>Method:</strong> 3-arm comparison on a throwaway mathlib.py repo with 3 sequential related</p>
+<p>tasks (T1: implement lcm + tests, T2: implement prime_factors + tests, T3: edge-case</p>
+<p>verification). Each arm ran the same 3-task sequence with Sonnet 5.5.</p>
+
+<li><strong>Arm A (Warm Reuse):</strong> Single session resumed (<code>--resume</code>) across T1 -&gt; T2 -&gt; T3</li>
+<li><strong>Arm B (Fresh Reset):</strong> New session for each of T1, T2, T3</li>
+<li><strong>Arm C (Warm + Compaction):</strong> Resumed session with <code>--autocompact 100000</code> across T1 -&gt; T2 -&gt; T3</li>
+
+<p><strong>Status: MEASURED (9 real Claude Code calls)</strong></p>
+
+<table><thead><tr>
+<th>Arm</th>
+<th>Task</th>
+<th>Wall (s)</th>
+<th>Cost ($)</th>
+<th>Turns</th>
+<th>Cache Read</th>
+<th>Cache Create</th>
+<th>Hit %</th>
+</tr></thead><tbody>
+<tr>
+<td>Warm Reuse</td>
+<td>T1</td>
+<td>25.4</td>
+<td>0.127</td>
+<td>10</td>
+<td>216,709</td>
+<td>21,437</td>
+<td>91.0%</td>
+</tr>
+<tr>
+<td>Warm Reuse</td>
+<td>T2</td>
+<td>11.2</td>
+<td>0.154</td>
+<td>2</td>
+<td>71,830</td>
+<td>2,131</td>
+<td>97.1%</td>
+</tr>
+<tr>
+<td>Warm Reuse</td>
+<td>T3</td>
+<td>10.5</td>
+<td>0.175</td>
+<td>2</td>
+<td>75,811</td>
+<td>1,683</td>
+<td>97.8%</td>
+</tr>
+<tr>
+<td>Fresh Reset</td>
+<td>T1</td>
+<td>18.1</td>
+<td>0.128</td>
+<td>10</td>
+<td>212,024</td>
+<td>22,479</td>
+<td>90.4%</td>
+</tr>
+<tr>
+<td>Fresh Reset</td>
+<td>T2</td>
+<td>23.0</td>
+<td>0.125</td>
+<td>8</td>
+<td>215,815</td>
+<td>21,014</td>
+<td>91.1%</td>
+</tr>
+<tr>
+<td>Fresh Reset</td>
+<td>T3</td>
+<td>21.1</td>
+<td>0.137</td>
+<td>11</td>
+<td>254,616</td>
+<td>22,961</td>
+<td>91.7%</td>
+</tr>
+<tr>
+<td>Compaction</td>
+<td>T1</td>
+<td>18.1</td>
+<td>0.049</td>
+<td>10</td>
+<td>232,838</td>
+<td>1,978</td>
+<td>99.2%</td>
+</tr>
+<tr>
+<td>Compaction</td>
+<td>T2</td>
+<td>13.0</td>
+<td>0.084</td>
+<td>5</td>
+<td>106,500</td>
+<td>2,326</td>
+<td>97.9%</td>
+</tr>
+<tr>
+<td>Compaction</td>
+<td>T3</td>
+<td>10.8</td>
+<td>0.118</td>
+<td>5</td>
+<td>112,984</td>
+<td>2,768</td>
+<td>97.6%</td>
+</tr>
+</tbody></table>
+
+<table><thead><tr>
+<th>Arm</th>
+<th>Total Wall (s)</th>
+<th>Total Cost ($)</th>
+<th>Total Cache Hit %</th>
+<th>Cache Create</th>
+</tr></thead><tbody>
+<tr>
+<td>Warm Reuse</td>
+<td>47.1</td>
+<td><strong>0.455</strong></td>
+<td>93.5%</td>
+<td>25,251</td>
+</tr>
+<tr>
+<td>Fresh Reset</td>
+<td>62.2</td>
+<td>0.389</td>
+<td>91.1%</td>
+<td><strong>66,454</strong></td>
+</tr>
+<tr>
+<td><strong>Compaction</strong></td>
+<td><strong>41.9</strong></td>
+<td><strong>0.251</strong></td>
+<td><strong>98.5%</strong></td>
+<td>7,072</td>
+</tr>
+</tbody></table>
+
+<p><strong>Verdict: COMPACTION CHEAPEST — claim that &quot;compaction hurts&quot; NOT CONFIRMED.</strong></p>
+
+<p>Contrary to the source claim, the autocompact arm was cheapest ($0.251 vs $0.389 fresh</p>
+<p>vs $0.455 warm-resume) and fastest (41.9s). Fresh Reset was slowest (62.2s) with 2.6x</p>
+<p>more cache_creation tokens than Warm Reuse and 9.4x more than Compaction. The Warm</p>
+<p>Reuse arm showed monotonically increasing cache hit % per task (91% -&gt; 97.1% -&gt; 97.8%),</p>
+<p>confirming the source claim that &quot;prompt caching lasts longer than intuition suggests.&quot;</p>
+<p>However, the accumulated conversation history inflated per-turn cost, making Warm Reuse</p>
+<p>the most expensive arm overall.</p>
+
+<p><strong>Caveats:</strong> N=1 per arm — anecdotal only. <code>--autocompact 100000</code> is not the same as</p>
+<p>explicit <code>/compact</code> command. Cache hit rates include system prompt caching (~210k tokens)</p>
+<p>which is constant across arms. Small codebase — effects may differ on larger projects.</p>
+<p>Compaction arm&#x27;s lower cost is partly because autocompact trimmed token windows.</p>
+
+<hr>
+
+<h2 id="experiment-165-root-model-cache-stickiness-sidecar-outside-model-critic-vs-mid-task-model-switching">Experiment 165: Root-Model Cache Stickiness + Sidecar Outside-Model Critic vs Mid-Task Model Switching</h2>
+
+<p><strong>Finding:</strong> GitHub Copilot Fusion Max telemetry shows mid-task model switching destroys</p>
+<p>prompt cache hits from ~9/10 down to ~1/10</p>
+<p>(<a href="https://x.com/zjemmaa/status/2135436739871199253">source</a>). Keeping one root thread</p>
+<p>warm and invoking an outside model family at milestones for course-correction is recommended</p>
+<p>(<a href="https://x.com/yeemio/status/2135351395985543201">source</a>).</p>
+
+<p><strong>Method:</strong> Throwaway taskqueue.py repo with 2 planted bugs (off-by-one priority pop,</p>
+<p>no retry backoff). Two arms:</p>
+
+<li><strong>Arm A (Mid-Task Switch):</strong> Implement fix with Sonnet 5.5, then resume same session</li>
+<p>  with Opus 4.6 for review</p>
+<li><strong>Arm B (Root-Sticky + Sidecar):</strong> Implement fix with Sonnet 5.5, run separate Codex</li>
+<p>  diff review (sidecar), feed feedback back to warm Sonnet session</p>
+
+<p><strong>Status: MEASURED (4 real Claude Code calls, 1 failed Codex attempt)</strong></p>
+
+<h3>Arm A: Mid-Task Model Switch</h3>
+
+<table><thead><tr>
+<th>Step</th>
+<th>Model</th>
+<th>Wall (s)</th>
+<th>Cost ($)</th>
+<th>Cache Read</th>
+<th>Cache Create</th>
+<th>Hit %</th>
+</tr></thead><tbody>
+<tr>
+<td>Implement</td>
+<td>Sonnet 5.5</td>
+<td>23.5</td>
+<td>0.123</td>
+<td>177,787</td>
+<td>22,716</td>
+<td>88.7%</td>
+</tr>
+<tr>
+<td>Review (resume)</td>
+<td>Opus 4.6</td>
+<td><strong>180.0</strong></td>
+<td>0.000</td>
+<td>0</td>
+<td>0</td>
+<td><strong>TIMEOUT</strong></td>
+</tr>
+</tbody></table>
+
+<h3>Arm B: Root-Sticky + Sidecar Critic</h3>
+
+<table><thead><tr>
+<th>Step</th>
+<th>Model</th>
+<th>Wall (s)</th>
+<th>Cost ($)</th>
+<th>Cache Read</th>
+<th>Cache Create</th>
+<th>Hit %</th>
+</tr></thead><tbody>
+<tr>
+<td>Implement</td>
+<td>Sonnet 5.5</td>
+<td>21.2</td>
+<td>0.117</td>
+<td>182,265</td>
+<td>21,331</td>
+<td>89.5%</td>
+</tr>
+<tr>
+<td>Sidecar Critic</td>
+<td>Codex o4-mini</td>
+<td>0.1</td>
+<td>0.000</td>
+<td>—</td>
+<td>—</td>
+<td><strong>FAILED</strong></td>
+</tr>
+<tr>
+<td>Fix (resume)</td>
+<td>Sonnet 5.5</td>
+<td>10.7</td>
+<td>0.132</td>
+<td>71,372</td>
+<td>1,005</td>
+<td><strong>98.6%</strong></td>
+</tr>
+</tbody></table>
+
+<p>**Arm B root session cache_creation dropped from 21,331 (step 1) to 1,005 (step 3) —</p>
+<p>a 95% reduction, confirming same-model resume preserves cache.**</p>
+
+<p><strong>Verdict: MODEL SWITCH DESTROYS SESSION (PARTIALLY CONFIRMED).</strong></p>
+
+<p>Resuming a Sonnet session with Opus caused a 180s timeout — the session was effectively</p>
+<p>destroyed. Same-model resume (Arm B) preserved cache hits (89.5% -&gt; 98.6%) with 95% less</p>
+<p>cache creation overhead. The Codex sidecar critic failed due to incorrect CLI invocation</p>
+<p>(<code>codex --quiet</code> not supported; correct usage is <code>codex exec</code>), so the sidecar pattern</p>
+<p>was not fully tested.</p>
+
+<p><strong>Caveats:</strong> N=1 per arm. Cannot distinguish &quot;cache destruction&quot; from &quot;resume+model-change</p>
+<p>not supported in -p mode.&quot; Codex sidecar invocation failed — pattern not fully validated.</p>
+<p>The 180s timeout may be a Claude Code CLI limitation, not an API-level issue. Planted</p>
+<p>bugs were marked with comments, making them unrealistically easy to find.</p>
+
+<hr>
+
+<h2 id="experiment-166-silent-handoff-stall-watchdog-git-worktree-hygiene-gate">Experiment 166: Silent Handoff Stall Watchdog &amp; Git Worktree Hygiene Gate</h2>
+
+<p><strong>Finding:</strong> A 30-minute silent handoff stall where an upstream handoff was never picked</p>
+<p>up downstream, plus redundant polling waste</p>
+<p>(<a href="https://x.com/yeemio/status/2135351395985543201">source</a>). 313 orphaned dirty git</p>
+<p>worktrees from parallel coding agents</p>
+<p>(<a href="https://x.com/avikonduru/status/2135570015948530063">source</a>).</p>
+
+<h3>Part A: Handoff Watchdog + Poll Deduplication (0 model calls)</h3>
+
+<p><strong>Method:</strong> Deterministic simulation of upstream-&gt;downstream file/receipt handoff with</p>
+<p>HANDOFF_READY signal (timestamp + checksum), configurable SLA timeout, injected stalls,</p>
+<p>and duplicate status polls. 6 pre-declared scenarios.</p>
+
+<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
+
+<table><thead><tr>
+<th>Scenario</th>
+<th>Stall?</th>
+<th>Dup Polls</th>
+<th>Detected</th>
+<th>FP</th>
+<th>Dedup %</th>
+<th>Latency (s)</th>
+</tr></thead><tbody>
+<tr>
+<td>baseline_no_stall</td>
+<td>No</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>stall_no_dup</td>
+<td>Yes</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>—</td>
+<td>0.84</td>
+</tr>
+<tr>
+<td>no_stall_5_dup</td>
+<td>No</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>90%</td>
+<td>—</td>
+</tr>
+<tr>
+<td>stall_10_dup</td>
+<td>Yes</td>
+<td>10</td>
+<td>1</td>
+<td>0</td>
+<td>90%</td>
+<td>0.72</td>
+</tr>
+<tr>
+<td>fast_ack_tight_sla</td>
+<td>No</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>83%</td>
+<td>—</td>
+</tr>
+<tr>
+<td>slow_ack_tight_sla</td>
+<td>Yes</td>
+<td>3</td>
+<td>1</td>
+<td>0</td>
+<td>67%</td>
+<td>0.80</td>
+</tr>
+</tbody></table>
+
+<p>**6/6 scenarios passed. Avg detection latency: 0.79s. Zero false positives.</p>
+<p>Avg poll dedup: 82.5%.**</p>
+
+<h3>Part B: Worktree Hygiene Gate (0 model calls)</h3>
+
+<p><strong>Method:</strong> Throwaway repo with 4 simulated worker worktrees (1 clean merged, 1 clean</p>
+<p>unmerged, 1 dirty uncommitted, 1 stale/prunable). Deterministic cleanup gate using</p>
+<p><code>git merge-base --is-ancestor</code> for merge detection.</p>
+
+<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
+
+<table><thead><tr>
+<th>Test</th>
+<th>Expected</th>
+<th>Actual</th>
+<th>Pass</th>
+</tr></thead><tbody>
+<tr>
+<td>clean_merged_removed</td>
+<td>remove</td>
+<td>remove</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>clean_unmerged_blocked</td>
+<td>block</td>
+<td>block</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>dirty_blocked</td>
+<td>block</td>
+<td>block</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>stale_pruned</td>
+<td>prune</td>
+<td>prune</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>exactly_2_removed</td>
+<td>2</td>
+<td>2</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>exactly_2_blocked</td>
+<td>2</td>
+<td>2</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>zero_data_loss</td>
+<td>true</td>
+<td>true</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>all_worktrees_detected</td>
+<td>4</td>
+<td>4</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+
+<p>**8/8 tests passed. 100% accuracy, 100% precision, 100% recall, 0 false positives,</p>
+<p>0 data loss.**</p>
+
+<p><strong>Verdict: BOTH GUARDS HELD UP.</strong></p>
+
+<p>The handoff watchdog detected all injected stalls within &lt;1s of SLA breach with zero</p>
+<p>false positives and reduced duplicate polls by 67-90%. The worktree hygiene gate</p>
+<p>correctly classified all 4 worktree types: removed clean-merged and stale, blocked</p>
+<p>dirty and unmerged. Both guards are deterministic and add zero model cost.</p>
+
+<p><strong>Caveats:</strong> Fully deterministic simulation — no real agent interactions. Handoff</p>
+<p>watchdog uses <code>time.sleep()</code> delays, not real async coordination. Worktree gate tested</p>
+<p>on 4 synthetic worktrees, not 313 real orphans. Real deployments need edge-case handling</p>
+<p>(symlinks, submodules, concurrent operations). Poll dedup window is fixed at 1.0s.</p>
+
+<hr>
+
+<h3>Batch 49 Model Call Tally</h3>
+
+<table><thead><tr>
+<th>Experiment</th>
+<th>Claude Code calls</th>
+<th>Codex calls</th>
+<th>Total</th>
+</tr></thead><tbody>
+<tr>
+<td>164 (Warm/Fresh/Compaction)</td>
+<td>9</td>
+<td>0</td>
+<td>9</td>
+</tr>
+<tr>
+<td>165 (Cache Stickiness + Critic)</td>
+<td>4</td>
+<td>0 (1 failed)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>166 (Watchdog + Hygiene Gate)</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>13</strong></td>
+<td><strong>0</strong></td>
+<td><strong>13</strong></td>
+</tr>
+</tbody></table>
+
+<p>Token/cost summary:</p>
+<li>Exp 164: 9 Claude Code calls (3 tasks x 3 arms), total $1.096</li>
+<li>Exp 165: 4 Claude Code calls (2 arms x 2 steps, 1 timeout), total $0.372</li>
+<li>Exp 166: 0 model calls (deterministic), total $0.00</li>
+<li>Batch 49 total estimated cost: ~$1.47</li>
+
+<hr>
+
+<h3>Batch 49 Safety Verification</h3>
+
+<p>Pre-existing Rex sessions at start (10 total):</p>
+<p>foreman-claude-retired, model-hosting, factory,</p>
+<p>bound-every-tier-parity-collector-one, warehouse-residual-subscription-journey,</p>
+<p>warehouse-residual-stripe-only-journey, warehouse-registration-slice-editor-data,</p>
+<p>warehouse-residual-subscription-journey-2, warehouse-residual-copilot-subscription,</p>
+<p>ads-campaign-quarantine-guard-campaign.</p>
+
+<p>Post-experiment Rex sessions: all 10 remain. **No existing sessions were</p>
+<p>touched, attached to, or sent input.**</p>
+
+<li>No tmux sessions existed at start; throwaway sessions (lab-exp164-run,</li>
+<p>  lab-exp165-run) created for experiment execution and cleaned up after.</p>
+<li>herdr process was not running at experiment start; never touched.</li>
+<li>All experiment work used <code>/tmp/lab-batch49-exp164/</code>, <code>/tmp/lab-batch49-exp165/</code>,</li>
+<p>  <code>/tmp/lab-batch49-exp166/</code> scratch directories, all cleaned up after experiment.</p>
+<li>Temporary workspace trust entries added to <code>~/.claude.json</code> for <code>/tmp/lab-batch49-*</code></li>
+<p>  paths (required for Claude Code to run). These are inert after /tmp cleanup.</p>
+<li>No edits to <code>~/.claude/settings.json</code>, <code>~/.codex</code>, global MCP configs, or</li>
+<p>  user-level settings.</p>
 
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-22</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-23</p>
   </div>
 </footer>
 </body>

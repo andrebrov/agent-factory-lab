@@ -1,0 +1,36 @@
+{
+  "id": 164,
+  "title": "Warm Thread Reuse vs Fresh Reset vs Forced Compaction (Token Cost & Cache Retention)",
+  "batch": 49,
+  "date": "2026-12-23",
+  "sources": [
+    "https://x.com/yeemio/status/2135351395985543201"
+  ],
+  "claim": "Prompt caching lasts longer than intuition suggests. Scheduled thread resets guarantee cold-start tuition. Forced compaction hurts more than staying warm.",
+  "tool_version": "Claude Code 2.1.352, Python 3.15",
+  "hypothesis": "Warm thread reuse (--resume) will show higher cache_read_input_tokens and lower total cost than fresh sessions, while forced compaction (low autocompact threshold) will degrade cache hits compared to staying warm.",
+  "design": {
+    "fixture": "Throwaway git repo with mathlib.py (fibonacci, factorial, is_prime, gcd) + test_mathlib.py",
+    "tasks": {
+      "T1": "Implement lcm() using gcd() + add comprehensive tests",
+      "T2": "Implement prime_factors() + add tests for small primes, composites, squares, large primes",
+      "T3": "Verify edge cases (gcd(0,0), lcm(0,n), prime_factors(2^20)) + run full suite"
+    },
+    "arms": {
+      "arm_a": "Warm Reuse: single session resumed (--resume) across T1 -> T2 -> T3",
+      "arm_b": "Fresh Reset: new session for each of T1, T2, T3",
+      "arm_c": "Warm + Explicit Compaction: resumed session with --autocompact 100000 across T1 -> T2 -> T3"
+    },
+    "runs_per_arm": 1,
+    "total_model_calls": 9,
+    "metrics": ["wall-clock (s)", "cost (USD)", "cache_read_input_tokens", "cache_creation_input_tokens", "cache hit %", "num_turns", "test pass"]
+  },
+  "caveats_predeclared": [
+    "N=1 per arm — far too small for statistical significance",
+    "Single model (Sonnet 5.5) — results may differ with other models",
+    "autocompact=100000 is the lowest allowed by CLI; true forced compaction would need interactive /compact command which cannot be triggered non-interactively",
+    "Cache hit rates include system prompt caching by Claude Code itself, not just user content",
+    "Arm C tests autocompact threshold, not explicit /compact — the two may behave differently",
+    "Task complexity is low (small module) — cache benefits may be more pronounced on larger codebases"
+  ]
+}
