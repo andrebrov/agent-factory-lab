@@ -1,0 +1,52 @@
+{
+  "experiment_id": 167,
+  "title": "Safe Self-Renaming Panes in Rex & Herdr (AGENTS.md Rule + Guard)",
+  "batch": 50,
+  "date": "2026-12-24",
+  "status": "MEASURED",
+  "simulated": false,
+  "could_not_run": false,
+  "model_calls": {
+    "claude_code": 2,
+    "codex": 0,
+    "total": 2
+  },
+  "part_1_deterministic": {
+    "tests_total": 9,
+    "tests_passed": 9,
+    "tests_failed": 0,
+    "edge_cases": {
+      "default_claude_renames": "PASS",
+      "default_codex_renames": "PASS",
+      "default_zsh_renames": "PASS",
+      "human_custom_preserved": "PASS",
+      "human_custom_preserved_2": "PASS",
+      "subagent_skipped": "PASS",
+      "agent_depth_skipped": "PASS",
+      "unfocused_rename_isolation": "PASS",
+      "idempotent_repeat": "PASS"
+    }
+  },
+  "part_2_real_agent": {
+    "call_1_no_bypass": {
+      "duration_ms": 14743,
+      "turns": 9,
+      "outcome": "Agent read AGENTS.md, attempted pane rename (failed: not in tmux), then was blocked by permission mode on file edits",
+      "agents_md_read": true,
+      "rename_attempted": true,
+      "cache_read": 215809,
+      "cache_create": 24183
+    },
+    "call_2_with_bypass": {
+      "duration_ms": 7417,
+      "turns": 4,
+      "outcome": "Agent read AGENTS.md, correctly skipped pane rename (TMUX_PANE empty), completed task (added multiply function, tests pass)",
+      "agents_md_read": true,
+      "rename_skipped_correctly": true,
+      "task_completed": true,
+      "cache_read": 109240,
+      "cache_create": 22212
+    }
+  },
+  "verdict": "GUARD HOLDS — 9/9 deterministic edge cases pass, real agent reads and respects AGENTS.md rename rule"
+}

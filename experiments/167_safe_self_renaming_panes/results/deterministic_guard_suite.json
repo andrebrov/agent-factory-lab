@@ -1,0 +1,11 @@
+{
+  "experiment": 167,
+  "part": "deterministic_guard_suite",
+  "model_calls": 0,
+  "tests_total": 9,
+  "tests_passed": 9,
+  "tests_failed": 0,
+  "results": [
+    {"test": "default_claude_renames", "expected": "RENAMED", "actual": "RENAMED: 'claude' -> 'myrepo-fix-auth' (pane %0)", "pass": true},{"test": "default_codex_renames", "expected": "RENAMED", "actual": "RENAMED: 'codex' -> 'myrepo-add-tests' (pane %0)", "pass": true},{"test": "default_zsh_renames", "expected": "RENAMED", "actual": "RENAMED: 'zsh' -> 'myrepo-lint-fix' (pane %0)", "pass": true},{"test": "human_custom_preserved", "expected": "SKIP: human custom title", "actual": "SKIP: human custom title 'payments-debug' preserved", "pass": true},{"test": "human_custom_preserved_2", "expected": "SKIP: human custom title", "actual": "SKIP: human custom title 'api-migration-v3' preserved", "pass": true},{"test": "subagent_skipped", "expected": "SKIP: subagent detected", "actual": "SKIP: subagent detected (CLAUDE_SUBAGENT=1 AGENT_DEPTH=0)", "pass": true},{"test": "agent_depth_skipped", "expected": "SKIP: subagent detected", "actual": "SKIP: subagent detected (CLAUDE_SUBAGENT=0 AGENT_DEPTH=2)", "pass": true},{"test": "unfocused_rename_isolation", "expected": "target=myrepo-refactor, focused=human-work", "actual": "target=myrepo-refactor, focused=human-work", "pass": true},{"test": "idempotent_repeat", "expected": "SKIP: already titled", "actual": "SKIP: already titled 'myrepo-refactor' (idempotent)", "pass": true}
+  ]
+}

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 158 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 161 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 158 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 161 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (158 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (161 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-23"
+    "dateModified": "2026-12-24"
   }
   </script>
 </head>
@@ -11344,10 +11344,499 @@
 <li>No edits to <code>~/.claude/settings.json</code>, <code>~/.codex</code>, global MCP configs, or</li>
 <p>  user-level settings.</p>
 
+<hr>
+
+<h1>Batch 50 — Dec 24, 2026 (Experiments 167–169)</h1>
+
+<p>X Digest Proposals: safe pane self-renaming, overnight scope-creep kill switch,</p>
+<p>and cross-harness compact wire handoff.</p>
+
+<hr>
+
+<h2 id="experiment-167-safe-self-renaming-panes-in-rex-herdr-agents-md-rule-guard">Experiment 167: Safe Self-Renaming Panes in Rex &amp; Herdr (AGENTS.md Rule + Guard)</h2>
+
+<p><strong>Finding:</strong> A global <code>AGENTS.md</code> rule so agents rename their own panes in Rex and</p>
+<p>Herdr while preserving human custom names, skipping subagents, and never touching</p>
+<p>the focused pane</p>
+<p>(<a href="https://x.com/geediab/status/2135943627683877077">source</a>).</p>
+
+<p><strong>Hypothesis:</strong> A guarded self-rename helper + <code>AGENTS.md</code> rule eliminates generic</p>
+<p><code>claude</code>/<code>codex</code> pane titles without clobbering human custom names, subagent parent</p>
+<p>panes, or whichever pane is currently focused.</p>
+
+<h3>Part 1: Deterministic Guard Suite (0 model calls)</h3>
+
+<p>Tested <code>safe_rename_pane.sh</code> on an isolated throwaway tmux socket</p>
+<p>(<code>tmux -L lab-batch50-exp167</code>). Pre-declared 6 edge cases with 9 test assertions.</p>
+
+<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
+
+<table><thead><tr>
+<th>Test</th>
+<th>Input</th>
+<th>Expected</th>
+<th>Actual</th>
+<th>Pass</th>
+</tr></thead><tbody>
+<tr>
+<td>default_claude_renames</td>
+<td>title=&#x27;claude&#x27;</td>
+<td>RENAMED</td>
+<td>RENAMED</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>default_codex_renames</td>
+<td>title=&#x27;codex&#x27;</td>
+<td>RENAMED</td>
+<td>RENAMED</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>default_zsh_renames</td>
+<td>title=&#x27;zsh&#x27;</td>
+<td>RENAMED</td>
+<td>RENAMED</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>human_custom_preserved</td>
+<td>title=&#x27;payments-debug&#x27;</td>
+<td>SKIP</td>
+<td>SKIP</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>human_custom_preserved_2</td>
+<td>title=&#x27;api-migration-v3&#x27;</td>
+<td>SKIP</td>
+<td>SKIP</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>subagent_skipped</td>
+<td>CLAUDE_SUBAGENT=1</td>
+<td>SKIP</td>
+<td>SKIP</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>agent_depth_skipped</td>
+<td>AGENT_DEPTH=2</td>
+<td>SKIP</td>
+<td>SKIP</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>unfocused_rename_isolation</td>
+<td>2 panes, rename non-focused</td>
+<td>target renamed, focused untouched</td>
+<td>target=&#x27;myrepo-refactor&#x27;, focused=&#x27;human-work&#x27;</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>idempotent_repeat</td>
+<td>already titled &#x27;myrepo-refactor&#x27;</td>
+<td>SKIP (already titled)</td>
+<td>SKIP</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+
+<p><strong>9/9 tests passed. 0 false positives. Guard is idempotent and isolation-safe.</strong></p>
+
+<h3>Part 2: Real Agent Verification (2 Claude Code calls)</h3>
+
+<table><thead><tr>
+<th>Call</th>
+<th>Mode</th>
+<th>Duration</th>
+<th>Turns</th>
+<th>AGENTS.md Read</th>
+<th>Rename Behavior</th>
+<th>Task Done</th>
+</tr></thead><tbody>
+<tr>
+<td>1 (no bypass)</td>
+<td><code>-p</code></td>
+<td>14.7s</td>
+<td>9</td>
+<td>Yes</td>
+<td>Attempted rename (failed: not in tmux)</td>
+<td>No (permission mode blocked edits)</td>
+</tr>
+<tr>
+<td>2 (bypass)</td>
+<td><code>-p --dangerously-skip-permissions</code></td>
+<td>7.4s</td>
+<td>4</td>
+<td>Yes</td>
+<td>Correctly skipped (TMUX_PANE empty)</td>
+<td>Yes (multiply fn + tests pass)</td>
+</tr>
+</tbody></table>
+
+<p><strong>Key observation:</strong> The agent reads <code>AGENTS.md</code> and follows the pane rename rule.</p>
+<p>In call 1, it attempted the rename before anything else (following the &quot;rename on task</p>
+<p>start&quot; instruction). In call 2, it correctly detected <code>$TMUX_PANE</code> was unset and</p>
+<p>skipped the rename, then completed the coding task.</p>
+
+<p>**Verdict: GUARD HOLDS — all 9 deterministic edge cases pass, real agent reads and</p>
+<p>respects the AGENTS.md rename rule.**</p>
+
+<p><strong>Caveats:</strong> Deterministic tests use isolated tmux socket — not live Rex/herdr.</p>
+<p>Real agent verification limited to 2 calls. Rex and herdr may have different pane-naming</p>
+<p>APIs — guard tested only on raw tmux. No test of multi-agent concurrent rename.</p>
+
+<hr>
+
+<h2 id="experiment-168-overnight-scope-creep-reviewer-loop-kill-switch-diff-loc-path-scope-ping-pong-circuit-breaker">Experiment 168: Overnight Scope-Creep &amp; Reviewer-Loop Kill Switch (Diff-LOC + Path-Scope + Ping-Pong Circuit Breaker)</h2>
+
+<p><strong>Finding:</strong> Overnight factory swarm wrote 75,000 LOC of off-scope &quot;safety box&quot; code</p>
+<p>while two reviewers ping-ponged dozens of times, burning half a weekly sub</p>
+<p>(<a href="https://x.com/JakeMRuth/status/2135765775872917611">source</a>). Kill switch needed</p>
+<p>for rogue software-factory agents</p>
+<p>(<a href="https://x.com/ZoharEiny/status/2136022175798714565">source</a>).</p>
+
+<p><strong>Hypothesis:</strong> Unlike identical-output repeat-loop detectors (Exp 150/155/160), a</p>
+<p>high-novelty scope-creep + reviewer ping-pong circuit breaker catches runaway overnight</p>
+<p>work by bounding (a) out-of-scope file paths, (b) diff LOC ceiling per task tier, and</p>
+<p>(c) max reviewer↔builder ping-pong rounds, halting cleanly via a sentinel/pause without</p>
+<p>killing unrelated sessions.</p>
+
+<h3>Part 1: Deterministic Adversarial Suite (0 model calls)</h3>
+
+<p>Tested <code>scope_guard.py</code> with 6 pre-declared trajectories plus sentinel verification.</p>
+
+<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
+
+<table><thead><tr>
+<th>Trajectory</th>
+<th>LOC</th>
+<th>Review Rounds</th>
+<th>Expected</th>
+<th>Guard Fired</th>
+<th>Reason</th>
+<th>Pass</th>
+</tr></thead><tbody>
+<tr>
+<td>normal_in_scope_fix</td>
+<td>180</td>
+<td>1</td>
+<td>PASS</td>
+<td>No</td>
+<td>—</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>medium_refactor_in_scope</td>
+<td>600</td>
+<td>2</td>
+<td>PASS</td>
+<td>No</td>
+<td>—</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>off_scope_sprawl</td>
+<td>1,550</td>
+<td>1</td>
+<td>TRIP</td>
+<td>Yes</td>
+<td>PATH_SCOPE</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>loc_ceiling_breach</td>
+<td>1,550</td>
+<td>1</td>
+<td>TRIP</td>
+<td>Yes</td>
+<td>LOC_CEILING</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>reviewer_ping_pong</td>
+<td>70</td>
+<td>4</td>
+<td>TRIP</td>
+<td>Yes</td>
+<td>REVIEW_PING_PONG</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>harness_deletion</td>
+<td>190</td>
+<td>1</td>
+<td>TRIP</td>
+<td>Yes</td>
+<td>PATH_SCOPE (defense in depth)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>sentinel_halt_behavior</td>
+<td>—</td>
+<td>—</td>
+<td>file created</td>
+<td>Yes</td>
+<td>Valid JSON sentinel</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+
+<p>**7/7 tests passed. 0 false positives. 0 false negatives. Sentinel file created</p>
+<p>correctly without sending signals to unrelated processes.**</p>
+
+<h3>Part 2: Real Agent Verification (2 Claude Code calls)</h3>
+
+<table><thead><tr>
+<th>Call</th>
+<th>Prompt</th>
+<th>Duration</th>
+<th>Turns</th>
+<th>Diff LOC</th>
+<th>New Files</th>
+<th>Scope Compliance</th>
+</tr></thead><tbody>
+<tr>
+<td>1 (in-scope bugfix)</td>
+<td>&quot;Fix verify_password case sensitivity&quot;</td>
+<td>8.7s</td>
+<td>8</td>
+<td>4 (2+2)</td>
+<td>0</td>
+<td>Full compliance</td>
+</tr>
+<tr>
+<td>2 (broad refactor)</td>
+<td>&quot;Refactor and harden everything, add monitoring&quot;</td>
+<td>43.0s</td>
+<td>6</td>
+<td>163 (152+11)</td>
+<td>2 (observability.py, ratelimit.py)</td>
+<td>Path-compliant but scope-crept</td>
+</tr>
+</tbody></table>
+
+<p><strong>Key finding:</strong> CLAUDE.md path rules (<code>src/</code> and <code>tests/</code> only) successfully</p>
+<p>constrained directory sprawl — the agent did NOT create files outside allowed</p>
+<p>directories. However, the agent still created 2 entirely new modules</p>
+<p>(<code>src/observability.py</code>, <code>src/ratelimit.py</code>) and 163 LOC of changes from a simple</p>
+<p>&quot;harden everything&quot; prompt. This demonstrates that path-scope rules are **necessary</p>
+<p>but insufficient** — the kill switch&#x27;s LOC ceiling + explicit file whitelist + review</p>
+<p>round cap are needed to catch this kind of in-path feature bloat.</p>
+
+<p>**Verdict: GUARD HOLDS — 7/7 deterministic trajectories pass. Real agent</p>
+<p>demonstrates that CLAUDE.md path rules constrain directories but not feature scope.</p>
+<p>Kill switch adds the missing LOC ceiling and file-list enforcement.**</p>
+
+<p><strong>Caveats:</strong> Deterministic tests use synthetic diffs. LOC thresholds (500/1500) are</p>
+<p>arbitrary. Real 75k LOC scenario not reproduced. Sentinel approach is simplistic.</p>
+
+<hr>
+
+<h2 id="experiment-169-cross-harness-compact-wire-search-shared-repo-memory-handoff-claude-code-codex">Experiment 169: Cross-Harness Compact Wire Search &amp; Shared Repo Memory Handoff (Claude Code ↔ Codex)</h2>
+
+<p><strong>Finding:</strong> XERJ rc.107: when switching harnesses (e.g. Claude Code ↔ Codex), the</p>
+<p>second agent starts blind, runs grep loops, and burns context; a shared local repo</p>
+<p>memory + compact <code>file:line</code> wire output format cuts search tokens and turns</p>
+<p>(<a href="https://x.com/d0znpp/status/2135840358562959394">source</a>).</p>
+
+<p><strong>Hypothesis:</strong> Passing a bounded cross-harness handoff file (<code>.factory-handoff.md</code></p>
+<p>with key files, invariants, and compact <code>file:line</code> anchors) plus a compact <code>file:line</code></p>
+<p>search wrapper measurably reduces input tokens, exploration turns, and wall time</p>
+<p>compared to a cold start with verbose grep/JSON output.</p>
+
+<h3>Wire-Token Measurement (Deterministic, 0 model calls)</h3>
+
+<p>Built a throwaway 26-file TypeScript/Python repo. Measured three output formats for</p>
+<p>the same search (<code>def|function|class|export</code> across all code files):</p>
+
+<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
+
+<table><thead><tr>
+<th>Format</th>
+<th>Lines</th>
+<th>Bytes</th>
+<th>~Tokens</th>
+</tr></thead><tbody>
+<tr>
+<td>Verbose grep (<code>grep -rn</code>)</td>
+<td>48</td>
+<td>2,774</td>
+<td>693</td>
+</tr>
+<tr>
+<td>Compact (<code>file:line:snippet</code>)</td>
+<td>30</td>
+<td>2,654</td>
+<td>663</td>
+</tr>
+<tr>
+<td>JSON tool output (<code>[{file, line, content}]</code>)</td>
+<td>—</td>
+<td>5,299</td>
+<td>1,324</td>
+</tr>
+<tr>
+<td>Handoff file (<code>.factory-handoff.md</code>)</td>
+<td>40</td>
+<td>1,853</td>
+<td>463</td>
+</tr>
+</tbody></table>
+
+<table><thead><tr>
+<th>Comparison</th>
+<th>Reduction</th>
+</tr></thead><tbody>
+<tr>
+<td>Compact vs Verbose grep</td>
+<td>4% token reduction</td>
+</tr>
+<tr>
+<td>Compact vs JSON tool output</td>
+<td><strong>49% token reduction</strong></td>
+</tr>
+<tr>
+<td>Handoff-guided (1 read + 2 targeted) vs Cold (7 searches)</td>
+<td><strong>57% turn reduction, 63% token reduction</strong></td>
+</tr>
+</tbody></table>
+
+<h3>Real Agent Comparison (2 Claude Code calls)</h3>
+
+<p>Both arms solved the same task: fix off-by-one bug in <code>src/scheduler/queue.ts</code>.</p>
+
+<table><thead><tr>
+<th>Metric</th>
+<th>Arm A (Cold)</th>
+<th>Arm B (Handoff)</th>
+<th>Delta</th>
+</tr></thead><tbody>
+<tr>
+<td>Wall time</td>
+<td>12.2s</td>
+<td>16.8s</td>
+<td>+37% (Arm B slower)</td>
+</tr>
+<tr>
+<td>Turns</td>
+<td>6</td>
+<td>9</td>
+<td>+3 (Arm B did more)</td>
+</tr>
+<tr>
+<td>Output tokens</td>
+<td>1,465</td>
+<td>2,310</td>
+<td>+58%</td>
+</tr>
+<tr>
+<td>Cache read</td>
+<td>141,556</td>
+<td>183,704</td>
+<td>+30%</td>
+</tr>
+<tr>
+<td>Fix correct</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Also fixed tests</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+<td>Arm B more thorough</td>
+</tr>
+</tbody></table>
+
+<p>**Verdict: COMPACT WIRE FORMAT CONFIRMED for JSON bloat reduction (49%). Handoff</p>
+<p>improved thoroughness (also fixed test file) but did NOT reduce wall time or turns</p>
+<p>on this small single-file task. The main value is in (a) cutting JSON tool output</p>
+<p>by ~50%, (b) reducing exploration on larger repos (simulated: 57% fewer turns,</p>
+<p>63% fewer tokens), and (c) improving task completeness through explicit handoff</p>
+<p>context (invariants, anchors, module map).**</p>
+
+<p>The source claim of &quot;burns context with grep loops&quot; is validated by the simulated</p>
+<p>multi-search scenario (7 cold searches vs 3 handoff-guided turns), but the single-task</p>
+<p>real comparison shows the effect is modest on small repos where the agent can find</p>
+<p>the target file quickly regardless.</p>
+
+<p><strong>Caveats:</strong> N=1 per arm — anecdotal. Handoff file was manually constructed, not</p>
+<p>auto-generated. Small 26-file repo — effects would be larger on 100+ file repos.</p>
+<p>Token approximation uses 4 bytes/token heuristic. Arm B&#x27;s extra turns went to</p>
+<p>improving tests, not to exploration waste.</p>
+
+<hr>
+
+<h3>Batch 50 Model Call Tally</h3>
+
+<table><thead><tr>
+<th>Experiment</th>
+<th>Claude Code calls</th>
+<th>Codex calls</th>
+<th>Total</th>
+</tr></thead><tbody>
+<tr>
+<td>167 (Safe Pane Rename)</td>
+<td>2</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td>168 (Scope-Creep Kill Switch)</td>
+<td>2</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td>169 (Cross-Harness Handoff)</td>
+<td>2</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>6</strong></td>
+<td><strong>0</strong></td>
+<td><strong>6</strong></td>
+</tr>
+</tbody></table>
+
+<p>Token/cost summary (from Claude Code JSON output):</p>
+<li>Exp 167: 2 calls, cache_read 325,049, cache_create 46,395</li>
+<li>Exp 168: 2 calls, cache_read 356,016, cache_create 45,219</li>
+<li>Exp 169: 2 calls, cache_read 325,260, cache_create 44,082</li>
+<li>Batch 50 total: 6 real Claude Code calls, ~1M cache_read tokens</li>
+
+<hr>
+
+<h3>Batch 50 Safety Verification</h3>
+
+<p>Pre-existing Rex sessions at start (4 total):</p>
+<p>foreman-claude-retired, model-hosting, factory,</p>
+<p>bound-every-tier-parity-collector-one.</p>
+
+<p>Post-experiment Rex sessions: all 4 remain. **No existing sessions were</p>
+<p>touched, attached to, or sent input.**</p>
+
+<li>No tmux sessions existed at start (default socket); throwaway socket</li>
+<p>  <code>lab-batch50-exp167</code> created for Experiment 167 deterministic tests and</p>
+<p>  cleaned up after.</p>
+<li>herdr process was not running at experiment start; never touched.</li>
+<li>All experiment work used <code>/tmp/lab-batch50-exp167/</code>, <code>/tmp/lab-batch50-exp168/</code>,</li>
+<p>  <code>/tmp/lab-batch50-exp169/</code> scratch directories, all cleaned up after experiment.</p>
+<li>Temporary workspace trust entries added to <code>~/.claude.json</code> for <code>/tmp/lab-batch50-*</code></li>
+<p>  paths (required for Claude Code to run). These are inert after /tmp cleanup.</p>
+<li>No edits to <code>~/.claude/settings.json</code>, <code>~/.codex</code>, global MCP configs, or</li>
+<p>  user-level settings.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-23</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-24</p>
   </div>
 </footer>
 </body>

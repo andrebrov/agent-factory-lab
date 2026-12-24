@@ -1,0 +1,65 @@
+{
+  "experiment_id": 169,
+  "title": "Cross-Harness Compact Wire Search & Shared Repo Memory Handoff",
+  "batch": 50,
+  "date": "2026-12-24",
+  "status": "MEASURED",
+  "simulated": false,
+  "could_not_run": false,
+  "model_calls": {
+    "claude_code": 2,
+    "codex": 0,
+    "total": 2
+  },
+  "wire_token_measurement": {
+    "fixture_repo_files": 26,
+    "verbose_search": {"lines": 48, "bytes": 2774, "approx_tokens": 693},
+    "compact_search": {"lines": 30, "bytes": 2654, "approx_tokens": 663},
+    "handoff_file": {"lines": 40, "bytes": 1853, "approx_tokens": 463},
+    "json_tool_output": {"bytes": 5299, "approx_tokens": 1324},
+    "wire_reduction_verbose_vs_compact_pct": 4,
+    "json_vs_compact_reduction_pct": 49,
+    "simulated_exploration": {
+      "cold_start_searches": 7,
+      "cold_start_tokens": 4851,
+      "handoff_guided_turns": 3,
+      "handoff_guided_tokens": 1789,
+      "turn_reduction_pct": 57,
+      "token_reduction_pct": 63
+    }
+  },
+  "real_agent_comparison": {
+    "task": "Fix off-by-one bug in src/scheduler/queue.ts processNext()",
+    "arm_a_cold": {
+      "duration_ms": 12158,
+      "turns": 6,
+      "input_tokens": 10,
+      "output_tokens": 1465,
+      "cache_read": 141556,
+      "cache_create": 21692,
+      "task_completed": true,
+      "fix_correct": true
+    },
+    "arm_b_handoff": {
+      "duration_ms": 16759,
+      "turns": 9,
+      "input_tokens": 12,
+      "output_tokens": 2310,
+      "cache_read": 183704,
+      "cache_create": 22390,
+      "task_completed": true,
+      "fix_correct": true,
+      "also_fixed_tests": true
+    },
+    "comparison": {
+      "wall_time_delta_ms": 4601,
+      "wall_time_note": "Arm B was slower (16.8s vs 12.2s) — handoff file added reads but agent also improved test coverage",
+      "turn_delta": 3,
+      "turn_note": "Arm B used 3 more turns but also fixed the test file (which cold start skipped)",
+      "cache_read_delta": 42148,
+      "output_tokens_delta": 845,
+      "quality_note": "Arm B produced more thorough work (fixed tests, not just the bug) due to handoff context"
+    }
+  },
+  "verdict": "COMPACT WIRE FORMAT CONFIRMED for JSON reduction (49%). Cross-harness handoff DID NOT reduce wall time or turns on this single task (agent was already fast with direct file access), BUT improved thoroughness: handoff-guided agent also fixed tests. Simulated exploration shows 57% turn reduction and 63% token reduction for multi-search discovery scenarios. Main value is in reducing JSON tool output bloat (49%) and providing orientation on larger repos."
+}

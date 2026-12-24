@@ -1,0 +1,38 @@
+{
+  "experiment": 169,
+  "part": "wire_token_measurement",
+  "model_calls": 0,
+  "fixture_repo": {
+    "total_files": 26,
+    "code_files": 23
+  },
+  "verbose_search": {
+    "lines": 48,
+    "bytes": 2774,
+    "approx_tokens": 693
+  },
+  "compact_search": {
+    "lines": 30,
+    "bytes": 2654,
+    "approx_tokens": 663
+  },
+  "handoff_file": {
+    "lines": 40,
+    "bytes": 1853,
+    "approx_tokens": 463
+  },
+  "wire_reduction_pct": 4,
+  "json_tool_output": {
+    "bytes": 5299,
+    "approx_tokens": 1324
+  },
+  "json_vs_compact_reduction_pct": 49,
+  "simulated_exploration": {
+    "cold_start_searches": 7,
+    "cold_start_tokens": 4851,
+    "handoff_guided_turns": 3,
+    "handoff_guided_tokens": 1789,
+    "turn_reduction_pct": 57,
+    "token_reduction_pct": 63
+  }
+}

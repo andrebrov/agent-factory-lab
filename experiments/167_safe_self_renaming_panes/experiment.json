@@ -1,0 +1,42 @@
+{
+  "id": 167,
+  "title": "Safe Self-Renaming Panes in Rex & Herdr (AGENTS.md Rule + Guard)",
+  "batch": 50,
+  "date": "2026-12-24",
+  "sources": [
+    "https://x.com/geediab/status/2135943627683877077"
+  ],
+  "claim": "A global AGENTS.md rule so agents rename their own panes in Rex and Herdr while preserving human custom names, skipping subagents, and never touching the focused pane.",
+  "tool_version": "tmux 3.5a, Python 3.15, bash 5.2",
+  "hypothesis": "A guarded self-rename helper + AGENTS.md rule eliminates generic claude/codex pane titles without clobbering human custom names, subagent parent panes, or whichever pane is currently focused.",
+  "design": {
+    "part_1_deterministic": {
+      "description": "Deterministic Guard Suite (0 model calls)",
+      "edge_cases": [
+        "(a) default 'claude' title -> renames to <repo>-<task>",
+        "(b) default 'codex'/'zsh' title -> renames",
+        "(c) human custom title (e.g. 'payments-debug') -> preserved unchanged",
+        "(d) subagent env (CLAUDE_SUBAGENT=1 or nested depth) -> skipped",
+        "(e) unfocused target pane while another pane is focused -> renames only its own pane ID ($TMUX_PANE / explicit session ID), never the focused pane",
+        "(f) idempotent repeat call"
+      ],
+      "metrics": ["pass/fail per edge case", "false positive rate", "idempotency"]
+    },
+    "part_2_real_agent": {
+      "description": "Real Agent Verification (2-3 real Claude Code / Codex calls)",
+      "tests": [
+        "Run small task in throwaway pane with AGENTS.md snippet -> verify agent invokes safe rename rule",
+        "Run with custom title or subagent marker -> verify agent does NOT rename"
+      ]
+    },
+    "total_model_calls_target": "2-3"
+  },
+  "caveats_predeclared": [
+    "Deterministic test suite uses isolated throwaway tmux socket — not live Rex/herdr",
+    "Real agent verification limited to 2-3 calls — far too small for statistical significance",
+    "Rex and herdr may have different pane-naming APIs — guard tested only on raw tmux",
+    "Subagent detection relies on CLAUDE_SUBAGENT env var convention which may differ across harnesses",
+    "Idempotency test covers only immediate re-invocation, not race conditions",
+    "No test of multi-agent concurrent rename (would need real parallel agents)"
+  ]
+}
