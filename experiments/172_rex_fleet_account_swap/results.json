@@ -1,0 +1,77 @@
+{
+  "experiment_id": 172,
+  "part_a_deterministic": {
+    "model_calls": 0,
+    "isolated_rex_server": {
+      "socket": "/tmp/lab-batch51-exp172/rex.sock",
+      "state_dir": "/tmp/lab-batch51-exp172/rex-state",
+      "completely_separate_from_live": true
+    },
+    "tests": [
+      {
+        "test": "confirmation_prompt_handling",
+        "session": "mock-confirm",
+        "ctrl_c_sent": true,
+        "confirmation_prompt_appeared": true,
+        "confirmation_text": "copy message history to new account? [y/N]",
+        "y_response_sent": true,
+        "process_exited_cleanly": true,
+        "pass": true
+      },
+      {
+        "test": "slow_graceful_exit",
+        "session": "mock-slow",
+        "ctrl_c_sent": true,
+        "graceful_shutdown_started": true,
+        "shutdown_message": "Shutting down gracefully...",
+        "process_exited_cleanly": true,
+        "pass": true
+      },
+      {
+        "test": "idle_at_prompt",
+        "session": "mock-idle",
+        "already_at_prompt": true,
+        "responsive": true,
+        "pass": true
+      }
+    ],
+    "pass_rate": "3/3"
+  },
+  "part_b_real_agent": {
+    "model_calls": 2,
+    "call_1_canary_plant": {
+      "session_id": "4577ad59-2d61-4231-a367-28caec0e8bda",
+      "canary_fact": "penguins have knees hidden inside their bodies",
+      "num_turns": 1,
+      "duration_ms": 2580,
+      "cache_creation_tokens": 19161,
+      "cache_read_tokens": 12023,
+      "output_tokens": 223,
+      "canary_acknowledged": true
+    },
+    "call_2_resume_recall": {
+      "resume_command": "claude --resume 4577ad59-2d61-4231-a367-28caec0e8bda",
+      "num_turns": 1,
+      "duration_ms": 1635,
+      "cache_creation_tokens": 241,
+      "cache_read_tokens": 31184,
+      "output_tokens": 27,
+      "canary_recalled": true,
+      "exact_recall": true
+    }
+  },
+  "cleanup": {
+    "isolated_sessions_killed": true,
+    "isolated_server_stopped": true,
+    "socket_removed": true,
+    "tmux_session_killed": true
+  },
+  "safety_verification": {
+    "pre_test_live_sessions": 7,
+    "post_test_live_sessions": 6,
+    "sessions_we_touched": 0,
+    "note": "1 live session (guard-killed-worktree-add-leaves-git-s) disappeared naturally during experiment \u2014 not caused by our work (all our operations used isolated socket /tmp/lab-batch51-exp172/rex.sock, never the live server)",
+    "all_other_sessions_intact": true
+  },
+  "model_calls": 2
+}

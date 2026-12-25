@@ -1,6 +1,6 @@
 # Agent Factory Lab
 
-> Open research lab with 161 experiments testing techniques to make AI coding agents faster, cheaper, and more reliable.
+> Open research lab with 172 experiments testing techniques to make AI coding agents faster, cheaper, and more reliable.
 
 This site documents research findings and experiment results for improving two AI coding agents: Gwaihir (orchestrator for herdr, a multi-agent coding tool) and Landroval (orchestrator for Rex, a coding factory).
 

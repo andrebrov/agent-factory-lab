@@ -1,0 +1,51 @@
+[
+  {
+    "test": "search_returns_matches",
+    "query": "database",
+    "expected_count": 10,
+    "actual_count": 10,
+    "pass": true
+  },
+  {
+    "test": "describe_returns_full_schema",
+    "tool_name": "database_query_table",
+    "has_description": true,
+    "has_input_schema": true,
+    "property_count": 10,
+    "pass": true
+  },
+  {
+    "test": "call_forwards_correctly",
+    "tool_name": "file_system_read_file",
+    "arguments": {
+      "target": "/etc/hosts"
+    },
+    "expected_behavior": "forward_to_underlying_server",
+    "simulated_response": {
+      "status": "ok",
+      "content": "(mock)"
+    },
+    "pass": true
+  },
+  {
+    "test": "error_passthrough",
+    "tool_name": "deployment_deploy_service",
+    "arguments": {
+      "target": "prod",
+      "dry_run": true
+    },
+    "simulated_error": {
+      "code": -32602,
+      "message": "Invalid params: missing required field 'action'"
+    },
+    "proxy_preserves_error": true,
+    "pass": true
+  },
+  {
+    "test": "unknown_tool_handled",
+    "tool_name": "nonexistent_tool",
+    "expected": "error_tool_not_found",
+    "actual": "error_tool_not_found",
+    "pass": true
+  }
+]

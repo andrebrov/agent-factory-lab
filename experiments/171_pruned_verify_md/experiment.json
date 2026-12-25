@@ -1,0 +1,29 @@
+{
+  "id": 171,
+  "title": "Pruned verify.md vs Bloated CLAUDE.md (Output Quality & Token Efficiency)",
+  "batch": 51,
+  "date": "2026-12-25",
+  "sources": [
+    "https://x.com/Grirku/status/2136142495054495811",
+    "https://x.com/Nazik2053/status/2136405987212902420"
+  ],
+  "claim": "Boris Cherny's setup: move bloated CLAUDE.md + subagent scaffolding to .old/, keep a concise verify.md (how to run and test end-to-end flows + edge cases), and only restore rules when the agent repeats a mistake twice. This produces equal or better output quality with significantly fewer instruction tokens.",
+  "tool_version": "Python 3.15, Claude Code 2.1.352",
+  "hypothesis": "A minimal CLAUDE.md pointing to a concise verify.md (~25-30 lines with exact run/test commands and edge cases) produces equal or better end-to-end test pass rates with fewer total tokens compared to a bloated ~500-line CLAUDE.md full of generic style/process boilerplate.",
+  "design": {
+    "fixture": "Small realistic multi-file Python CLI/service with 3 planted bugs and an end-to-end test command + 2 subtle edge cases",
+    "arms": {
+      "arm_a_bloated": "~500-line CLAUDE.md / AGENTS.md full of generic style/process boilerplate, persona rules, and verbose workflow steps, without a concise executable verify.md",
+      "arm_b_minimal": "~25-30 line CLAUDE.md pointing to a concise verify.md with exact run/test commands and the 2 edge cases to check end-to-end"
+    },
+    "metrics": ["end_to_end_test_pass_rate", "edge_case_pass_rate", "total_tokens", "turns", "wall_time_s"],
+    "total_model_calls_target": "2-4 real model calls"
+  },
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal, not statistically significant",
+    "Planted bugs are synthetic and may not represent real-world complexity",
+    "Bloated CLAUDE.md is artificially constructed — may be worse than typical production files",
+    "verify.md content was hand-optimized — real teams iterate on these over time",
+    "Claude Code may not read CLAUDE.md the same way in all modes"
+  ]
+}

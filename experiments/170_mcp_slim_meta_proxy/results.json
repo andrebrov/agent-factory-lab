@@ -1,0 +1,115 @@
+{
+  "experiment_id": 170,
+  "part_a_deterministic": {
+    "schema_measurements": {
+      "direct_50_tools": {
+        "tool_count": 50,
+        "schema_bytes": 116019,
+        "estimated_tokens": 29004
+      },
+      "meta_proxy_3_tools": {
+        "tool_count": 3,
+        "schema_bytes": 1428,
+        "estimated_tokens": 357
+      },
+      "reduction": {
+        "byte_reduction_pct": 98.8,
+        "token_reduction_pct": 98.8
+      }
+    },
+    "routing_tests": [
+      {
+        "test": "search_returns_matches",
+        "query": "database",
+        "expected_count": 10,
+        "actual_count": 10,
+        "pass": true
+      },
+      {
+        "test": "describe_returns_full_schema",
+        "tool_name": "database_query_table",
+        "has_description": true,
+        "has_input_schema": true,
+        "property_count": 10,
+        "pass": true
+      },
+      {
+        "test": "call_forwards_correctly",
+        "tool_name": "file_system_read_file",
+        "arguments": {
+          "target": "/etc/hosts"
+        },
+        "expected_behavior": "forward_to_underlying_server",
+        "simulated_response": {
+          "status": "ok",
+          "content": "(mock)"
+        },
+        "pass": true
+      },
+      {
+        "test": "error_passthrough",
+        "tool_name": "deployment_deploy_service",
+        "arguments": {
+          "target": "prod",
+          "dry_run": true
+        },
+        "simulated_error": {
+          "code": -32602,
+          "message": "Invalid params: missing required field 'action'"
+        },
+        "proxy_preserves_error": true,
+        "pass": true
+      },
+      {
+        "test": "unknown_tool_handled",
+        "tool_name": "nonexistent_tool",
+        "expected": "error_tool_not_found",
+        "actual": "error_tool_not_found",
+        "pass": true
+      }
+    ],
+    "routing_pass_rate": "5/5"
+  },
+  "part_b_real_agent": {
+    "arm_a_no_mcp": {
+      "description": "Claude Code, no MCP server",
+      "num_turns": 4,
+      "duration_ms": 5557,
+      "cache_creation_tokens": 19961,
+      "cache_read_tokens": 74908,
+      "output_tokens": 390,
+      "total_input_context": 94869,
+      "bug_fixed": true,
+      "tests_pass": true
+    },
+    "arm_b_50_tool_mcp": {
+      "description": "Claude Code + 50-tool MCP server",
+      "num_turns": 4,
+      "duration_ms": 4571,
+      "cache_creation_tokens": 21074,
+      "cache_read_tokens": 77032,
+      "output_tokens": 436,
+      "total_input_context": 98106,
+      "bug_fixed": true,
+      "tests_pass": true
+    },
+    "arm_c_meta_proxy": {
+      "description": "Claude Code + 3-tool meta-proxy",
+      "num_turns": 4,
+      "duration_ms": 5128,
+      "cache_creation_tokens": 17237,
+      "cache_read_tokens": 77824,
+      "output_tokens": 374,
+      "total_input_context": 95061,
+      "bug_fixed": true,
+      "tests_pass": true
+    },
+    "comparison": {
+      "mcp50_vs_no_mcp_context_overhead": 1113,
+      "proxy_vs_no_mcp_context_overhead": -2724,
+      "proxy_vs_mcp50_context_reduction": 3837,
+      "proxy_saves_pct_vs_mcp50": 18.2
+    }
+  },
+  "model_calls": 3
+}

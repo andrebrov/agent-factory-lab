@@ -1,0 +1,16 @@
+{
+  "direct_50_tools": {
+    "tool_count": 50,
+    "schema_bytes": 116019,
+    "estimated_tokens": 29004
+  },
+  "meta_proxy_3_tools": {
+    "tool_count": 3,
+    "schema_bytes": 1428,
+    "estimated_tokens": 357
+  },
+  "reduction": {
+    "byte_reduction_pct": 98.8,
+    "token_reduction_pct": 98.8
+  }
+}

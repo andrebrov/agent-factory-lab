@@ -1,0 +1,37 @@
+{
+  "id": 170,
+  "title": "Stdio Meta-Tool MCP Proxy (mcp-slim Pattern) vs Direct 50-Tool MCP Server",
+  "batch": 51,
+  "date": "2026-12-25",
+  "sources": [
+    "https://x.com/MrGon134/status/2136179060774776920"
+  ],
+  "claim": "A zero-dependency stdio proxy wrapping an MCP server to expose 3 minimal meta-tools (search_tools, describe_tool, call_tool) instead of dumping 35-50 tool schemas (~9.6K+ tokens) into every turn reduces context overhead while maintaining full tool access.",
+  "tool_version": "Python 3.15, Node.js, Claude Code 2.1.352",
+  "hypothesis": "Wrapping a 50-tool MCP server behind a 3-tool stdio meta-proxy measurably reduces JSON schema byte size and estimated tokens exposed to the client, while maintaining 100% tool-call accuracy through the proxy layer. Real agent calls will show reduced input/cache tokens compared to direct 50-tool exposure.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Build a 50-tool MCP server + 3-tool meta-proxy. Measure schema bytes/tokens. Verify 5/5 routing cases."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": "2-3",
+      "arms": {
+        "arm_a_direct": "Claude Code with direct 50-tool MCP server via --strict-mcp-config",
+        "arm_b_proxy": "Claude Code with 3-tool meta-proxy wrapping the same 50-tool server"
+      },
+      "tasks": ["Single-tool-call coding/lookup task"],
+      "metrics": ["schema_bytes", "schema_tokens", "input_tokens", "cache_tokens", "tool_call_accuracy", "turns", "wall_time_s"]
+    }
+  },
+  "vs_exp_147": "Exp 147 compared 50-tool MCP vs no MCP. Here the worker keeps full access to all 50 tools behind a thin 3-tool stdio meta-proxy.",
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal, not statistically significant",
+    "50 synthetic tools — real MCP servers may have different schema complexity",
+    "Token estimates use 4 bytes/token heuristic",
+    "Claude Code MCP integration may add overhead not captured by schema measurement",
+    "Proxy adds latency for multi-step tool discovery (search -> describe -> call)"
+  ]
+}

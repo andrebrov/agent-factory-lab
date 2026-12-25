@@ -1,0 +1,32 @@
+{
+  "id": 172,
+  "title": "Live Rex Fleet In-Place Account-Swap Cycle & Session Resume Drill",
+  "batch": 51,
+  "date": "2026-12-25",
+  "sources": [
+    "https://x.com/doodlestein/status/2136316332643594360"
+  ],
+  "claim": "When swapping Claude Code accounts (e.g., quota/rate-limit rollover), cycle through active Rex sessions in-place: Ctrl-C exit each agent, resume the session, confirm any interactive history-copy prompt if present, and send a continuation prompt — without restarting the Rex server.",
+  "tool_version": "Rex, Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "A fleet-cycler script can safely exit, resume, and continue Claude Code sessions in active Rex panes without corrupting pane buffers, leaving orphaned processes, or requiring a full Rex server restart. Unlike Exp 139 (full stop/restore), this tests live in-place cycling.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Test fleet-cycler script against 3 throwaway Rex panes with mock interactive sessions on an isolated Rex server. Verify 3/3 clean exits, confirmation handling, resume, and continuation."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": 2,
+      "description": "Run a real Claude Code session with a canary fact, exit, resume via cycler, verify canary recall."
+    }
+  },
+  "vs_exp_139": "Exp 139 tested full rex server stop + rex server run --restore. This tests live in-place fleet cycling across multiple active panes without restarting the Rex server.",
+  "caveats_predeclared": [
+    "Isolated Rex server may not perfectly replicate live server behavior",
+    "Mock sessions use simple scripts, not real long-running Claude Code sessions",
+    "Ctrl-C exit timing is non-deterministic",
+    "N=1 for real agent verification",
+    "History-copy prompt behavior depends on Claude Code version and account state"
+  ]
+}

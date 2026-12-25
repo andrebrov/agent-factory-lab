@@ -1,0 +1,56 @@
+{
+  "experiment_id": 171,
+  "fixture": {
+    "bugs_planted": 3,
+    "total_tests": 6,
+    "edge_case_tests": [
+      "test_retry_respects_max",
+      "test_stats_includes_pending",
+      "test_drain_respects_limit"
+    ]
+  },
+  "arm_a_bloated": {
+    "description": "~464-line bloated CLAUDE.md with generic boilerplate",
+    "claude_md_lines": 464,
+    "claude_md_bytes": 12317,
+    "num_turns": 7,
+    "duration_ms": 10655,
+    "cache_creation_tokens": 26536,
+    "cache_read_tokens": 160815,
+    "output_tokens": 1160,
+    "total_cost_usd": 0.1338455,
+    "bugs_fixed": 3,
+    "tests_passed": "6/6",
+    "edge_cases_passed": "3/3"
+  },
+  "arm_b_minimal": {
+    "description": "4-line CLAUDE.md + 19-line verify.md",
+    "claude_md_lines": 4,
+    "verify_md_lines": 19,
+    "total_instruction_lines": 23,
+    "total_instruction_bytes": 575,
+    "num_turns": 5,
+    "duration_ms": 8204,
+    "cache_creation_tokens": 22658,
+    "cache_read_tokens": 143102,
+    "output_tokens": 871,
+    "total_cost_usd": 0.1136722,
+    "bugs_fixed": 3,
+    "tests_passed": "6/6",
+    "edge_cases_passed": "3/3"
+  },
+  "comparison": {
+    "instruction_lines_reduction": "464 -> 23 (95% fewer lines)",
+    "instruction_bytes_reduction": "12,317 -> 575 (95.3% fewer bytes)",
+    "cache_creation_reduction": 3878,
+    "cache_creation_reduction_pct": 14.6,
+    "cache_read_reduction": 17713,
+    "cache_read_reduction_pct": 11.0,
+    "output_token_reduction": 289,
+    "turn_reduction": 2,
+    "wall_time_reduction_ms": 2451,
+    "cost_reduction_usd": 0.020173,
+    "quality_difference": "None \u2014 both fixed all 3 bugs and passed 6/6 tests including all 3 edge cases"
+  },
+  "model_calls": 2
+}

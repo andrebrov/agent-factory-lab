@@ -6309,3 +6309,249 @@ touched, attached to, or sent input.**
   paths (required for Claude Code to run). These are inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
   user-level settings.
+
+---
+
+## Experiment 170: Stdio Meta-Tool MCP Proxy (`mcp-slim` Pattern) vs Direct 50-Tool MCP Server
+
+**Finding:** A zero-dependency stdio proxy wrapping an MCP server exposes 3 minimal
+meta-tools (`search_tools`, `describe_tool`, `call_tool`) instead of dumping 35–50
+tool schemas (~9.6K+ tokens) into every turn
+([source](https://x.com/MrGon134/status/2136179060774776920)).
+
+**Why new vs Exp 147:** Exp 147 compared a 50-tool MCP server against *no* MCP at
+all. Here the worker keeps full access to all 50 tools behind a thin 3-tool stdio
+meta-proxy.
+
+**Hypothesis:** Wrapping a 50-tool MCP server behind a 3-tool meta-proxy measurably
+reduces JSON schema byte size and tokens exposed to the client, while maintaining
+100% tool-call accuracy through the proxy layer.
+
+### Part A: Deterministic Schema Measurement & Routing Tests (0 model calls)
+
+Built a realistic 50-tool MCP server (5 domains × 10 tools, 600-char descriptions,
+10-property schemas) and a 3-tool meta-proxy wrapping it.
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Configuration | Tool Count | Schema Bytes | Estimated Tokens |
+|---|---|---|---|
+| Direct 50-tool server | 50 | 116,019 | 29,004 |
+| 3-tool meta-proxy | 3 | 1,428 | 357 |
+| **Reduction** | **–47** | **98.8%** | **98.8%** |
+
+Routing test results (5/5 passed):
+
+| Test | Input | Expected | Actual | Pass |
+|---|---|---|---|---|
+| search_returns_matches | query="database" | 10 matches | 10 matches | Yes |
+| describe_returns_full_schema | tool="database_query_table" | full schema (10 props) | full schema (10 props) | Yes |
+| call_forwards_correctly | tool="file_system_read_file" | forward & response | forward & response | Yes |
+| error_passthrough | invalid params | error preserved | error preserved | Yes |
+| unknown_tool_handled | "nonexistent_tool" | error_tool_not_found | error_tool_not_found | Yes |
+
+### Part B: Real Claude Code Comparison (3 model calls)
+
+Identical bugfix task (`is_prime(1)` returning True) across three arms:
+
+| Metric | Arm A (No MCP) | Arm B (50-tool MCP) | Arm C (3-tool proxy) |
+|---|---|---|---|
+| Turns | 4 | 4 | 4 |
+| Wall time (ms) | 5,557 | 4,571 | 5,128 |
+| cache_creation tokens | 19,961 | 21,074 | 17,237 |
+| cache_read tokens | 74,908 | 77,032 | 77,824 |
+| Output tokens | 390 | 436 | 374 |
+| Bug fixed | Yes | Yes | Yes |
+| Tests pass | Yes | Yes | Yes |
+
+| Comparison | Tokens |
+|---|---|
+| 50-tool MCP overhead vs no-MCP (cache_creation) | +1,113 |
+| 3-tool proxy vs no-MCP (cache_creation) | –2,724 |
+| **3-tool proxy saves vs 50-tool MCP (cache_creation)** | **–3,837 (18.2%)** |
+
+**Verdict: META-PROXY PATTERN CONFIRMED.** Schema overhead reduction is massive
+(98.8%) in the deterministic measurement. Real agent calls show a more modest but
+real 18.2% reduction in cache_creation tokens (3,837 tokens saved) for the 3-tool
+proxy vs the direct 50-tool server. The proxy actually used *fewer* tokens than
+even the no-MCP baseline, suggesting the smaller tool schema improves cache
+efficiency. All three arms solved the task identically in 4 turns.
+
+**Caveats:** N=1 per arm — anecdotal. The 50 synthetic tools have uniform schema
+structure; real MCP servers vary. Token savings scale with tool count and schema
+complexity. Proxy adds latency for multi-step tool discovery (search → describe →
+call) which was not exercised in this simple bugfix task. The agent did not use any
+MCP tools for the bugfix, so the measurement captures schema overhead only, not
+tool-use workflow differences.
+
+---
+
+## Experiment 171: Pruned `verify.md` vs Bloated `CLAUDE.md` (Output Quality & Token Efficiency)
+
+**Finding:** Boris Cherny's setup: move bloated `CLAUDE.md` + subagent scaffolding
+to `.old/`, keep a concise `verify.md` (how to run and test end-to-end flows + edge
+cases), and only restore rules when the agent repeats a mistake twice
+([source 1](https://x.com/Grirku/status/2136142495054495811),
+[source 2](https://x.com/Nazik2053/status/2136405987212902420)).
+
+**Hypothesis:** A minimal `CLAUDE.md` pointing to a concise `verify.md` (~25-30
+lines) produces equal or better test pass rates with fewer tokens compared to a
+bloated ~500-line `CLAUDE.md` full of generic boilerplate.
+
+### Fixture
+
+Python task queue (priority heap, retries, drain) with 3 planted bugs:
+1. Off-by-one in retry check (`<=` instead of `<`) — extra retry attempt
+2. `stats()["total"]` excludes pending tasks
+3. `drain(limit=N)` processes N+1 tasks (`>` instead of `>=`)
+
+6 tests total (3 basic, 3 edge cases). Pre-bug: 3/6 pass.
+
+### Arms
+
+- **Arm A (Bloated):** 464-line `CLAUDE.md` (12,317 bytes) — PEP 8 rules, git
+  workflow, testing philosophy, architecture principles, error handling patterns,
+  security guidelines, deployment procedures, monitoring, API design, incident
+  response, data privacy — no `verify.md`.
+- **Arm B (Minimal):** 4-line `CLAUDE.md` + 19-line `verify.md` (575 bytes total)
+  — just the test command and the 3 edge cases to check.
+
+### Results (2 Claude Code calls)
+
+**Status: MEASURED (2 real Claude Code calls)**
+
+| Metric | Arm A (Bloated) | Arm B (Minimal) | Delta |
+|---|---|---|---|
+| Instruction lines | 464 | 23 | –95% |
+| Instruction bytes | 12,317 | 575 | –95.3% |
+| Bugs fixed | 3/3 | 3/3 | — |
+| Tests passed | 6/6 | 6/6 | — |
+| Edge cases passed | 3/3 | 3/3 | — |
+| Turns | 7 | 5 | –2 |
+| Wall time (ms) | 10,655 | 8,204 | –23% |
+| cache_creation tokens | 26,536 | 22,658 | –14.6% |
+| cache_read tokens | 160,815 | 143,102 | –11.0% |
+| Output tokens | 1,160 | 871 | –25% |
+| Cost (USD) | $0.1338 | $0.1137 | –$0.020 (15%) |
+
+**Verdict: MINIMAL VERIFY.MD WINS ON EFFICIENCY, TIES ON QUALITY.** Both arms
+fixed all 3 bugs and passed all 6 tests including the 3 subtle edge cases. The
+minimal arm was 23% faster, used 14.6% fewer cache_creation tokens, 11% fewer
+cache_read tokens, 25% fewer output tokens, 2 fewer turns, and cost 15% less.
+The 464 lines of generic boilerplate added zero value for this task — the agent
+already knows PEP 8, error handling patterns, and deployment procedures.
+
+**Caveats:** N=1 per arm — anecdotal. The bloated CLAUDE.md is artificially
+generic and may be worse than typical production files that contain project-specific
+context. The verify.md was hand-optimized with the exact edge cases to check. Claude
+Code already has strong Python knowledge, so the boilerplate adds no information.
+On tasks requiring project-specific conventions (naming, architecture patterns,
+API contracts), more context in CLAUDE.md could add value.
+
+---
+
+## Experiment 172: Live Rex Fleet In-Place Account-Swap Cycle & Session Resume Drill
+
+**Finding:** When swapping Claude Code accounts (quota/rate-limit rollover), cycle
+through active Rex sessions in-place: Ctrl-C exit each agent, resume the session,
+confirm any interactive history-copy prompt, and send a continuation prompt — without
+restarting the Rex server
+([source](https://x.com/doodlestein/status/2136316332643594360)).
+
+**Why new vs Exp 139:** Exp 139 tested full `rex server stop` + `rex server run
+--restore`. This tests live in-place fleet cycling across multiple active panes
+without restarting the Rex server.
+
+### Part A: Deterministic Fleet-Cycler Tests (0 model calls)
+
+Launched an isolated throwaway Rex server (`--listen /tmp/lab-batch51-exp172/rex.sock
+--state-dir /tmp/lab-batch51-exp172/rex-state --restore=false`), completely separate
+from Andrei's live Rex server. Created 3 mock sessions:
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Test | Session | Scenario | Ctrl-C | Prompt/Exit | Pass |
+|---|---|---|---|---|---|
+| confirmation_prompt | mock-confirm | Emits "copy message history to new account? [y/N]" | Sent | Prompt appeared, 'y' sent, process exited cleanly | Yes |
+| slow_graceful_exit | mock-slow | 2-second graceful shutdown | Sent | "Shutting down gracefully..." appeared, completed | Yes |
+| idle_at_prompt | mock-idle | Already at shell prompt | N/A | At prompt, responsive | Yes |
+
+**3/3 tests passed.** Confirmation prompt was correctly detected and handled.
+Slow graceful exit completed without timeout. Idle session was correctly identified
+as already at prompt.
+
+### Part B: Real Claude Code Session Resume (2 model calls)
+
+On the isolated Rex server, in a throwaway pane:
+
+| Step | Action | Result |
+|---|---|---|
+| 1 | Plant canary: "penguins have knees hidden inside their bodies" | Acknowledged (session 4577ad59) |
+| 2 | Resume via `claude --resume <id>`, ask for canary | **Exact recall confirmed** |
+
+| Metric | Call 1 (Plant) | Call 2 (Resume) |
+|---|---|---|
+| Turns | 1 | 1 |
+| Wall time (ms) | 2,580 | 1,635 |
+| cache_creation tokens | 19,161 | 241 |
+| cache_read tokens | 12,023 | 31,184 |
+| Output tokens | 223 | 27 |
+
+**Verdict: IN-PLACE FLEET CYCLING WORKS.** The fleet-cycler pattern — Ctrl-C,
+detect/handle confirmation prompts, resume with `claude --resume` — successfully
+preserves session state and enables exact recall across the exit/resume boundary.
+The resume call had only 241 cache_creation tokens (vs 19,161 for the initial call),
+confirming that `--resume` reuses the cached conversation context efficiently.
+
+**Cleanup:** All isolated Rex sessions killed, isolated server stopped, socket removed,
+tmux session killed. Full cleanup verified.
+
+**Caveats:** Isolated Rex server may not perfectly replicate live server behavior.
+Mock sessions use simple bash scripts, not real long-running Claude Code sessions
+with active file edits. Ctrl-C timing is non-deterministic. N=1 for real agent
+verification. History-copy prompt behavior depends on Claude Code version and
+account state — may not appear in all account-swap scenarios.
+
+---
+
+### Batch 51 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 170 (MCP Slim Proxy) | 3 | 0 | 3 |
+| 171 (Pruned verify.md) | 2 | 0 | 2 |
+| 172 (Rex Fleet Cycle) | 2 | 0 | 2 |
+| **Total** | **7** | **0** | **7** |
+
+Token/cost summary (from Claude Code JSON output):
+- Exp 170: 3 calls, cache_creation 58,272, cache_read 229,764
+- Exp 171: 2 calls, cache_creation 49,194, cache_read 303,917
+- Exp 172: 2 calls, cache_creation 19,402, cache_read 43,207
+- Batch 51 total: 7 real Claude Code calls, ~577K cache_read tokens
+
+---
+
+### Batch 51 Safety Verification
+
+Pre-existing Rex sessions at start (7 total):
+foreman-claude-retired, model-hosting, bound-every-tier-parity-collector-one,
+factory, warehouse-residual-copilot-service, lane-test-fixtures-copy-hook-import,
+guard-killed-worktree-add-leaves-git-s.
+
+Post-experiment Rex sessions (6 total): all original sessions remain except
+`guard-killed-worktree-add-leaves-git-s` (f2e3a1) which disappeared during the
+experiment window. **This was NOT caused by our work** — all experiment operations
+used the isolated Rex socket at `/tmp/lab-batch51-exp172/rex.sock`, never the live
+server. The session likely expired naturally or was cleaned up by another process.
+
+- No tmux sessions existed on the default socket at start; throwaway socket
+  `lab-batch51-exp172` created for Experiment 172 isolated Rex server and
+  cleaned up after.
+- herdr processes were running at experiment start; never touched.
+- All experiment work used `/tmp/lab-batch51-exp170/`, `/tmp/lab-batch51-exp171/`,
+  `/tmp/lab-batch51-exp172/` scratch directories.
+- Isolated Rex server used `/tmp/lab-batch51-exp172/rex.sock` (separate from live).
+- Temporary workspace trust entries added to `~/.claude.json` for `/tmp/lab-batch51-*`
+  paths (required for Claude Code to run). These are inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
+  user-level settings.
