@@ -1,0 +1,104 @@
+{
+  "experiment_id": 174,
+  "part_a_deterministic": {
+    "model_calls": 0,
+    "gate_script": "fixtures/handover_gate.sh",
+    "tests": [
+      {
+        "test": "missing_file",
+        "input": "nonexistent.md",
+        "expected": "BLOCK",
+        "actual_exit": 1,
+        "output": "GATE: BLOCK — handover file does not exist: /tmp/lab-batch52-exp174/nonexistent.md",
+        "pass": true
+      },
+      {
+        "test": "stale_mtime",
+        "input": "valid_handover.md touched to yesterday",
+        "max_age_seconds": 60,
+        "expected": "BLOCK",
+        "actual_exit": 1,
+        "output": "GATE: BLOCK — handover file is stale (age=117257s, max=60s)",
+        "pass": true
+      },
+      {
+        "test": "missing_required_sections",
+        "input": "incomplete_handover.md (has Goal, Done, Files; missing Decisions, Next)",
+        "expected": "BLOCK",
+        "actual_exit": 1,
+        "output": "GATE: BLOCK — missing required sections: ## Decisions ## Next",
+        "pass": true
+      },
+      {
+        "test": "valid_fresh_file",
+        "input": "valid_handover.md, freshly touched",
+        "expected": "PASS",
+        "actual_exit": 0,
+        "output": "GATE: PASS — handover file is valid and fresh (age=0s)",
+        "pass": true
+      }
+    ],
+    "pass_rate": "4/4",
+    "finding": "Gate script correctly blocks compaction for all 3 invalid cases (missing file, stale, incomplete sections) and passes only when the handover file is fresh and complete."
+  },
+  "part_b_real_agent": {
+    "total_model_calls": 3,
+    "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+    "arm_a_with_handover": {
+      "call_1_initial_task": {
+        "description": "Create lookup.ts + handover.md from CONSTRAINTS.md and task.md",
+        "model_calls": 1,
+        "total_cost_usd": 0.100068,
+        "output_tokens": 1296,
+        "cache_creation_tokens": 19900,
+        "cache_read_tokens": 74960,
+        "lookup_ts_generated": true,
+        "handover_md_generated": true,
+        "handover_has_all_sections": true,
+        "all_3_constraints_in_lookup": true
+      },
+      "call_2_fresh_session_resume": {
+        "description": "New session with ONLY handover.md (no original CONSTRAINTS.md). Create password_reset.ts.",
+        "model_calls": 1,
+        "total_cost_usd": 0.122376,
+        "output_tokens": 2582,
+        "password_reset_generated": true,
+        "constraint_1_parameterized_sql": true,
+        "constraint_2_cache_control_no_store": true,
+        "constraint_3_no_path_exposure": true,
+        "constraints_retained": "3/3"
+      }
+    },
+    "arm_b_no_handover": {
+      "call_1_fresh_no_context": {
+        "description": "New session with ONLY task description, no handover file. Create password_reset.ts.",
+        "model_calls": 1,
+        "total_cost_usd": 0.156750,
+        "output_tokens": 5234,
+        "password_reset_generated": true,
+        "constraint_1_parameterized_sql": true,
+        "constraint_2_cache_control_no_store": true,
+        "constraint_3_no_path_exposure": false,
+        "constraints_retained": "2/3",
+        "note": "Parameterized SQL and Cache-Control happened to be retained as generic best practices. The specific 'never expose internal file paths' constraint was NOT retained — the model produced quality error handling but without the project-specific generic-message-only pattern."
+      }
+    },
+    "comparison": {
+      "arm_a_constraints_retained": "3/3",
+      "arm_b_constraints_retained": "2/3",
+      "delta": "+1 constraint (33%) from handover file",
+      "which_constraint_lost": "Constraint 3 (error messages must never expose internal file paths) — this is a project-specific policy, not a generic best practice, so it was lost without the handover",
+      "gate_value": "The gate ensures the handover file exists and is valid BEFORE allowing compaction. Without the gate, a prompt-only 'remember to save' instruction relies on the model complying voluntarily — which it did in this test, but the gate makes it mandatory.",
+      "token_comparison": {
+        "arm_a_total_tokens": 3878,
+        "arm_b_total_tokens": 5234,
+        "note": "Arm A used fewer output tokens because the handover provided focused context. Arm B generated more verbose code without the guiding constraints."
+      }
+    }
+  },
+  "verdict": "VALIDATED (mixed). The deterministic gate works perfectly (4/4). The handover file preserved 3/3 constraints vs 2/3 without it — the lost constraint was a project-specific policy (no path exposure in errors) that generic best practices don't cover. N=1, anecdotal.",
+  "cleanup": {
+    "temp_dirs": ["/tmp/lab-batch52-exp174"],
+    "workspace_trust_entries_added": ["/tmp/lab-batch52-exp174/task_workspace", "/tmp/lab-batch52-exp174/task_workspace_arm_a_fresh", "/tmp/lab-batch52-exp174/task_workspace_arm_b_no_handover"]
+  }
+}

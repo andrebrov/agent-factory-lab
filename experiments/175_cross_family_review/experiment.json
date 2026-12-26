@@ -1,0 +1,44 @@
+{
+  "id": 175,
+  "title": "Cross-Family Review (Claude Code + Codex) + Deterministic Edge-Case Script vs. Same-Model Duplicate Reviewers",
+  "batch": 52,
+  "date": "2026-12-26",
+  "sources": [
+    "https://x.com/yeemio/status/2136637744428487104"
+  ],
+  "claim": "Three copies of the same model rubber-stamp the same bug. Mixing model families (Claude + Codex) + adding a deterministic edge-case script catches shared blind spots. Shared misses across both families point to a fuzzy spec.",
+  "tool_version": "Claude Code 2.1.352 (claude-sonnet-5-5), Codex 0.177.4 (codex-mini), bash 5.2",
+  "hypothesis": "Cross-family review (1 Claude Code + 1 Codex) finds more bugs than same-family duplicate review (2x Claude Code). Adding a deterministic edge-case script catches issues both models miss. The clean control diff has a low false-positive rate.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Create 4 fixture diffs with planted bugs (boundary, timezone/null, idempotency, clean control). Write a deterministic edge-case checker script. Verify the script catches the planted bugs."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": "4-6",
+      "arms": {
+        "arm_a_same_family": "2 independent Claude Code review passes on each diff",
+        "arm_b_cross_family": "1 Claude Code + 1 Codex review pass on each diff",
+        "arm_c_cross_plus_script": "Cross-family + deterministic edge-case script"
+      },
+      "fixture_diffs": [
+        "diff_1_boundary: off-by-one in pagination (items[0:limit] vs items[0:limit+1])",
+        "diff_2_null_handling: null check missing before .toLowerCase() on optional field",
+        "diff_3_idempotency: retry logic without idempotency key (duplicate side effects)",
+        "diff_4_clean_control: correct implementation, no bugs (false-positive test)"
+      ],
+      "metrics": ["bugs_found_per_arm", "shared_blind_spots", "false_positive_rate", "total_model_calls", "wall_time_s"]
+    }
+  },
+  "vs_exp_136": "Exp 136 tested a single reviewer on fixture diffs. Here we test 2x same-family review vs cross-family review vs cross-family + deterministic script on 4 diffs.",
+  "caveats_predeclared": [
+    "N=1 per model per diff — anecdotal, not statistically significant",
+    "Planted bugs are intentionally subtle but may still be obvious to frontier models",
+    "Same-family uses only Claude Code; ideal test would also include 2x Codex",
+    "Codex (codex-mini) may have different review capabilities than full Codex",
+    "Deterministic script checks specific patterns, not all possible bugs",
+    "Models run in --print mode (no file writes), may affect review depth"
+  ]
+}

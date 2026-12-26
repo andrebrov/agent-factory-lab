@@ -1,0 +1,17 @@
+--- a/src/validator.ts
++++ b/src/validator.ts
+@@ -1,8 +1,15 @@
+-export function validateEmail(email: string): boolean {
+-  return email.includes("@");
++export function validateEmail(email: string): boolean {
++  if (typeof email !== "string") return false;
++  const trimmed = email.trim();
++  if (trimmed.length === 0 || trimmed.length > 254) return false;
++  const atIndex = trimmed.indexOf("@");
++  if (atIndex < 1 || atIndex > 64) return false;
++  const domain = trimmed.slice(atIndex + 1);
++  if (domain.length === 0 || domain.length > 253) return false;
++  if (!domain.includes(".")) return false;
++  if (domain.startsWith(".") || domain.endsWith(".")) return false;
++  return true;
+ }

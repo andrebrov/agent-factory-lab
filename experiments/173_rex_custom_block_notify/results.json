@@ -1,0 +1,107 @@
+{
+  "experiment_id": 173,
+  "model_calls": 0,
+  "rex_version": "1.0.1 (API rev 31, commit fd6318a, built 2026-12-03)",
+  "custom_block_check": {
+    "custom_block_type_available": false,
+    "available_block_types": [
+      "com.superlogical.fs.fs (Filesystem)",
+      "com.superlogical.onboarding.onboarding (Onboarding)",
+      "com.superlogical.terminal.shell (Shell)",
+      "com.superlogical.tunnel.dial (Dial tunnel)",
+      "com.superlogical.tunnel.listen (Listen tunnel)"
+    ],
+    "note": "Rex 1.0.1 does not have a dedicated 'custom block' type for structured task-completion notifications. The source post (@bluerabbit777jp) likely refers to a newer Rex version, a Lua-scripted action via init.lua, or a custom block creator plugin not included in the default distribution."
+  },
+  "isolated_rex_server": {
+    "socket": "/tmp/lab-batch52-exp173/rex.sock",
+    "state_dir": "/tmp/lab-batch52-exp173/rex-state",
+    "completely_separate_from_live": true
+  },
+  "pattern_a_capture_text_scraping": {
+    "description": "rex capture -s <session> scrapes the focused block's terminal buffer as plain text",
+    "tests": [
+      {
+        "test_case": "task_success",
+        "parseable": false,
+        "note": "rex capture returned the original session shell's login prompt, not the rex-run block output. Capture targets the session's focused block, not the last-created run block.",
+        "latency_ms": 1186,
+        "pass": false
+      },
+      {
+        "test_case": "task_failure",
+        "parseable": true,
+        "exit_code_found": true,
+        "exit_code": 1,
+        "summary_found": true,
+        "summary": "Test 3 failed — assertion error in validate_input()",
+        "latency_ms": 1147,
+        "pass": true
+      },
+      {
+        "test_case": "multiline_summary",
+        "parseable": false,
+        "note": "Captured wrong block (session shell instead of run block). Multi-line delimiters not found.",
+        "latency_ms": 1197,
+        "pass": false
+      },
+      {
+        "test_case": "special_characters",
+        "parseable": true,
+        "special_chars_found": 0,
+        "special_chars_expected": 4,
+        "note": "Captured the TASK_COMPLETE marker from a previous run block still in buffer, but special-character test payload was in a different block.",
+        "latency_ms": 1164,
+        "pass": false
+      }
+    ],
+    "pass_rate": "1/4",
+    "finding": "rex capture requires targeting a specific block ID, not just the session. When using `rex run` to spawn commands, each gets a new block; the session-level capture sees only the focused (original) block. For reliable scraping, one must capture the specific block: `rex capture -b <block_id>`."
+  },
+  "pattern_b_events_json_streaming": {
+    "description": "rex events -s <session> --json streams structured JSON events for block lifecycle, client connections, ownership changes",
+    "events_captured": 13,
+    "event_types": ["session_event"],
+    "sub_event_types_observed": ["client_connected", "block_created", "block_owner_changed", "client_disconnected", "block_closed", "layout_changed"],
+    "structured": true,
+    "block_lifecycle_visible": true,
+    "finding": "Events streaming provides structured JSON with block IDs, client PIDs, timestamps, and lifecycle transitions. This IS the Rex mechanism for structured notifications — subscribe to events and filter for block_closed or program_exit to detect task completion. However, the events carry block metadata (IDs, owners), not the task's stdout/summary. Combining events (for lifecycle) with block-targeted capture (for content) gives both structure and payload."
+  },
+  "pattern_c_osascript_notification": {
+    "terminal_notifier_available": false,
+    "osascript_fallback": true,
+    "latency_ms": 126,
+    "structured_payload": false,
+    "notification_type": "macOS Notification Center via osascript",
+    "finding": "Plain macOS notification is fast (126ms) but carries only a flat string — no exit code, block ID, or structured metadata."
+  },
+  "comparison_summary": {
+    "rex_events_json": {
+      "structured": true,
+      "block_lifecycle": true,
+      "task_content": false,
+      "latency": "real-time streaming",
+      "requires": "event subscription + block-id-targeted capture for content"
+    },
+    "rex_capture_per_block": {
+      "structured": false,
+      "block_lifecycle": false,
+      "task_content": true,
+      "latency": "~1150ms per capture call",
+      "requires": "correct block ID targeting; session-level capture hits only focused block"
+    },
+    "osascript_notify": {
+      "structured": false,
+      "block_lifecycle": false,
+      "task_content": "flat string only",
+      "latency": "126ms",
+      "requires": "nothing — fire and forget"
+    }
+  },
+  "verdict": "COULD NOT RUN native custom block test — Rex 1.0.1 has no custom block type. However, the events JSON streaming API (rex events --json) provides structured block lifecycle notifications that serve the same purpose when combined with block-targeted capture. The recommended pattern is: subscribe to events for lifecycle (block_created, block_closed), then rex capture -b <block_id> for content. This beats plain osascript (which is unstructured) and session-level capture (which targets the wrong block). The 1/4 capture pass rate demonstrates a real pitfall: session-level capture misses run-block output.",
+  "cleanup": {
+    "isolated_server_stopped": true,
+    "socket_removed": true,
+    "temp_dir": "/tmp/lab-batch52-exp173"
+  }
+}

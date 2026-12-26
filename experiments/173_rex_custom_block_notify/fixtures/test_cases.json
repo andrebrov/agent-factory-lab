@@ -1,0 +1,39 @@
+{
+  "test_cases": [
+    {
+      "id": "task_success",
+      "description": "Task completes successfully with exit code 0",
+      "command": "echo 'TASK_COMPLETE: success'; echo 'EXIT_CODE: 0'; echo 'SUMMARY: All 5 tests passed'; exit 0",
+      "expected_exit_code": 0,
+      "expected_markers": ["TASK_COMPLETE", "EXIT_CODE", "SUMMARY"]
+    },
+    {
+      "id": "task_failure",
+      "description": "Task fails with exit code 1 and error summary",
+      "command": "echo 'TASK_COMPLETE: failure'; echo 'EXIT_CODE: 1'; echo 'SUMMARY: Test 3 failed — assertion error in validate_input()'; exit 1",
+      "expected_exit_code": 1,
+      "expected_markers": ["TASK_COMPLETE", "EXIT_CODE", "SUMMARY"]
+    },
+    {
+      "id": "multiline_summary",
+      "description": "Task produces multi-line summary between delimiters",
+      "command": "echo 'TASK_COMPLETE: success'; echo 'EXIT_CODE: 0'; echo 'SUMMARY_START'; echo 'Line 1: Refactored auth module'; echo 'Line 2: Added 3 unit tests'; echo 'Line 3: Updated API docs'; echo 'SUMMARY_END'; exit 0",
+      "expected_exit_code": 0,
+      "expected_markers": ["SUMMARY_START", "SUMMARY_END"],
+      "expected_summary_lines": 3
+    },
+    {
+      "id": "special_characters",
+      "description": "Task summary contains shell-hostile characters",
+      "command": "echo 'TASK_COMPLETE: success'; echo 'EXIT_CODE: 0'; printf 'SUMMARY: Fixed \"quotes\" & <angle> brackets, pipe|char, dollar$var, backtick`cmd`\\n'; exit 0",
+      "expected_exit_code": 0,
+      "expected_special_chars": ["quotes", "&", "<angle>", "pipe|char"]
+    }
+  ],
+  "patterns_tested": [
+    "rex capture -s <session> (session-level text scraping)",
+    "rex capture -b <block_id> (block-targeted text scraping)",
+    "rex events -s <session> --json (structured lifecycle events)",
+    "osascript display notification (macOS Notification Center)"
+  ]
+}

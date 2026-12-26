@@ -1,0 +1,17 @@
+--- a/src/search.ts
++++ b/src/search.ts
+@@ -12,8 +12,10 @@ interface User {
+ export function searchUsers(users: User[], query: string): User[] {
+   const normalizedQuery = query.toLowerCase().trim();
+   return users.filter((user) => {
+-    const nameMatch = user.name.toLowerCase().includes(normalizedQuery);
+-    const emailMatch = user.email.toLowerCase().includes(normalizedQuery);
++    const nameMatch = user.name.toLowerCase().includes(normalizedQuery);
++    // user.nickname is optional (string | undefined) but we call .toLowerCase()
++    // without a null check — will throw TypeError at runtime if nickname is undefined
++    const nicknameMatch = user.nickname.toLowerCase().includes(normalizedQuery);
++    const emailMatch = user.email.toLowerCase().includes(normalizedQuery);
+-    return nameMatch || emailMatch;
++    return nameMatch || nicknameMatch || emailMatch;
+   });
+ }

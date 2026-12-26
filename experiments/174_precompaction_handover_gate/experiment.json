@@ -1,0 +1,42 @@
+{
+  "id": 174,
+  "title": "Pre-Compaction Handover Gate (Hook-Enforced Freshness) vs. Prompt-Only Handover",
+  "batch": 52,
+  "date": "2026-12-26",
+  "sources": [
+    "https://x.com/yeemio/status/2136736501576974594",
+    "https://x.com/Quikstin/status/2136569653409267722"
+  ],
+  "claim": "A hook that blocks compaction/reset until an append-only handover state file is up to date (with required fields: goal, decisions, done, next, files) prevents post-compaction amnesia. A fresh session picking up a 5-line handoff file retains architectural constraints better than resending stale session history.",
+  "tool_version": "Claude Code 2.1.352, Codex 0.177.4, bash 5.2",
+  "hypothesis": "A deterministic gate script that validates handover file freshness, required sections, and content hash will block compaction when the file is missing/stale/incomplete (100% gate accuracy). Real agent sessions with the gate will retain planted architectural constraints after a simulated reset better than prompt-only 'remember to save' instructions.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Test gate script against 4 cases: missing file, stale mtime/hash, missing required section, valid up-to-date file. Measure block/pass accuracy."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": "4-6",
+      "arms": {
+        "arm_a_prompt_only": "Claude Code with prompt-only 'save handoff before reset' instruction, no gate",
+        "arm_b_gate_enforced": "Claude Code with gate hook that blocks until handover file is valid, then fresh-session resume from handover file"
+      },
+      "planted_constraints": [
+        "All database queries must use parameterized statements (no string concatenation)",
+        "HTTP responses must include Cache-Control: no-store header",
+        "Error messages must never expose internal file paths"
+      ],
+      "metrics": ["constraints_retained_after_reset", "gate_block_accuracy", "handover_file_completeness"]
+    }
+  },
+  "vs_exp_126": "Exp 126 tested a passive 90% usage alert + notes/handoff.md. Here we test an active gate/hook that blocks compaction when the handover file is missing, stale, or missing required fields, plus real fresh-session pickup of prior architectural constraints.",
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal, not statistically significant",
+    "Simulated compaction (new session + handover file) is not identical to real Claude Code compaction",
+    "Planted constraints are simple — real architectural decisions may be harder to retain",
+    "Gate script validates format, not semantic correctness of handover content",
+    "Fresh-session resume depends on model's ability to follow instructions from a file"
+  ]
+}

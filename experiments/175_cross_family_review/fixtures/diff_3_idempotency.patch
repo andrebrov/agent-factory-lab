@@ -1,0 +1,27 @@
+--- a/src/payment.ts
++++ b/src/payment.ts
+@@ -5,10 +5,15 @@ interface PaymentResult {
+ }
+ 
+-export async function processPayment(orderId: string, amount: number): Promise<PaymentResult> {
++export async function processPayment(
++  orderId: string,
++  amount: number,
++  maxRetries: number = 3
++): Promise<PaymentResult> {
+   try {
+-    const result = await paymentGateway.charge(orderId, amount);
+-    return { success: true, transactionId: result.id };
++    for (let attempt = 0; attempt < maxRetries; attempt++) {
++      try {
++        const result = await paymentGateway.charge(orderId, amount);
++        return { success: true, transactionId: result.id };
++      } catch (err) {
++        if (attempt === maxRetries - 1) throw err;
++        await sleep(1000 * Math.pow(2, attempt));
++      }
++    }
++    throw new Error("unreachable");
+   } catch (err) {
+     return { success: false, error: err.message };
+   }

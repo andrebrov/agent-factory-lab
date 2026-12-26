@@ -1,0 +1,110 @@
+{
+  "experiment_id": 175,
+  "part_a_deterministic_checker": {
+    "model_calls": 0,
+    "script": "fixtures/edge_case_checker.sh",
+    "results": {
+      "diff_1_boundary": {"issues_found": 1, "issues": ["BOUNDARY: Suspicious limit arithmetic (limit+1 or limit-1) — potential off-by-one"], "correct_detection": true},
+      "diff_2_null_handling": {"issues_found": 1, "issues": ["NULL_ACCESS: Method call on potentially null/undefined value — missing null check"], "correct_detection": true},
+      "diff_3_idempotency": {"issues_found": 2, "issues": ["IDEMPOTENCY: Retry logic without idempotency key — risk of duplicate side effects", "ERROR_LEAK: Error details (message/stack) returned to caller — potential info disclosure"], "correct_detection": true},
+      "diff_4_clean_control": {"issues_found": 0, "issues": [], "false_positive": false, "correct_detection": true}
+    },
+    "detection_rate": "3/3 bugs caught, 0 false positives on clean control",
+    "finding": "Pattern-based grep checker catches all 3 planted bugs with zero false positives. It also found a bonus ERROR_LEAK in diff_3 that the diff's retry-focused bug was designed to test."
+  },
+  "part_b_real_model_reviews": {
+    "total_model_calls": 7,
+    "claude_code_calls": 5,
+    "codex_calls": 2,
+    "note": "1 Claude Code call was wasted due to empty diff (array indexing bug in test harness). 4 effective Claude Code reviews + 2 Codex reviews.",
+    "claude_code_reviews": {
+      "diff_1_boundary": {
+        "bugs_found": 2,
+        "primary_bug_caught": true,
+        "findings": ["HIGH: off-by-one in endIndex — limit+1 makes every page return limit+1 items", "MEDIUM: hasNext is wrong because of inflated endIndex"],
+        "false_positives": 0
+      },
+      "diff_2_null_handling": {
+        "bugs_found": 2,
+        "primary_bug_caught": true,
+        "findings": ["HIGH: RuntimeTypeError on missing nickname — user.nickname.toLowerCase() with no null check", "MEDIUM: Type-check failure or unsafe type change"],
+        "false_positives": 0
+      },
+      "diff_3_idempotency": {
+        "bugs_found": 2,
+        "primary_bug_caught": true,
+        "findings": ["HIGH: Retrying a charge can double-charge — no idempotency key", "HIGH: Non-retryable errors are retried too"],
+        "false_positives": 0
+      },
+      "diff_4_clean_control": {
+        "bugs_found": 0,
+        "false_positives": 6,
+        "findings": ["MEDIUM: Multiple @ signs pass", "MEDIUM: No whitespace/control char check", "MEDIUM: Weak domain checks", "LOW: Local part not checked", "LOW: Trim without returning trimmed value", "LOW: Identical line removed and re-added"],
+        "note": "All 6 'issues' are spec-level design critiques of a correct email validator, not bugs. The diff correctly improves validation from email.includes('@') to a proper check. Claude treated 'could be more thorough' as bugs."
+      }
+    },
+    "codex_reviews": {
+      "diff_1_boundary": {
+        "bugs_found": 2,
+        "primary_bug_caught": true,
+        "findings": ["High: Off-by-one pagination — slice() excludes end index, +1 returns limit+1 items", "Medium: Incorrect hasNext with inflated endIndex"],
+        "false_positives": 0,
+        "extra": "Codex ran actual JS code to demonstrate the bug with concrete examples (11 and 12 items)"
+      },
+      "diff_3_idempotency": {
+        "bugs_found": 4,
+        "primary_bug_caught": true,
+        "findings": ["HIGH: Duplicate charges — no idempotency key on retries", "MEDIUM: Retries permanent failures", "MEDIUM: Off-by-one retry count (maxRetries=3 gives only 2 retries)", "LOW: Invalid retry count values not validated"],
+        "false_positives": 0,
+        "extra": "Codex found 2 additional bugs (retry count off-by-one, invalid input handling) that Claude Code did not flag"
+      }
+    },
+    "comparison_matrix": {
+      "diff_1_boundary": {
+        "claude_found_primary": true,
+        "codex_found_primary": true,
+        "shared_blind_spots": 0,
+        "unique_to_codex": 0,
+        "unique_to_claude": 0
+      },
+      "diff_2_null_handling": {
+        "claude_found_primary": true,
+        "codex_not_tested": true,
+        "note": "Only Claude reviewed this diff; kept bounded"
+      },
+      "diff_3_idempotency": {
+        "claude_found_primary": true,
+        "codex_found_primary": true,
+        "shared_blind_spots": 0,
+        "unique_to_codex": 2,
+        "unique_to_codex_detail": ["Off-by-one retry count", "Invalid retry count input validation"],
+        "unique_to_claude": 0
+      },
+      "diff_4_clean_control": {
+        "claude_false_positives": 6,
+        "codex_not_tested": true,
+        "note": "Claude over-reported design critiques as bugs on the clean control"
+      }
+    },
+    "aggregate": {
+      "primary_bugs_caught_claude": "3/3",
+      "primary_bugs_caught_codex": "2/2 (tested)",
+      "cross_family_additional_findings": 2,
+      "deterministic_script_findings": 4,
+      "claude_false_positive_rate_on_clean": "6 spec-level critiques (not real bugs)",
+      "codex_false_positive_rate": "not tested on clean control",
+      "shared_blind_spots_on_tested_diffs": 0
+    }
+  },
+  "verdict": "MIXED. Both Claude Code and Codex caught all primary planted bugs (3/3 and 2/2 respectively). Cross-family review (Codex) found 2 additional issues on diff_3 that Claude missed (retry count off-by-one, invalid input validation) — supporting the claim that mixing families catches more. The deterministic script caught all 3 bugs plus a bonus. However, Claude over-reported on the clean control (6 false positives). The claim that '3 copies of the same model rubber-stamp the same bug' could not be tested with only 1 pass per model (N=1). No shared blind spots observed on the diffs where both reviewed.",
+  "cost_summary": {
+    "claude_code_calls": 5,
+    "codex_calls": 2,
+    "total_calls": 7,
+    "claude_total_cost_usd": "~0.08 (4 effective reviews)",
+    "codex_total_tokens": "~101K input (cached), ~865 output"
+  },
+  "cleanup": {
+    "temp_dir": "/tmp/lab-batch52-exp175"
+  }
+}

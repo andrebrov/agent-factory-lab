@@ -1,0 +1,27 @@
+{
+  "id": 173,
+  "title": "Rex Custom Block Notifications vs. Plain Terminal Notify",
+  "batch": 52,
+  "date": "2026-12-26",
+  "sources": [
+    "https://x.com/bluerabbit777jp/status/2136636585009656203"
+  ],
+  "claim": "Rex custom blocks deliver richer, structured notifications when Claude Code finishes a task, compared to plain terminal-notify or raw pane text scraping.",
+  "tool_version": "Rex 1.0.1 (API rev 31), Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "Rex 1.0.1 may support structured event emission from blocks (via block.event / events --json), enabling richer task-completion notifications than plain `terminal-notifier` or raw `rex capture` text scraping. If custom block types are not available in this version, the gap is documented honestly.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Inspect Rex 1.0.1 CLI for custom block / structured notification capabilities. Test 4 notification patterns on an isolated Rex server: (1) rex events --json streaming, (2) rex capture + regex parsing, (3) rex block call/method for structured data, (4) plain terminal-notifier. Measure parseability, structure fidelity, latency, and special-character handling across 4 test cases: task success, task failure with exit code, multi-line summary, special characters."
+    }
+  },
+  "vs_prior": "New topic. Extends general Rex testing (Exps 139, 167, 172) with focus on notification/event delivery fidelity.",
+  "caveats_predeclared": [
+    "Rex 1.0.1 may not support custom block types — honest gap documented if so",
+    "Isolated Rex server may differ from live server behavior",
+    "terminal-notifier availability depends on macOS installation",
+    "Event streaming latency depends on server load and socket overhead",
+    "N=4 test cases per pattern — demonstrates capability, not statistical significance"
+  ]
+}

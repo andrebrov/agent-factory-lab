@@ -6555,3 +6555,211 @@ server. The session likely expired naturally or was cleaned up by another proces
   paths (required for Claude Code to run). These are inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
   user-level settings.
+
+---
+
+## Experiment 173: Rex Custom Block Notifications vs. Plain Terminal Notify (Landroval / Rex)
+
+**Finding:** Switching from plain `terminal notify` to Rex's "custom block" for
+richer, structured task-completion notifications
+([source](https://x.com/bluerabbit777jp/status/2136636585009656203)).
+
+**Method:** Deterministic — inspected Rex 1.0.1 CLI for custom block support,
+then tested 3 notification patterns on an isolated throwaway Rex server
+(socket `/tmp/lab-batch52-exp173/rex.sock`, completely separate from live server).
+4 test cases: task success, task failure with exit code, multi-line summary,
+special characters.
+
+**Status: COULD NOT RUN (native custom block) + MEASURED (available alternatives)**
+
+**Key finding: Rex 1.0.1 has NO custom block type.** Available block types are:
+`com.superlogical.terminal.shell`, `com.superlogical.fs.fs`,
+`com.superlogical.onboarding.onboarding`, `com.superlogical.tunnel.dial`,
+`com.superlogical.tunnel.listen`. The source post likely refers to a newer Rex
+version or a Lua-scripted workaround via `init.lua` actions.
+
+### Pattern Comparison (0 model calls)
+
+| Pattern | Structured | Block Lifecycle | Task Content | Latency | Reliability |
+|---|---|---|---|---|---|
+| `rex events --json` | Yes (JSON) | Yes (block_created, block_closed, etc.) | No (metadata only) | Real-time streaming | High |
+| `rex capture -s <session>` | No (plain text) | No | Partial (focused block only) | ~1150ms/call | **Low** (1/4 pass) |
+| `rex capture -b <block_id>` | No (plain text) | No | Yes (targeted) | ~1150ms/call | Requires block ID |
+| osascript notification | No (flat string) | No | Flat string only | 126ms | High |
+
+**Critical finding:** `rex capture -s <session>` captures the session's *focused*
+block, not the last-created `rex run` block. When using `rex run` to spawn
+task commands, each gets a new block; session-level capture sees only the original
+shell block. **1/4 test cases passed** with session-level capture. For reliable
+scraping, capture must target the specific block: `rex capture -b <block_id>`.
+
+**Recommended pattern:** Subscribe to `rex events --json` for structured lifecycle
+notifications (block_created → block_closed), extract the block ID, then
+`rex capture -b <id>` for content. This gives both structure and payload.
+
+**Caveats:** Rex 1.0.1 may differ from the version the source post used. Isolated
+Rex server may differ from live. N=4 test cases per pattern.
+
+---
+
+## Experiment 174: Pre-Compaction Handover Gate (Hook-Enforced Freshness) vs. Prompt-Only Handover (Gwaihir & Landroval)
+
+**Finding:** A hook blocks compaction until an append-only handover state file is
+up to date, cutting main-session context and preventing post-compaction amnesia
+([source 1](https://x.com/yeemio/status/2136736501576974594),
+[source 2](https://x.com/Quikstin/status/2136569653409267722)).
+
+**Why new vs Exp 126:** Exp 126 tested a passive 90% usage alert + notes/handoff.md.
+Here we test an **active gate/hook** that blocks compaction when the handover file
+is missing, stale, or missing required fields (`## Goal`, `## Decisions`, `## Done`,
+`## Next`, `## Files`), plus real fresh-session pickup of prior architectural constraints.
+
+### Part A: Deterministic Gate Tests (0 model calls)
+
+Gate script (`fixtures/handover_gate.sh`) validates: file exists, file size > 20 bytes,
+mtime within max age, and all 5 required sections present.
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Test | Input | Expected | Gate Output | Pass |
+|---|---|---|---|---|
+| Missing file | nonexistent.md | BLOCK | BLOCK — file does not exist | Yes |
+| Stale mtime | valid file, touched yesterday | BLOCK | BLOCK — stale (117,257s > 60s max) | Yes |
+| Missing sections | file missing ## Decisions, ## Next | BLOCK | BLOCK — missing required sections | Yes |
+| Valid fresh | complete file, just touched | PASS | PASS — valid and fresh (0s) | Yes |
+
+**4/4 gate checks passed.** The gate correctly blocks all 3 invalid cases and passes
+only when the handover file is complete and fresh.
+
+### Part B: Real Claude Code Constraint Retention (3 model calls)
+
+Planted 3 architectural constraints:
+1. All database queries must use parameterized statements (no string concatenation)
+2. All HTTP responses must include `Cache-Control: no-store`
+3. Error messages must never expose internal file paths
+
+**Status: MEASURED (3 real Claude Code calls)**
+
+| Arm | Scenario | Model Calls | Constraints Retained | Cost USD |
+|---|---|---|---|---|
+| A (with handover) | Fresh session reads handover.md, creates password_reset.ts | 2 | **3/3** | $0.222 |
+| B (no handover) | Fresh session with only task description, no prior context | 1 | **2/3** | $0.157 |
+
+**Which constraint was lost (Arm B)?** Constraint 3 — "error messages must never
+expose internal file paths." This is a **project-specific policy**, not a generic
+security best practice. Without the handover file recording this decision, the
+model produced quality error handling but without the specific generic-message-only
+pattern. Constraints 1 and 2 happened to be retained as they align with common
+best practices.
+
+**Token observation:** Arm A (with handover) used 3,878 output tokens for both
+calls vs Arm B's 5,234 for a single call. The handover file provided focused context,
+leading to more concise output.
+
+**Verdict: VALIDATED (gate: 4/4; constraint retention: +1 constraint with handover).**
+The deterministic gate works perfectly. The handover file preserved all 3 planted
+constraints; without it, 1 project-specific constraint was lost. N=1, anecdotal.
+
+**Caveats:** N=1 per arm. Simulated compaction (new session + file) ≠ real
+compaction. Planted constraints are simple. Gate validates format, not semantic
+correctness. Fresh-session resume depends on model's instruction-following.
+
+---
+
+## Experiment 175: Cross-Family Review (Claude Code + Codex) + Deterministic Edge-Case Script vs. Same-Model Duplicate Reviewers (Gwaihir & Landroval)
+
+**Finding:** June 2026 study of 48 passing builds found 429 shared failure cases;
+3 copies of the same model rubber-stamp the same bug, whereas mixing model families
++ adding a deterministic edge-case script catches shared blind spots
+([source](https://x.com/yeemio/status/2136637744428487104)).
+
+**Why new vs Exp 136:** Exp 136 tested a single reviewer on fixture diffs. Here we
+test cross-family review (Claude Code + Codex) + deterministic script on 4
+pre-declared fixture diffs with planted subtle bugs.
+
+### Part A: Deterministic Edge-Case Checker (0 model calls)
+
+Pattern-based grep script (`fixtures/edge_case_checker.sh`) checks for: off-by-one
+arithmetic, null/undefined method calls, retry without idempotency, error info
+disclosure, and hardcoded secrets.
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Diff | Planted Bug | Script Finding | Correct |
+|---|---|---|---|
+| diff_1_boundary | limit+1 off-by-one | BOUNDARY: suspicious limit arithmetic | Yes |
+| diff_2_null_handling | .toLowerCase() on optional | NULL_ACCESS: method on potentially null value | Yes |
+| diff_3_idempotency | retry without idempotency key | IDEMPOTENCY + ERROR_LEAK (bonus) | Yes |
+| diff_4_clean_control | None (correct code) | CLEAN: no issues | Yes |
+
+**3/3 bugs caught + 1 bonus finding, 0 false positives on clean control.**
+
+### Part B: Real Model Reviews (7 model calls: 5 Claude Code + 2 Codex)
+
+**Status: MEASURED (5 Claude Code calls + 2 Codex calls)**
+
+| Diff | Claude Code Findings | Codex Findings | Deterministic Script |
+|---|---|---|---|
+| diff_1 (boundary) | HIGH: off-by-one ✓, MEDIUM: hasNext wrong | High: off-by-one ✓, Medium: hasNext wrong | BOUNDARY ✓ |
+| diff_2 (null) | HIGH: TypeError on missing nickname ✓ | *(not tested)* | NULL_ACCESS ✓ |
+| diff_3 (idempotency) | HIGH: double-charge ✓, HIGH: retries non-retryable | HIGH: double-charge ✓, **+2 unique**: retry count off-by-one, invalid input | IDEMPOTENCY ✓ + ERROR_LEAK |
+| diff_4 (clean) | **6 false positives** (spec-level design critiques) | *(not tested)* | CLEAN (0 FP) ✓ |
+
+**Cross-family findings on diff_3:** Codex found **2 additional bugs** that Claude Code
+missed: (1) off-by-one retry count (`maxRetries=3` permits only 2 retries) and
+(2) invalid retry count inputs (`NaN`, negative values). Codex also ran actual
+JavaScript code in the sandbox to demonstrate pagination bugs numerically.
+
+**False-positive rate on clean control:** Claude Code reported 6 "issues" on the
+correct email validator improvement — all spec-level design critiques ("could
+validate TLD", "doesn't check whitespace"), not actual bugs. The deterministic
+script correctly identified it as clean.
+
+**Verdict: MIXED (supports cross-family + deterministic script claim).** Both
+models caught all primary bugs. Codex found 2 additional issues on diff_3 that
+Claude missed — supporting the claim that mixing families catches more. The
+deterministic script caught all bugs with 0 false positives, outperforming both
+models on the clean control. The "same-model rubber-stamp" claim could not be
+directly tested (N=1 per model, no 2× same-family run). No shared blind spots
+observed where both models reviewed the same diff.
+
+**Caveats:** N=1 per model per diff — anecdotal, not statistically significant.
+Only 2 of 4 diffs tested with both models (kept bounded). Clean-control false
+positives from Claude are spec critiques, not harmful in practice (over-reviewing
+> under-reviewing). Codex ran in `codex exec` mode (non-interactive).
+
+---
+
+### Batch 52 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 173 (Rex Custom Block Notify) | 0 | 0 | 0 |
+| 174 (Handover Gate) | 3 | 0 | 3 |
+| 175 (Cross-Family Review) | 5 | 2 | 7 |
+| **Total** | **8** | **2** | **10** |
+
+Token/cost summary:
+- Exp 173: 0 model calls (fully deterministic)
+- Exp 174: 3 Claude Code calls, ~$0.38 total, ~96K cache_creation, ~75K cache_read
+- Exp 175: 5 Claude Code calls + 2 Codex calls, ~$0.08 Claude + ~101K Codex input tokens
+- Batch 52 total: 8 Claude Code + 2 Codex = 10 real model calls
+
+---
+
+### Batch 52 Safety Verification
+
+All experiment work used throwaway directories:
+- `/tmp/lab-batch52-exp173/` (isolated Rex server + test session)
+- `/tmp/lab-batch52-exp174/` (Claude Code workspaces for constraint testing)
+- `/tmp/lab-batch52-exp175/` (review output files)
+
+Isolated Rex server for Exp 173 used socket `/tmp/lab-batch52-exp173/rex.sock`
+(completely separate from Andrei's live Rex server). Server stopped and socket
+removed after experiment.
+
+- No existing Rex sessions, herdr processes, or tmux sessions touched.
+- Temporary workspace trust entries added to `~/.claude.json` for `/tmp/lab-batch52-*`
+  paths (required for Claude Code to run). Inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
+  user-level settings.

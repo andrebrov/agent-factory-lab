@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 172 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 175 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 172 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 175 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (172 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (175 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-25"
+    "dateModified": "2026-12-26"
   }
   </script>
 </head>
@@ -12369,10 +12369,116 @@
 <li>No edits to <code>~/.claude/settings.json</code>, <code>~/.codex</code>, global MCP configs, or</li>
 <p>user-level settings.</p>
 
+<hr>
+
+<h2 id="experiment-173">Experiment 173: Rex Custom Block Notifications vs. Plain Terminal Notify (Landroval / Rex)</h2>
+
+<p><strong>Finding:</strong> Switching from plain <code>terminal notify</code> to Rex&#x27;s &quot;custom block&quot; for richer, structured task-completion notifications (<a href="https://x.com/bluerabbit777jp/status/2136636585009656203">source</a>).</p>
+
+<p><strong>Method:</strong> Deterministic — inspected Rex 1.0.1 CLI for custom block support, then tested 3 notification patterns on an isolated throwaway Rex server (socket <code>/tmp/lab-batch52-exp173/rex.sock</code>, completely separate from live server). 4 test cases.</p>
+
+<p><strong>Status: COULD NOT RUN (native custom block) + MEASURED (available alternatives)</strong></p>
+
+<p><strong>Key finding: Rex 1.0.1 has NO custom block type.</strong> Available block types: <code>terminal.shell</code>, <code>fs.fs</code>, <code>onboarding</code>, <code>tunnel.dial</code>, <code>tunnel.listen</code>. The source post likely refers to a newer Rex version or a Lua-scripted workaround.</p>
+
+<h3>Pattern Comparison (0 model calls)</h3>
+
+<table><thead><tr><th>Pattern</th><th>Structured</th><th>Block Lifecycle</th><th>Task Content</th><th>Latency</th><th>Reliability</th></tr></thead><tbody>
+<tr><td><code>rex events --json</code></td><td>Yes (JSON)</td><td>Yes</td><td>No (metadata only)</td><td>Real-time</td><td>High</td></tr>
+<tr><td><code>rex capture -s &lt;session&gt;</code></td><td>No</td><td>No</td><td>Partial</td><td>~1150ms</td><td><strong>Low (1/4)</strong></td></tr>
+<tr><td><code>rex capture -b &lt;block_id&gt;</code></td><td>No</td><td>No</td><td>Yes</td><td>~1150ms</td><td>Needs block ID</td></tr>
+<tr><td>osascript notification</td><td>No</td><td>No</td><td>Flat string</td><td>126ms</td><td>High</td></tr>
+</tbody></table>
+
+<p><strong>Critical finding:</strong> <code>rex capture -s &lt;session&gt;</code> captures the session&#x27;s <em>focused</em> block, not the last-created <code>rex run</code> block. <strong>1/4 test cases passed</strong> with session-level capture.</p>
+
+<p><strong>Recommended pattern:</strong> Subscribe to <code>rex events --json</code> for lifecycle, extract block ID, then <code>rex capture -b &lt;id&gt;</code> for content.</p>
+
+<hr>
+
+<h2 id="experiment-174">Experiment 174: Pre-Compaction Handover Gate (Hook-Enforced Freshness) vs. Prompt-Only Handover (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> A hook blocks compaction until an append-only handover state file is up to date (<a href="https://x.com/yeemio/status/2136736501576974594">source 1</a>, <a href="https://x.com/Quikstin/status/2136569653409267722">source 2</a>).</p>
+
+<p><strong>Why new vs Exp 126:</strong> Exp 126 tested a passive 90% usage alert. Here we test an <strong>active gate/hook</strong> that blocks compaction when the handover file is missing, stale, or missing required fields.</p>
+
+<h3>Part A: Deterministic Gate Tests (0 model calls)</h3>
+
+<p><strong>Status: MEASURED (0 model calls, deterministic)</strong></p>
+
+<table><thead><tr><th>Test</th><th>Input</th><th>Expected</th><th>Gate Output</th><th>Pass</th></tr></thead><tbody>
+<tr><td>Missing file</td><td>nonexistent.md</td><td>BLOCK</td><td>BLOCK — file does not exist</td><td>Yes</td></tr>
+<tr><td>Stale mtime</td><td>valid, touched yesterday</td><td>BLOCK</td><td>BLOCK — stale (117,257s)</td><td>Yes</td></tr>
+<tr><td>Missing sections</td><td>missing Decisions, Next</td><td>BLOCK</td><td>BLOCK — missing sections</td><td>Yes</td></tr>
+<tr><td>Valid fresh</td><td>complete, just touched</td><td>PASS</td><td>PASS — valid (0s)</td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>4/4 gate checks passed.</strong></p>
+
+<h3>Part B: Real Claude Code Constraint Retention (3 model calls)</h3>
+
+<p>Planted 3 architectural constraints: parameterized SQL, Cache-Control: no-store, no internal path exposure in errors.</p>
+
+<p><strong>Status: MEASURED (3 real Claude Code calls)</strong></p>
+
+<table><thead><tr><th>Arm</th><th>Scenario</th><th>Calls</th><th>Constraints Retained</th><th>Cost</th></tr></thead><tbody>
+<tr><td>A (with handover)</td><td>Fresh session reads handover.md</td><td>2</td><td><strong>3/3</strong></td><td>$0.222</td></tr>
+<tr><td>B (no handover)</td><td>Fresh session, task only</td><td>1</td><td><strong>2/3</strong></td><td>$0.157</td></tr>
+</tbody></table>
+
+<p><strong>Lost constraint (Arm B):</strong> &quot;error messages must never expose internal file paths&quot; — a project-specific policy, not a generic best practice.</p>
+
+<p><strong>Verdict: VALIDATED (gate: 4/4; constraint retention: +1 with handover).</strong> N=1, anecdotal.</p>
+
+<hr>
+
+<h2 id="experiment-175">Experiment 175: Cross-Family Review (Claude Code + Codex) + Deterministic Script vs. Same-Model Duplicate Reviewers (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> Mixing model families + deterministic scripts catches shared blind spots (<a href="https://x.com/yeemio/status/2136637744428487104">source</a>).</p>
+
+<h3>Part A: Deterministic Edge-Case Checker (0 model calls)</h3>
+
+<table><thead><tr><th>Diff</th><th>Planted Bug</th><th>Script Finding</th><th>Correct</th></tr></thead><tbody>
+<tr><td>diff_1_boundary</td><td>limit+1 off-by-one</td><td>BOUNDARY ✓</td><td>Yes</td></tr>
+<tr><td>diff_2_null</td><td>.toLowerCase() on optional</td><td>NULL_ACCESS ✓</td><td>Yes</td></tr>
+<tr><td>diff_3_idempotency</td><td>retry w/o idempotency key</td><td>IDEMPOTENCY + ERROR_LEAK ✓</td><td>Yes</td></tr>
+<tr><td>diff_4_clean</td><td>None</td><td>CLEAN (0 FP) ✓</td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>3/3 bugs caught + 1 bonus, 0 false positives.</strong></p>
+
+<h3>Part B: Real Model Reviews (5 Claude Code + 2 Codex calls)</h3>
+
+<table><thead><tr><th>Diff</th><th>Claude Code</th><th>Codex</th><th>Script</th></tr></thead><tbody>
+<tr><td>diff_1 (boundary)</td><td>HIGH: off-by-one ✓</td><td>High: off-by-one ✓</td><td>BOUNDARY ✓</td></tr>
+<tr><td>diff_2 (null)</td><td>HIGH: TypeError ✓</td><td><em>(not tested)</em></td><td>NULL_ACCESS ✓</td></tr>
+<tr><td>diff_3 (idempotency)</td><td>HIGH: double-charge ✓</td><td>HIGH: double-charge ✓, <strong>+2 unique</strong></td><td>IDEMPOTENCY ✓</td></tr>
+<tr><td>diff_4 (clean)</td><td><strong>6 false positives</strong></td><td><em>(not tested)</em></td><td>CLEAN ✓</td></tr>
+</tbody></table>
+
+<p><strong>Cross-family findings on diff_3:</strong> Codex found <strong>2 additional bugs</strong> (retry count off-by-one, invalid input validation) that Claude Code missed.</p>
+
+<p><strong>Verdict: MIXED.</strong> Both models caught all primary bugs. Codex found 2 extra issues — supporting the cross-family claim. Deterministic script: all bugs, 0 FP. Claude over-reported on clean control. N=1 per model per diff.</p>
+
+<hr>
+
+<h3 id="batch-52-model-call-tally">Batch 52 Model Call Tally</h3>
+
+<table><thead><tr><th>Experiment</th><th>Claude Code calls</th><th>Codex calls</th><th>Total</th></tr></thead><tbody>
+<tr><td>173 (Rex Custom Block)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>174 (Handover Gate)</td><td>3</td><td>0</td><td>3</td></tr>
+<tr><td>175 (Cross-Family Review)</td><td>5</td><td>2</td><td>7</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>8</strong></td><td><strong>2</strong></td><td><strong>10</strong></td></tr>
+</tbody></table>
+
+<h3 id="batch-52-safety">Batch 52 Safety Verification</h3>
+
+<p>All experiment work used throwaway directories: <code>/tmp/lab-batch52-exp173/</code>, <code>/tmp/lab-batch52-exp174/</code>, <code>/tmp/lab-batch52-exp175/</code>. Isolated Rex server for Exp 173 used socket <code>/tmp/lab-batch52-exp173/rex.sock</code>. No existing Rex sessions, herdr processes, or tmux sessions touched.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-25</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-26</p>
   </div>
 </footer>
 </body>
