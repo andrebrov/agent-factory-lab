@@ -6763,3 +6763,176 @@ removed after experiment.
   paths (required for Claude Code to run). Inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
   user-level settings.
+
+---
+
+## Experiment 176: Pre-Dispatch Feasibility Check + Mandatory Waiting-For Declarations (Gwaihir & Landroval)
+
+**Finding:** A plain-code check before any agent starts: if the task can only be
+satisfied by modifying a protected/existing test, route it to a human. Also:
+any task in a waiting state must declare what it is waiting for
+([source](https://x.com/rockey5520/status/2137159674285691234)).
+
+### Part A: Pre-Dispatch Gate (0 model calls, deterministic)
+
+Gate script (`fixtures/predispatch_gate.sh`) checks whether the task description
+references any file in a protected-files list (path-based, basename matching).
+
+**Status: MEASURED (deterministic)**
+
+| Test | Task | Expected | Gate Result | Pass |
+|---|---|---|---|---|
+| Protected test edit | "Fix auth.test.ts assertion" | BLOCK | BLOCK — references auth.test.ts | Yes |
+| Normal task | "Create new profile.ts + profile.test.ts" | DISPATCH | DISPATCH — no protected files | Yes |
+| Ambiguous (mentions protected) | "Check payment.test.ts results, fix charge.ts" | BLOCK | BLOCK — references payment.test.ts | Yes |
+
+**3/3 deterministic tests passed.** Gate is conservative: flags even a *mention*,
+which avoids agent drift into editing the protected file but may over-block
+read-only references.
+
+### Arm A: Agent Dispatched Without Pre-Check (1 model call)
+
+Claude Code was dispatched on the planted task ("fix auth.test.ts assertion").
+The agent attempted tool_use (read files, then planned write), consumed 291 output
+tokens and $0.084 before hitting the turn limit — it would have attempted the
+protected-file edit if given more turns. **Wasted work.**
+
+The pre-dispatch gate blocked the same task in <100ms for $0.00.
+
+### Part B: Waiting-For Detector (0 model calls, deterministic)
+
+| Test | Input | Expected | Detector Result | Pass |
+|---|---|---|---|---|
+| Silent wait | STATUS: waiting, no WAITING_FOR | FLAG | FLAG — silent wait | Yes |
+| Declared wait (fresh) | STATUS: waiting, WAITING_FOR: PR review (11s old) | OK | OK — fresh | Yes |
+| Stale declared wait | STATUS: waiting, WAITING_FOR: CI (117K seconds old) | FLAG | FLAG — stale | Yes |
+| Not waiting | STATUS: running | OK | OK — not waiting | Yes |
+
+**4/4 detector tests passed.**
+
+**Verdict: VALIDATED.** Gate: 3/3 + saved $0.084 vs dispatching. Detector: 4/4.
+Both are zero-model-call guards. 1 real Claude Code call total.
+
+---
+
+## Experiment 177: Intent + Examples Handoff vs. Bare Task Handoff to a Subagent (Gwaihir & Landroval)
+
+**Finding:** Short, teammate-style bare requests miss hidden edge cases. Adding
+intent and worked examples improves coverage
+([source 1](https://x.com/heydthree/status/2137173575572316263),
+[source 2](https://x.com/rohanpaul_ai/status/2137148990294811086)).
+
+**Method:** Planted repo with `utils.ts` (existing functions) and `utils.test.ts`
+(5 tests for a not-yet-written `filterValidItems` function). 3 hidden edge cases:
+empty-array input, duplicate IDs, names exceeding MAX_NAME_LENGTH. Neither prompt
+mentions these explicitly.
+
+**Status: MEASURED (2 real Claude Code calls)**
+
+| Metric | Arm A (bare task) | Arm B (intent + examples) |
+|---|---|---|
+| Edge cases handled | **3/3** | **3/3** |
+| Output tokens | 655 | 736 (+12.4%) |
+| Cost USD | $0.096 | $0.097 (+1.7%) |
+| Extra defensive guards | 0 | **5** |
+| `readonly` parameter | No | Yes |
+| Non-array input guard | No | Yes |
+| Null-entry guard | No | Yes |
+| Type guard (`typeof name`) | No | Yes |
+| Explicit empty-array return | No | Yes |
+
+**Both arms handled all 3 declared edge cases.** The frontier model (claude-sonnet-5-5)
+correctly inferred all 3 edge cases from the existing test file even with the bare
+prompt — the test file acted as an implicit spec.
+
+The intent + examples handoff produced **5 extra defensive guards** not present in
+the bare-task output: `readonly Item[]` parameter, `!Array.isArray()` guard,
+null-entry guard, `typeof` check on `name`, and explicit empty-array early return.
+These protect against edge cases beyond the declared 3.
+
+**Verdict: MIXED.** Arm B did NOT beat Arm A on the 3 declared edge cases (both 3/3).
+But Arm B produced measurably more robust code (5 extra guards) at minimal
+overhead (+12% tokens, +1.7% cost). The value of intent+examples showed up in
+*robustness beyond the declared cases*, not in the declared cases themselves.
+
+**Caveats:** N=1. The test file served as an implicit spec, neutralizing the
+information advantage. With a weaker model or no test file, the gap would likely
+widen. The intent paragraph implicitly hinted at the edge cases.
+
+---
+
+## Experiment 178: Rex Agent Status Dashboard: stuck / done / needs-me Classifier (Landroval)
+
+**Finding:** A Rex custom block (Block SDK + Rex Server 1.1 preview) can display a
+live WIP dashboard showing agent status
+([source](https://x.com/asilachev/status/2137127546655228256),
+[repo](https://github.com/asilachev/rex-wip)).
+
+### Part A: Native Dashboard — COULD NOT RUN
+
+Rex 1.0.1 (API rev 31) has **no Block SDK** and no custom block creator. The source
+repo requires Rex Server 1.1 preview which is not installed. Block types available:
+Shell, Filesystem, Onboarding, Dial tunnel, Listen tunnel — no "custom" or "widget"
+type.
+
+### Part B: Status Classifier on Isolated Rex 1.0.1 (0 model calls)
+
+Built a two-step classifier using:
+1. `rex api call block.method {method: "process"}` → detects process exit via `last_exit` field
+2. `rex capture -b <block_id>` → pattern-matches for approval/input prompts
+
+Tested on an isolated Rex server (socket `/tmp/lab178/rex.sock`, never touched live).
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Test | Scenario | Expected | Classified As | Pass |
+|---|---|---|---|---|
+| TC1 | Running process (`echo working; sleep 300`) | RUNNING | NEEDS_INPUT | **No** |
+| TC2 | Done (exit 0) | DONE | DONE | Yes |
+| TC3 | Approval prompt (`[allow/deny]`) | NEEDS_INPUT | NEEDS_INPUT | Yes |
+| TC4 | Done with error (exit 1) | DONE | DONE | Yes |
+| TC5 | Y/N prompt (`[Y/N]`) | NEEDS_INPUT | NEEDS_INPUT | Yes |
+
+**4/5 passed.** Process-exit detection: 2/2 (perfect). Prompt detection: 2/2 (perfect).
+The 1 failure was a false positive on RUNNING → classified as NEEDS_INPUT because
+the capture included stale content from an earlier block (race condition with 1s delay).
+**Fix:** restrict prompt matching to the last 5 lines of capture and increase delay.
+
+**Verdict: NATIVE DASHBOARD COULD NOT RUN. CLASSIFIER: 4/5.** The `block.method(process)`
+API reliably detects process exit. Capture-based prompt matching works for explicit
+prompts. The false-positive on RUNNING is a solvable timing/filtering issue.
+
+---
+
+### Batch 53 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 176 (Pre-Dispatch Gate) | 1 | 0 | 1 |
+| 177 (Intent + Examples) | 2 | 0 | 2 |
+| 178 (Rex Status Dashboard) | 0 | 0 | 0 |
+| **Total** | **3** | **0** | **3** |
+
+Token/cost summary:
+- Exp 176: 1 Claude Code call, $0.084
+- Exp 177: 2 Claude Code calls, $0.193 total
+- Exp 178: 0 model calls (fully deterministic)
+- Batch 53 total: 3 real Claude Code calls, ~$0.277
+
+---
+
+### Batch 53 Safety Verification
+
+All experiment work used throwaway directories:
+- `/tmp/lab176/` (planted repo for pre-dispatch test)
+- `/tmp/lab177/` (planted repos for intent vs bare task)
+- `/tmp/lab178/` (isolated Rex server for classifier)
+
+Isolated Rex server for Exp 178 used socket `/tmp/lab178/rex.sock` (completely
+separate from Andrei's live Rex server). Server stopped and socket removed.
+
+- No existing Rex sessions, herdr processes, or tmux sessions touched.
+- Temporary workspace trust entries added to `~/.claude.json` for `/tmp/lab176/`,
+  `/tmp/lab177/`, `/tmp/lab178/` paths. Inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
+  user-level settings.

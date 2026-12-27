@@ -1,0 +1,31 @@
+{
+  "id": 177,
+  "title": "Intent + Examples Handoff vs. Bare Task Handoff to a Subagent",
+  "batch": 53,
+  "date": "2026-12-27",
+  "sources": [
+    "https://x.com/heydthree/status/2137173575572316263",
+    "https://x.com/rohanpaul_ai/status/2137148990294811086"
+  ],
+  "claim": "Short, teammate-style bare requests miss hidden edge cases. Adding a 3–5 sentence intent paragraph and 2 worked examples of how the owner would handle similar cases improves edge-case coverage, convention adherence, and correctness — without explicitly stating the edge-case rules.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "Arm B (intent + examples) will pass more hidden-edge-case tests and better fit project conventions than Arm A (bare task), on the same planted repo task with 3 hidden edge cases not mentioned in the request.",
+  "design": {
+    "type": "real_agent",
+    "model_calls": 2,
+    "fixture": "A small utility module with 3 hidden edge cases: (1) empty-array input, (2) duplicate items, (3) items exceeding max length. Neither arm's prompt mentions these explicitly.",
+    "arm_a_bare": "Short teammate-style request: 'Add a filterValidItems function to utils.ts that filters items by our validation rules and returns the valid ones.'",
+    "arm_b_intent_examples": "Same request + intent paragraph ('We need this because the ingest pipeline currently crashes on malformed batches...') + 2 worked examples showing how the owner handles empty inputs (return []) and duplicates (keep first occurrence).",
+    "metrics": ["hidden_edge_cases_handled", "convention_adherence", "output_tokens", "cost_usd"]
+  },
+  "pass_criteria": {
+    "arm_b_beats_arm_a": "Arm B handles ≥1 more hidden edge case than Arm A",
+    "convention_adherence": "Both arms checked for: exported function, TypeScript types, no mutation of input array"
+  },
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal, not statistically significant",
+    "Edge cases are common patterns that frontier models may handle regardless",
+    "Intent paragraph implicitly hints at empty-input and duplicate handling",
+    "Convention adherence is subjectively judged from output code"
+  ]
+}

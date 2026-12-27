@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 175 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 178 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 175 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 178 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (175 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (178 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-26"
+    "dateModified": "2026-12-27"
   }
   </script>
 </head>
@@ -12475,10 +12475,92 @@
 
 <p>All experiment work used throwaway directories: <code>/tmp/lab-batch52-exp173/</code>, <code>/tmp/lab-batch52-exp174/</code>, <code>/tmp/lab-batch52-exp175/</code>. Isolated Rex server for Exp 173 used socket <code>/tmp/lab-batch52-exp173/rex.sock</code>. No existing Rex sessions, herdr processes, or tmux sessions touched.</p>
 
+<hr>
+
+<h2 id="experiment-176">Experiment 176: Pre-Dispatch Feasibility Check + Mandatory Waiting-For Declarations (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> A plain-code check before dispatching: if the task requires modifying a protected file, route to human. Plus: waiting tasks must declare what they wait on (<a href="https://x.com/rockey5520/status/2137159674285691234">source</a>).</p>
+
+<h3>Part A: Pre-Dispatch Gate (0 model calls)</h3>
+
+<table><thead><tr><th>Test</th><th>Task</th><th>Expected</th><th>Result</th><th>Pass</th></tr></thead><tbody>
+<tr><td>Protected test edit</td><td>Fix auth.test.ts assertion</td><td>BLOCK</td><td>BLOCK</td><td>Yes</td></tr>
+<tr><td>Normal task</td><td>Create new profile.ts</td><td>DISPATCH</td><td>DISPATCH</td><td>Yes</td></tr>
+<tr><td>Ambiguous mention</td><td>Check payment.test.ts, fix charge.ts</td><td>BLOCK</td><td>BLOCK</td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>3/3.</strong> Gate saved $0.084 vs dispatching agent (which wasted 291 tokens on the same task).</p>
+
+<h3>Part B: Waiting-For Detector (0 model calls)</h3>
+
+<table><thead><tr><th>Test</th><th>Expected</th><th>Result</th><th>Pass</th></tr></thead><tbody>
+<tr><td>Silent wait</td><td>FLAG</td><td>FLAG</td><td>Yes</td></tr>
+<tr><td>Declared wait (fresh)</td><td>OK</td><td>OK</td><td>Yes</td></tr>
+<tr><td>Stale declared wait</td><td>FLAG</td><td>FLAG</td><td>Yes</td></tr>
+<tr><td>Not waiting (running)</td><td>OK</td><td>OK</td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>4/4. Verdict: VALIDATED.</strong> Both guards are zero-model-call. 1 real Claude Code call total.</p>
+
+<hr>
+
+<h2 id="experiment-177">Experiment 177: Intent + Examples Handoff vs. Bare Task Handoff (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> Short requests miss edge cases; adding intent + examples improves coverage (<a href="https://x.com/heydthree/status/2137173575572316263">source 1</a>, <a href="https://x.com/rohanpaul_ai/status/2137148990294811086">source 2</a>).</p>
+
+<p><strong>Status: MEASURED (2 Claude Code calls)</strong></p>
+
+<table><thead><tr><th>Metric</th><th>Arm A (bare)</th><th>Arm B (intent+examples)</th></tr></thead><tbody>
+<tr><td>Edge cases handled</td><td><strong>3/3</strong></td><td><strong>3/3</strong></td></tr>
+<tr><td>Output tokens</td><td>655</td><td>736 (+12%)</td></tr>
+<tr><td>Extra defensive guards</td><td>0</td><td><strong>5</strong></td></tr>
+<tr><td>readonly parameter</td><td>No</td><td>Yes</td></tr>
+<tr><td>Non-array guard</td><td>No</td><td>Yes</td></tr>
+<tr><td>Null-entry guard</td><td>No</td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>Verdict: MIXED.</strong> Both 3/3 on declared edge cases (test file acted as implicit spec). Arm B produced 5 extra defensive guards — value showed up in <em>robustness beyond</em> the declared cases, not in them. N=1.</p>
+
+<hr>
+
+<h2 id="experiment-178">Experiment 178: Rex Agent Status Dashboard — stuck / done / needs-me Classifier (Landroval)</h2>
+
+<p><strong>Finding:</strong> A Rex custom block (Block SDK + Rex 1.1) displays a live WIP dashboard (<a href="https://x.com/asilachev/status/2137127546655228256">source</a>, <a href="https://github.com/asilachev/rex-wip">repo</a>).</p>
+
+<h3>Part A: Native Dashboard — COULD NOT RUN</h3>
+<p>Rex 1.0.1 has no Block SDK or custom block creator. Rex Server 1.1 preview not installed.</p>
+
+<h3>Part B: Classifier on Isolated Rex 1.0.1 (0 model calls)</h3>
+<p>Two-step: <code>block.method(process)</code> for exit detection + <code>capture -b</code> for prompt matching.</p>
+
+<table><thead><tr><th>Test</th><th>Scenario</th><th>Expected</th><th>Got</th><th>Pass</th></tr></thead><tbody>
+<tr><td>TC1</td><td>Running process</td><td>RUNNING</td><td>NEEDS_INPUT</td><td><strong>No</strong></td></tr>
+<tr><td>TC2</td><td>Done (exit 0)</td><td>DONE</td><td>DONE</td><td>Yes</td></tr>
+<tr><td>TC3</td><td>Approval prompt</td><td>NEEDS_INPUT</td><td>NEEDS_INPUT</td><td>Yes</td></tr>
+<tr><td>TC4</td><td>Done (exit 1)</td><td>DONE</td><td>DONE</td><td>Yes</td></tr>
+<tr><td>TC5</td><td>Y/N prompt</td><td>NEEDS_INPUT</td><td>NEEDS_INPUT</td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>4/5.</strong> Process-exit detection: 2/2 perfect. Prompt detection: 2/2 perfect. 1 false positive on RUNNING (stale capture race condition — solvable by restricting pattern match to last N lines).</p>
+
+<hr>
+
+<h3 id="batch-53-model-call-tally">Batch 53 Model Call Tally</h3>
+
+<table><thead><tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr></thead><tbody>
+<tr><td>176 (Pre-Dispatch Gate)</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>177 (Intent + Examples)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>178 (Rex Status Dashboard)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>3</strong></td><td><strong>0</strong></td><td><strong>3</strong></td></tr>
+</tbody></table>
+
+<h3 id="batch-53-safety">Batch 53 Safety Verification</h3>
+<p>Throwaway dirs: <code>/tmp/lab176/</code>, <code>/tmp/lab177/</code>, <code>/tmp/lab178/</code>. Isolated Rex for Exp 178: <code>/tmp/lab178/rex.sock</code>. No existing sessions/processes touched.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-26</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-27</p>
   </div>
 </footer>
 </body>

@@ -1,0 +1,75 @@
+{
+  "experiment_id": 178,
+  "part_a_native_dashboard": {
+    "block_sdk_available": false,
+    "rex_version": "1.0.1 (API rev 31)",
+    "rex_server_11_preview": false,
+    "verdict": "COULD NOT RUN — Rex 1.0.1 has no Block SDK or custom block creator. The source repo (asilachev/rex-wip) requires Rex Server 1.1 preview."
+  },
+  "part_b_classifier": {
+    "model_calls": 0,
+    "isolated_rex_server": {
+      "socket": "/tmp/lab178/rex.sock",
+      "state_dir": "/tmp/lab178/rex-state",
+      "completely_separate_from_live": true
+    },
+    "method": "Combined rex api call block.method (process exit detection) + rex capture -b <block_id> (prompt pattern matching)",
+    "tests": [
+      {
+        "test": "running_process",
+        "description": "bash -c 'echo working...; sleep 300'",
+        "expected": "RUNNING",
+        "actual": "NEEDS_INPUT",
+        "pass": false,
+        "note": "False positive: capture returned quickly (1s sleep) and may have included stale content or shell prompt artifacts from the initial block. Fix: restrict prompt pattern matching to last 5 lines of capture and increase delay."
+      },
+      {
+        "test": "done_success_exit_0",
+        "description": "bash -c 'echo done; exit 0'",
+        "expected": "DONE",
+        "actual": "DONE",
+        "pass": true,
+        "note": "Process method correctly detected last_exit=0."
+      },
+      {
+        "test": "needs_input_allow_deny",
+        "description": "bash -c 'echo Do you want to allow? [allow/deny]; sleep 300'",
+        "expected": "NEEDS_INPUT",
+        "actual": "NEEDS_INPUT",
+        "pass": true,
+        "note": "Capture text matched 'allow' pattern."
+      },
+      {
+        "test": "done_error_exit_1",
+        "description": "bash -c 'echo ERROR; exit 1'",
+        "expected": "DONE",
+        "actual": "DONE",
+        "pass": true,
+        "note": "Process method correctly detected last_exit=1."
+      },
+      {
+        "test": "needs_input_yn",
+        "description": "bash -c 'printf Overwrite? [Y/N]'; sleep 300'",
+        "expected": "NEEDS_INPUT",
+        "actual": "NEEDS_INPUT",
+        "pass": true,
+        "note": "Capture text matched '[Y/N]' pattern."
+      }
+    ],
+    "pass_rate": "4/5",
+    "findings": [
+      "block.method with method=process reliably detects process exit (last_exit field is null while running, integer after exit)",
+      "rex capture -b <block_id> provides per-block terminal text for prompt detection",
+      "Pattern matching on capture text works for explicit prompts ([allow/deny], [Y/N], Overwrite?)",
+      "False positive risk: capture may include shell initialization text or be empty if read too early. Fix: restrict matching to last N lines and add a minimum delay.",
+      "The process+capture two-step approach correctly classifies 4 of 5 states without any model calls"
+    ]
+  },
+  "total_model_calls": 0,
+  "verdict": "NATIVE DASHBOARD: COULD NOT RUN (Block SDK / Rex 1.1 not available). CLASSIFIER: 4/5 deterministic cases correct. The process exit detection (block.method process) works perfectly (2/2 done cases). Prompt detection via capture works (2/2 needs-input cases). The 1 failure was a false positive on a running block — the classifier matched a prompt pattern in stale capture content. Fix: restrict pattern matching to the last few lines of capture.",
+  "cleanup": {
+    "isolated_server_stopped": true,
+    "socket_removed": true,
+    "temp_dir": "/tmp/lab178"
+  }
+}

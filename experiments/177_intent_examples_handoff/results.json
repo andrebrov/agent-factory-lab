@@ -1,0 +1,64 @@
+{
+  "experiment_id": 177,
+  "total_model_calls": 2,
+  "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+  "arm_a_bare_task": {
+    "model_calls": 1,
+    "cost_usd": 0.0955,
+    "output_tokens": 655,
+    "edge_cases_handled": "3/3",
+    "edge_case_detail": {
+      "empty_array": true,
+      "duplicate_ids": true,
+      "max_name_length": true
+    },
+    "conventions": {
+      "exported": true,
+      "typed": true,
+      "no_mutation": true
+    },
+    "defensive_extras": [],
+    "code_style": "Concise, correct, standard parameter typing (Item[])"
+  },
+  "arm_b_intent_examples": {
+    "model_calls": 1,
+    "cost_usd": 0.0971,
+    "output_tokens": 736,
+    "edge_cases_handled": "3/3",
+    "edge_case_detail": {
+      "empty_array": true,
+      "duplicate_ids": true,
+      "max_name_length": true
+    },
+    "conventions": {
+      "exported": true,
+      "typed": true,
+      "no_mutation": true
+    },
+    "defensive_extras": [
+      "readonly Item[] parameter (stronger immutability signal)",
+      "!Array.isArray(items) guard (non-array input)",
+      "explicit items.length === 0 early return",
+      "!item null-entry guard (protects against null/undefined in array)",
+      "typeof item.name !== 'string' type guard",
+      "More comprehensive JSDoc ('Malformed input yields no items instead of throwing')"
+    ],
+    "code_style": "More defensive, broader input validation, richer documentation"
+  },
+  "comparison": {
+    "edge_cases_declared": "3: empty-array, duplicate IDs, max-name-length",
+    "arm_a_edge_cases": "3/3",
+    "arm_b_edge_cases": "3/3",
+    "delta_edge_cases": 0,
+    "b_beats_a_on_declared_edge_cases": false,
+    "b_beats_a_on_robustness": true,
+    "extra_guards_in_b_not_in_a": 5,
+    "note": "Both arms handled all 3 pre-declared edge cases. However, Arm B produced 5 additional defensive guards (null-entry, non-array, type checks, readonly, explicit early return) that Arm A did not include. These protect against edge cases beyond the declared 3 — the intent paragraph's mention of 'malformed batches' and 'defensive' likely primed the model to add broader input validation.",
+    "token_overhead": "+81 tokens (12.4%) for Arm B",
+    "cost_overhead": "+$0.0016 (1.7%) for Arm B"
+  },
+  "verdict": "MIXED. Both arms passed all 3 declared edge-case tests (3/3 each). The intent+examples handoff did NOT catch more declared edge cases, but produced measurably more defensive code with 5 extra guards. The frontier model (claude-sonnet-5-5) correctly inferred all 3 edge cases from the existing test file even with the bare prompt — the test file acted as an implicit spec. The intent paragraph's value showed up in robustness beyond the declared cases, not in the declared cases themselves.",
+  "cleanup": {
+    "temp_dir": "/tmp/lab177"
+  }
+}

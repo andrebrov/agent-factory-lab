@@ -1,0 +1,36 @@
+{
+  "id": 178,
+  "title": "Rex Agent Status Dashboard: stuck / done / needs-me Classifier",
+  "batch": 53,
+  "date": "2026-12-27",
+  "sources": [
+    "https://x.com/asilachev/status/2137127546655228256",
+    "https://github.com/asilachev/rex-wip"
+  ],
+  "claim": "A Rex custom block (using the Block SDK + Rex Server 1.1 preview) can display a live WIP dashboard showing which agent sessions are running, done, stuck, or waiting for input.",
+  "tool_version": "Rex 1.0.1 (API rev 31), Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "The Block SDK and Rex 1.1 preview are not available on this installation. Instead, a classifier built on rex events --json + rex capture -b <block_id> can label throwaway sessions as: running / done / stuck (no output for N seconds) / needs-input (approval prompt visible in capture). Pre-declared deterministic test cases + 1–2 real Claude Code calls to produce a genuine needs-input case.",
+  "design": {
+    "part_a_native": {
+      "type": "capability_check",
+      "description": "Check if Rex Block SDK / 1.1 preview is available. If not, COULD NOT RUN.",
+      "model_calls": 0
+    },
+    "part_b_classifier": {
+      "type": "mixed",
+      "description": "Build a status classifier on isolated Rex 1.0.1. 4+ deterministic cases: running session (output recent), done session (process exited), stuck session (no output for >N seconds), needs-input (approval prompt in capture). Plus 1–2 real Claude Code calls.",
+      "model_calls": "1-2"
+    }
+  },
+  "pass_criteria": {
+    "native_dashboard": "COULD NOT RUN (Block SDK not available)",
+    "classifier": "4/4 deterministic cases correctly classified"
+  },
+  "caveats_predeclared": [
+    "Rex 1.0.1 — Block SDK and 1.1 preview not available",
+    "Classifier uses heuristics (mtime, text patterns), not agent-internal state",
+    "Isolated Rex server may differ from live server behavior",
+    "'Stuck' is defined by output silence, which may also indicate deep thinking",
+    "N=1 for real Claude Code needs-input case"
+  ]
+}
