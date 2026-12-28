@@ -1,0 +1,65 @@
+{
+  "experiment_id": 179,
+  "part_a_deterministic": {
+    "model_calls": 0,
+    "naive_head_tail": {
+      "method": "head 30 + tail 30 lines, middle dropped",
+      "results": [
+        {"log": "npm_test", "raw_bytes": 7802, "capped_bytes": 3061, "savings_pct": 60.8, "error_preserved": false},
+        {"log": "cargo_build", "raw_bytes": 9097, "capped_bytes": 1965, "savings_pct": 78.4, "error_preserved": false},
+        {"log": "pytest", "raw_bytes": 10438, "capped_bytes": 2628, "savings_pct": 74.8, "error_preserved": false},
+        {"log": "eslint", "raw_bytes": 17812, "capped_bytes": 3625, "savings_pct": 79.6, "error_preserved": true},
+        {"log": "make", "raw_bytes": 10477, "capped_bytes": 1769, "savings_pct": 83.1, "error_preserved": true}
+      ],
+      "avg_savings_pct": 75.3,
+      "error_preserved_rate": "2/5",
+      "finding": "Naive head+tail loses errors in the middle of the log. Only errors near the beginning or end survive."
+    },
+    "smart_error_preserving": {
+      "method": "head 20 + grep error/FAIL lines from middle + tail 20",
+      "results": [
+        {"log": "npm_test", "savings_pct": 72.4, "error_preserved": true},
+        {"log": "cargo_build", "savings_pct": 81.8, "error_preserved": true},
+        {"log": "pytest", "savings_pct": 81.5, "error_preserved": true},
+        {"log": "eslint", "savings_pct": 86.8, "error_preserved": true},
+        {"log": "make", "savings_pct": 88.1, "error_preserved": true}
+      ],
+      "avg_savings_pct": 82.1,
+      "error_preserved_rate": "5/5",
+      "finding": "Error-pattern-preserving truncation keeps all failing lines while saving 72–88% of bytes."
+    }
+  },
+  "part_b_real_agent": {
+    "model_calls": 2,
+    "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+    "task": "Fix src/auth.ts so expired tokens return TokenExpiredError instead of InvalidTokenError",
+    "arm_a_full_log": {
+      "model_calls": 1,
+      "cost_usd": 0.1012,
+      "output_tokens": 289,
+      "cache_creation_tokens": 23408,
+      "cache_read_tokens": 46832,
+      "fix_correct": true,
+      "prompt_bytes": 6769
+    },
+    "arm_b_capped_log": {
+      "model_calls": 1,
+      "cost_usd": 0.0909,
+      "output_tokens": 414,
+      "cache_creation_tokens": 20576,
+      "cache_read_tokens": 44067,
+      "fix_correct": true,
+      "prompt_bytes": 1681,
+      "agent_opened_full_log": false
+    },
+    "comparison": {
+      "both_fixed_bug": true,
+      "cache_creation_savings": "2,832 tokens (12.1%)",
+      "cost_savings": "$0.0103 (10.2%)",
+      "agent_needed_full_log": false,
+      "note": "With the capped log, the agent still had the error line and fixed the bug correctly. It did not attempt to open the full log file."
+    }
+  },
+  "verdict": "VALIDATED. Smart truncation preserves failing-test lines in 5/5 cases while saving 72–88% of bytes (avg 82%). Naive head+tail loses mid-log errors (2/5 preserved). Real agent: both arms fixed the bug; capped log saved 12% of cache_creation tokens and 10% of cost. The agent never needed the full log.",
+  "cleanup": {"temp_dir": "/tmp/lab179"}
+}

@@ -1,0 +1,30 @@
+{
+  "id": 180,
+  "title": "After 2 Consecutive Review Rejections, Fan Out to 3 Helpers vs. Plain Retry",
+  "batch": 54,
+  "date": "2026-12-28",
+  "sources": [
+    "https://x.com/thirteenua/status/2137473205765915049",
+    "https://x.com/MaximIJ97/status/2137498378103660718"
+  ],
+  "claim": "When the same blocker causes 2 consecutive review rejections, fanning out to 3 helper agents (each with a different approach) resolves the task faster than a plain retry loop. The trigger needs: rejection counter, fire-once guard, helper cap at 3, no recursive fan-out.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "A deterministic trigger correctly counts consecutive rejections, fires exactly once at the threshold, caps at 3 helpers, and blocks recursive fan-out. Under budget constraints, the real-agent comparison is deferred; the trigger logic is the testable delta over Exp 168 (kill switch).",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "7 test cases for the fan-out trigger: (1) 1 rejection → no fan-out, (2) 2 consecutive rejections → fan-out fires, (3) rejection then approval then rejection → counter resets, no fan-out, (4) fire-once guard: 3 rejections → fan-out fires once only, (5) helper cap: request 5 helpers → capped at 3, (6) no recursive fan-out: helper rejection doesn't trigger another fan-out, (7) threshold configurable to 3."
+    }
+  },
+  "vs_exp_168": "Exp 168 tested a kill switch (halt on scope creep/ping-pong). This tests a fan-out recovery: instead of halting, spawn diverse helpers to resolve the blocker.",
+  "pass_criteria": {
+    "trigger_logic": "7/7 deterministic test cases pass"
+  },
+  "caveats_predeclared": [
+    "No real multi-agent fan-out executed (budget constraint)",
+    "Trigger logic is tested in isolation, not integrated with a real review pipeline",
+    "Helper diversity (different approaches) is a prompt-engineering problem not tested here",
+    "Fire-once guard uses a file-based lock, not production-grade"
+  ]
+}

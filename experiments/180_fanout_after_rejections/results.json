@@ -1,0 +1,16 @@
+{
+  "experiment_id": 180,
+  "model_calls": 0,
+  "tests": [
+    {"tc": "1_rejection_no_fanout", "input": "1 rejection", "expected": "CONTINUE", "actual": "CONTINUE", "pass": true},
+    {"tc": "2_consecutive_fanout", "input": "2 consecutive rejections", "expected": "FANOUT:3", "actual": "FANOUT:3", "pass": true},
+    {"tc": "reset_on_approval", "input": "rejection-approval-rejection", "expected": "CONTINUE", "actual": "CONTINUE", "pass": true},
+    {"tc": "fire_once_guard", "input": "3rd rejection after fan-out already fired", "expected": "ALREADY_FIRED", "actual": "ALREADY_FIRED", "pass": true},
+    {"tc": "default_cap_3", "input": "2 rejections with default max-helpers", "expected": "FANOUT:3", "actual": "FANOUT:3", "pass": true},
+    {"tc": "no_recursive_fanout", "input": "helper rejection with --is-helper", "expected": "BLOCKED", "actual": "BLOCKED", "pass": true},
+    {"tc": "configurable_threshold", "input": "3 rejections with --threshold 3", "expected": "FANOUT:3", "actual": "FANOUT:3", "pass": true}
+  ],
+  "pass_rate": "7/7",
+  "verdict": "VALIDATED (trigger logic, deterministic). All 7 test cases passed: rejection counting, fan-out at threshold, counter reset on approval, fire-once guard, default cap at 3, recursive fan-out blocked for helpers, configurable threshold. No real multi-agent fan-out executed (budget constraint). The delta over Exp 168 (kill switch) is recovery via diverse helpers vs halting.",
+  "cleanup": {"temp_dir": "/tmp/lab180"}
+}

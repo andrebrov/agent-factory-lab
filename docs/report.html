@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 178 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 181 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 178 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 181 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (178 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (181 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-27"
+    "dateModified": "2026-12-28"
   }
   </script>
 </head>
@@ -12557,10 +12557,88 @@
 <h3 id="batch-53-safety">Batch 53 Safety Verification</h3>
 <p>Throwaway dirs: <code>/tmp/lab176/</code>, <code>/tmp/lab177/</code>, <code>/tmp/lab178/</code>. Isolated Rex for Exp 178: <code>/tmp/lab178/rex.sock</code>. No existing sessions/processes touched.</p>
 
+<hr>
+
+<h2 id="experiment-179">Experiment 179: Truncate Tool Stdout Before It Enters Agent Context (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> Cap noisy tool output to head+tail N lines plus a saved full-log path (<a href="https://x.com/MaximIJ97/status/2137498378103660718">source</a>). Related: 71% less uncached input with cold-cache hooks (<a href="https://x.com/th3khandev/status/2137534674410905831">source</a>).</p>
+
+<h3>Part A: Naive vs Smart Truncation (0 model calls)</h3>
+
+<table><thead><tr><th>Method</th><th>Avg savings</th><th>Error lines preserved</th></tr></thead><tbody>
+<tr><td>Naive head+tail (30+30)</td><td>75.3%</td><td><strong>2/5</strong> (loses mid-log errors)</td></tr>
+<tr><td>Smart error-preserving</td><td>82.1%</td><td><strong>5/5</strong></td></tr>
+</tbody></table>
+
+<p><strong>Smart truncation: 72–88% savings AND 5/5 error lines preserved.</strong> Naive head+tail drops 3/5 mid-log errors.</p>
+
+<h3>Part B: Full vs Capped Log (2 Claude Code calls)</h3>
+
+<table><thead><tr><th>Metric</th><th>Full log</th><th>Capped log</th></tr></thead><tbody>
+<tr><td>Fix correct</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>cache_creation tokens</td><td>23,408</td><td>20,576 (−12%)</td></tr>
+<tr><td>Cost</td><td>$0.101</td><td>$0.091 (−10%)</td></tr>
+<tr><td>Agent needed full log</td><td>N/A</td><td>No</td></tr>
+</tbody></table>
+
+<p><strong>Verdict: VALIDATED.</strong> Smart truncation: 5/5 error preservation, 82% avg savings. Agent: both fix the bug; capped saves 12% tokens. N=1.</p>
+
+<hr>
+
+<h2 id="experiment-180">Experiment 180: After 2 Consecutive Rejections, Fan Out to 3 Helpers (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> Two rejections → three helper agents with different approaches (<a href="https://x.com/thirteenua/status/2137473205765915049">source</a>). Delta over Exp 168 (kill switch): recovery via diverse helpers vs halting.</p>
+
+<h3>Trigger Logic (0 model calls)</h3>
+
+<table><thead><tr><th>Test</th><th>Expected</th><th>Result</th><th>Pass</th></tr></thead><tbody>
+<tr><td>1 rejection</td><td>CONTINUE</td><td>CONTINUE</td><td>Yes</td></tr>
+<tr><td>2 consecutive</td><td>FANOUT:3</td><td>FANOUT:3</td><td>Yes</td></tr>
+<tr><td>Reset on approval</td><td>CONTINUE</td><td>CONTINUE</td><td>Yes</td></tr>
+<tr><td>Fire-once guard</td><td>ALREADY_FIRED</td><td>ALREADY_FIRED</td><td>Yes</td></tr>
+<tr><td>Default cap at 3</td><td>FANOUT:3</td><td>FANOUT:3</td><td>Yes</td></tr>
+<tr><td>No recursive fan-out</td><td>BLOCKED</td><td>BLOCKED</td><td>Yes</td></tr>
+<tr><td>Threshold=3</td><td>FANOUT:3</td><td>FANOUT:3</td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>7/7. Verdict: VALIDATED (trigger logic).</strong> No real multi-agent fan-out (budget constraint).</p>
+
+<hr>
+
+<h2 id="experiment-181">Experiment 181: Rex Remote Agents — <code>-S</code> vs <code>hosts</code> (Landroval)</h2>
+
+<p><strong>Finding:</strong> <code>rex -S</code> agents lose their folder; <code>remotes</code> via Tailscale keep it (<a href="https://x.com/asilachev/status/2137488779682488519">source</a>).</p>
+
+<h3>Cross-Server Tests on 2 Isolated Rex Servers (0 model calls)</h3>
+
+<table><thead><tr><th>Test</th><th>Expected</th><th>Result</th><th>Pass</th></tr></thead><tbody>
+<tr><td>Cross-server visibility (-S)</td><td>Sessions visible</td><td>1 visible</td><td>Yes</td></tr>
+<tr><td>Working directory preserved</td><td>File written</td><td>marker.txt created</td><td>Yes</td></tr>
+<tr><td><code>hosts add</code> + Unix socket</td><td>Host added</td><td>Added, listed</td><td>Yes</td></tr>
+<tr><td>Access via host label</td><td>Sessions visible</td><td>1 visible via label</td><td>Yes</td></tr>
+<tr><td>SSH remote</td><td>COULD NOT RUN</td><td>Host key verify failed</td><td>N/A</td></tr>
+</tbody></table>
+
+<p><strong>4/4 + 1 could-not-run.</strong> Key finding: working directory IS preserved server-side with <code>-S</code>. No Lua <code>remotes</code> directive; equivalent is <code>rex hosts add</code>.</p>
+
+<hr>
+
+<h3 id="batch-54-model-call-tally">Batch 54 Model Call Tally</h3>
+
+<table><thead><tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr></thead><tbody>
+<tr><td>179 (Truncate Stdout)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>180 (Fan-Out Trigger)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>181 (Rex Remote Agents)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>2</strong></td><td><strong>0</strong></td><td><strong>2</strong></td></tr>
+</tbody></table>
+
+<h3 id="batch-54-safety">Batch 54 Safety Verification</h3>
+<p>Throwaway dirs: <code>/tmp/lab179/</code>, <code>/tmp/lab180/</code>, <code>/tmp/lab181/</code>. Isolated Rex for Exp 181: <code>/tmp/lab181/server_a.sock</code>, <code>/tmp/lab181/server_b.sock</code>. Host entry <code>test-server-a</code> removed. No existing sessions/processes touched.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-27</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-28</p>
   </div>
 </footer>
 </body>

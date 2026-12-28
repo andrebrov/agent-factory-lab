@@ -1,0 +1,28 @@
+{
+  "id": 181,
+  "title": "Rex Remote Agents: -S vs hosts (Named Remotes) over Unix Socket / SSH",
+  "batch": 54,
+  "date": "2026-12-28",
+  "sources": [
+    "https://x.com/asilachev/status/2137488779682488519"
+  ],
+  "claim": "With `rex -S` the script runs on your Mac so remote agents lose their folder and summary; plain SSH via `remotes = { \"my-server\" }` with a Tailscale name works if passwordless ssh works.",
+  "tool_version": "Rex 1.0.1 (API rev 31), bash 5.2",
+  "hypothesis": "Rex 1.0.1 supports both `-S <endpoint>` (direct server address) and `hosts add <label> <endpoint>` (named remote). There is no Lua `remotes = { ... }` directive. Both modes keep the working directory and session summary because the session runs on the target server. SSH remote testing requires passwordless SSH which is not safely available without modifying Andrei's config.",
+  "design": {
+    "type": "deterministic",
+    "model_calls": 0,
+    "description": "5 test cases: (1) cross-server session visibility via -S, (2) working directory preservation, (3) hosts add with Unix socket, (4) access via host label, (5) SSH remote (expected: could not run). All on isolated Rex instances."
+  },
+  "pass_criteria": {
+    "capability_verification": "-S flag and hosts subcommand work correctly",
+    "cross_server_access": "Sessions on Server A visible from Server B via -S and label",
+    "ssh_remote": "Could not run (not modifying SSH config)"
+  },
+  "caveats_predeclared": [
+    "Unix socket cross-server != SSH remote (same machine, different sockets)",
+    "No Tailscale available for testing tailnet endpoints",
+    "SSH to localhost blocked by host key verification; not modifying config",
+    "Sessions tested are throwaway shells, not real Claude Code agents"
+  ]
+}

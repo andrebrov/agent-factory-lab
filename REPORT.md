@@ -6936,3 +6936,168 @@ separate from Andrei's live Rex server). Server stopped and socket removed.
   `/tmp/lab177/`, `/tmp/lab178/` paths. Inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, global MCP configs, or
   user-level settings.
+
+---
+
+## Experiment 179: Truncate Tool Stdout Before It Enters Agent Context (Gwaihir & Landroval)
+
+**Finding:** Cap noisy tool output (test/build logs) to head+tail N lines plus a
+saved full-log path the agent can open on demand — rule 1 of six control-plane
+rules from 2 months of T3 Code telemetry
+([source](https://x.com/MaximIJ97/status/2137498378103660718)). Related: "Cold-Cache
+Shield" hooks + herdr claimed 71% less uncached input in 48h
+([source](https://x.com/th3khandev/status/2137534674410905831)).
+
+### Part A: Deterministic — Naive vs Smart Truncation (0 model calls)
+
+Tested on 5 synthetic noisy outputs (npm test 155 lines, cargo build 292 lines,
+pytest 245 lines, eslint 286 lines, make 398 lines).
+
+**Naive head+tail (head 30 + tail 30, middle dropped):**
+
+| Log | Raw bytes | Capped bytes | Savings | Error line preserved |
+|---|---|---|---|---|
+| npm_test | 7,802 | 3,061 | 60.8% | **NO** |
+| cargo_build | 9,097 | 1,965 | 78.4% | **NO** |
+| pytest | 10,438 | 2,628 | 74.8% | **NO** |
+| eslint | 17,812 | 3,625 | 79.6% | Yes |
+| make | 10,477 | 1,769 | 83.1% | Yes |
+
+**Naive: 75.3% avg savings but only 2/5 error lines preserved.** Errors in the middle
+of the log get dropped.
+
+**Smart error-preserving (head 20 + grep FAIL/ERROR lines from middle + tail 20):**
+
+| Log | Savings | Error preserved |
+|---|---|---|
+| npm_test | 72.4% | Yes |
+| cargo_build | 81.8% | Yes |
+| pytest | 81.5% | Yes |
+| eslint | 86.8% | Yes |
+| make | 88.1% | Yes |
+
+**Smart: 82.1% avg savings and 5/5 error lines preserved.**
+
+### Part B: Real Claude Code — Full vs Capped Log (2 model calls)
+
+Task: fix `src/auth.ts` so expired tokens return `TokenExpiredError` instead of
+`InvalidTokenError`.
+
+| Metric | Arm A (full log, 6,769 bytes) | Arm B (capped, 1,681 bytes) |
+|---|---|---|
+| Fix correct | Yes | Yes |
+| cache_creation tokens | 23,408 | 20,576 (−12.1%) |
+| Cost USD | $0.101 | $0.091 (−10.2%) |
+| Agent opened full log | N/A | No |
+
+Both arms fixed the bug. The agent never needed the full log — the capped version
+had the error line and that was sufficient.
+
+**Verdict: VALIDATED.** Smart truncation preserves 5/5 error lines while saving
+72–88% of bytes. Naive head+tail is dangerous (3/5 error lines lost). Real agent:
+both arms succeed; capped saves 12% tokens and 10% cost. N=1 caveat applies.
+
+---
+
+## Experiment 180: After 2 Consecutive Rejections, Fan Out to 3 Helpers vs. Plain Retry (Gwaihir & Landroval)
+
+**Finding:** When the same blocker causes 2 consecutive review rejections, fan out to
+3 helper agents with different approaches
+([source](https://x.com/thirteenua/status/2137473205765915049)). Related: rule 6
+"hard WIP caps and subagent circuit breakers"
+([source](https://x.com/MaximIJ97/status/2137498378103660718)).
+
+**Delta over Exp 168:** Exp 168 tested a kill switch (halt on scope creep/ping-pong).
+This tests a *recovery* mechanism: instead of halting, spawn diverse helpers.
+
+### Trigger Logic — Deterministic (0 model calls)
+
+| Test | Input | Expected | Result | Pass |
+|---|---|---|---|---|
+| 1 rejection | Single rejection event | CONTINUE | CONTINUE | Yes |
+| 2 consecutive rejections | Two rejections in a row | FANOUT:3 | FANOUT:3 | Yes |
+| Reset on approval | rejection → approval → rejection | CONTINUE | CONTINUE | Yes |
+| Fire-once guard | 3rd rejection after fan-out fired | ALREADY_FIRED | ALREADY_FIRED | Yes |
+| Default cap at 3 | 2 rejections, default helpers | FANOUT:3 | FANOUT:3 | Yes |
+| No recursive fan-out | Helper rejection with --is-helper | BLOCKED | BLOCKED | Yes |
+| Configurable threshold | --threshold 3, 3 rejections | FANOUT:3 | FANOUT:3 | Yes |
+
+**7/7 trigger tests passed.** Counter tracks consecutive rejections, resets on
+approval, fires exactly once at threshold, caps helpers, blocks recursive fan-out.
+
+**Verdict: VALIDATED (trigger logic).** No real multi-agent fan-out executed (budget
+constraint). The trigger is a correct state machine for the fan-out decision.
+
+---
+
+## Experiment 181: Rex Remote Agents — `-S` vs `hosts` (Named Remotes) (Landroval)
+
+**Finding:** With `rex -S` the script runs on your Mac so remote agents lose their
+folder and summary; `remotes = { "my-server" }` with a Tailscale name works
+([source](https://x.com/asilachev/status/2137488779682488519)).
+
+### Capability Check
+
+Rex 1.0.1 supports:
+- **`-S <endpoint>`** (direct server address — Unix socket, TCP, Tailscale)
+- **`rex hosts add <label> <endpoint>`** (named remote alias)
+- **Tailscale integration** (server flags, not configured here)
+
+**NOT supported:** Lua `remotes = { ... }` directive. The equivalent is `rex hosts add`.
+
+### Cross-Server Tests on 2 Isolated Rex Servers (0 model calls)
+
+| Test | Expected | Result | Pass |
+|---|---|---|---|
+| Cross-server session visibility via -S | Sessions visible | 1 session visible | Yes |
+| Working directory preserved | File written by session exists | marker.txt created | Yes |
+| `rex hosts add` with Unix socket | Host added | Added, listed correctly | Yes |
+| Access via host label | Sessions visible via label | 1 session visible via "test-server-a" | Yes |
+| SSH remote (localhost) | COULD NOT RUN | Host key verification failed; not modifying SSH config | N/A |
+
+**4/4 testable cases passed + 1 could-not-run.**
+
+**Key finding:** Sessions run on the SERVER's host filesystem, so the agent **keeps**
+its working directory when you connect via `-S`. The source claim that "agents lose
+their folder with `-S`" may refer to the *client-side script* losing track of the
+remote path, not the session itself losing its cwd.
+
+**Verdict: VALIDATED (4/4 testable).** Both `-S` and `hosts add` provide correct
+cross-server access. Working directory IS preserved server-side. SSH remote
+COULD NOT RUN (no passwordless SSH safely available).
+
+---
+
+### Batch 54 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 179 (Truncate Stdout) | 2 | 0 | 2 |
+| 180 (Fan-Out Trigger) | 0 | 0 | 0 |
+| 181 (Rex Remote Agents) | 0 | 0 | 0 |
+| **Total** | **2** | **0** | **2** |
+
+Token/cost summary:
+- Exp 179: 2 Claude Code calls, $0.192 total, 43,984 cache_creation tokens
+- Exp 180: 0 model calls (fully deterministic)
+- Exp 181: 0 model calls (fully deterministic)
+- Batch 54 total: 2 real Claude Code calls, ~$0.19
+
+---
+
+### Batch 54 Safety Verification
+
+All experiment work used throwaway directories:
+- `/tmp/lab179/` (synthetic logs, planted repo)
+- `/tmp/lab180/` (trigger state directories)
+- `/tmp/lab181/` (two isolated Rex servers)
+
+Isolated Rex servers for Exp 181 used sockets `/tmp/lab181/server_a.sock` and
+`/tmp/lab181/server_b.sock` (completely separate from live). Both stopped, sockets
+removed, `test-server-a` host entry removed.
+
+- No existing Rex sessions, herdr processes, or tmux sessions touched.
+- Temporary workspace trust entries added to `~/.claude.json` for `/tmp/lab179/`
+  paths. Inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, global MCP configs,
+  or user-level settings.

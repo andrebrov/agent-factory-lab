@@ -1,0 +1,36 @@
+{
+  "id": 179,
+  "title": "Truncate Tool Stdout Before It Enters Agent Context",
+  "batch": 54,
+  "date": "2026-12-28",
+  "sources": [
+    "https://x.com/MaximIJ97/status/2137498378103660718",
+    "https://x.com/th3khandev/status/2137534674410905831"
+  ],
+  "claim": "Capping noisy tool output (test/build logs) to head+tail N lines plus a saved full-log path the agent can open on demand dramatically cuts uncached input tokens without losing the information needed to fix the failing test.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "A head+tail truncation wrapper saves >70% of tokens on large noisy outputs while preserving the failing-test line in 100% of test cases. With the cap, the agent uses fewer input tokens and still fixes the failing test; without it, more tokens flow into context for no additional benefit.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "5 realistic noisy outputs (npm test, cargo build, pytest, eslint, make). Measure raw vs capped bytes/tokens. Verify the failing-test line is kept in 100% of cases."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": 2,
+      "description": "Same fix-the-test task. Arm A: full log. Arm B: capped log + full-log path. Compare input tokens, success, and whether the agent opened the full log."
+    }
+  },
+  "pass_criteria": {
+    "token_savings": ">50% byte reduction on 4/5 noisy outputs",
+    "info_preservation": "Failing-test line kept in 5/5 capped outputs",
+    "agent_success": "Both arms fix the test (or Arm B does not regress)"
+  },
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal",
+    "Synthetic noisy outputs, not real CI logs",
+    "Token estimate uses 4 bytes/token heuristic",
+    "Head+tail may miss the failing line if it appears in the middle of a very long stack trace between head and tail regions"
+  ]
+}

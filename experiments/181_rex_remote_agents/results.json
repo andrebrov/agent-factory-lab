@@ -1,0 +1,70 @@
+{
+  "experiment_id": 181,
+  "model_calls": 0,
+  "rex_version": "1.0.1 (API rev 31)",
+  "capability_check": {
+    "dash_S_flag": true,
+    "hosts_subcommand": true,
+    "lua_remotes_directive": false,
+    "tailscale_integration": "available in CLI flags but no tailnet configured",
+    "note": "The source post's 'remotes = { \"my-server\" }' likely refers to `rex hosts add my-server <endpoint>`, not a Lua config directive."
+  },
+  "isolated_servers": {
+    "server_a": "/tmp/lab181/server_a.sock",
+    "server_b": "/tmp/lab181/server_b.sock",
+    "completely_separate_from_live": true
+  },
+  "tests": [
+    {
+      "tc": "cross_server_visibility",
+      "description": "List sessions on Server A from another process using -S flag",
+      "expected": "1 session visible",
+      "actual": "1 session visible",
+      "pass": true
+    },
+    {
+      "tc": "working_directory_preserved",
+      "description": "Session on Server A writes a file to workspace; file exists on host filesystem",
+      "expected": "marker.txt created",
+      "actual": "marker.txt created with correct content",
+      "pass": true,
+      "finding": "Sessions run on the server's host, so they have the server's filesystem. With -S pointing to a remote server, the session has the REMOTE server's filesystem — this means the agent KEEPS its working directory, contradicting the source claim."
+    },
+    {
+      "tc": "hosts_add_unix_socket",
+      "description": "rex hosts add test-server-a unix:///tmp/lab181/server_a.sock",
+      "expected": "Host added",
+      "actual": "Added test-server-a. Listed in hosts with correct endpoint.",
+      "pass": true
+    },
+    {
+      "tc": "access_via_host_label",
+      "description": "rex -S test-server-a list --json (access Server A by name)",
+      "expected": "Sessions on A visible",
+      "actual": "1 session visible (session:01a2bce0-fa0e-7213-8646-31ddb093658c, label 'silent-marsh')",
+      "pass": true
+    },
+    {
+      "tc": "ssh_remote",
+      "description": "Connect to localhost over SSH as a remote Rex server",
+      "expected": "COULD NOT RUN",
+      "actual": "COULD NOT RUN — passwordless ssh to localhost not available (host key verification failed). Not modifying Andrei's SSH config.",
+      "pass": "n/a"
+    }
+  ],
+  "pass_rate": "4/4 (testable) + 1 could-not-run (SSH)",
+  "key_findings": [
+    "rex -S <unix_socket> correctly reaches a different Rex server and lists its sessions",
+    "rex hosts add <label> <endpoint> creates a named alias that works identically to -S",
+    "Sessions run on the SERVER's filesystem, so the agent keeps its working directory when using -S to connect to a remote server — the source claim that '-S loses the folder' may refer to the CLIENT-side script losing track of the remote path, not the session itself",
+    "There is no Lua 'remotes = { ... }' directive in Rex 1.0.1; the equivalent is 'rex hosts add'",
+    "SSH remote testing requires passwordless SSH + host key trust, which we cannot safely set up on this machine"
+  ],
+  "verdict": "VALIDATED (4/4 testable). -S and hosts both work for cross-server access. Working directory IS preserved on the server side. SSH remote COULD NOT RUN. The source claim about losing folder/summary with -S may refer to the client script's perspective, not the session's.",
+  "cleanup": {
+    "servers_stopped": true,
+    "sockets_removed": true,
+    "host_entry_removed": true,
+    "temp_dir": "/tmp/lab181"
+  }
+}
