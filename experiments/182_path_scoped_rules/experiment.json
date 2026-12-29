@@ -1,0 +1,35 @@
+{
+  "id": 182,
+  "title": "Path-Scoped Claude Code Rules vs. One Long CLAUDE.md",
+  "batch": 55,
+  "date": "2026-12-29",
+  "sources": [
+    "https://x.com/Ryeeebreadotto/status/2137873432171721150"
+  ],
+  "claim": "Keep CLAUDE.md short. Rules in .claude/rules/*.md with 'paths:' frontmatter glob load only when Claude reads/edits a matching file. @path imports do NOT save context. Claude Code reads AGENTS.md only when no CLAUDE.md/.claude/CLAUDE.md/CLAUDE.local.md exists (needs v2.1.277+).",
+  "tool_version": "Claude Code 2.1.352",
+  "hypothesis": "Path-scoped rules in .claude/rules/ produce smaller cache_creation token counts than a monolithic CLAUDE.md because only matching rules load. Canary strings in scoped rules appear in the agent's output only when the matching path is touched.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Verify Claude Code version supports path-scoped rules. Build fixture repo with 2 areas (src/api, src/ui), each with 3 checkable rules. Set up Arm A (all rules in CLAUDE.md) and Arm B (.claude/rules/api.md and ui.md with paths frontmatter)."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": 2,
+      "description": "Same api-only task in both arms. Compare cache_creation tokens (proxy for instruction load) and rule adherence via deterministic checker."
+    }
+  },
+  "pass_criteria": {
+    "token_reduction": "Arm B has fewer cache_creation tokens than Arm A",
+    "rule_adherence": "Both arms follow the api rules on the api-only task",
+    "scoping": "Arm B does NOT load ui-specific canary string on an api-only task"
+  },
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal",
+    "cache_creation includes system prompt, not just rules",
+    "Claude Code may still load some rules eagerly regardless of path scope",
+    "Rule adherence is checked by grep/deterministic validator, not by test suite"
+  ]
+}

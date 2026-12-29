@@ -1,0 +1,35 @@
+{
+  "experiment_id": 184,
+  "model_calls": 0,
+  "capability_check": {
+    "rex_reviewer_requirements": {
+      "rex_server_version": "1.1.0-preview.4",
+      "rex_api_revision": 69,
+      "feature_needed": "Lua block plugins (require('rex_reviewer').setup in init.lua)",
+      "source": "https://github.com/germsvel/rex-reviewer README"
+    },
+    "installed_versions": {
+      "rex": "1.0.1 (API rev 31, built 2026-12-03)",
+      "herdr": "0.9.5"
+    },
+    "gap": {
+      "rex_api_revision_gap": "31 vs 69 required (38 revisions behind)",
+      "lua_block_plugins": "Not supported in Rex 1.0.1",
+      "rex_config_check_output": "Rex 1.0.1 config uses init.lua for keybindings (rex.bind/rex.unbind) but NOT for Lua block plugins"
+    }
+  },
+  "rex_reviewer_verdict": "COULD NOT RUN — Rex 1.0.1 (API rev 31) does not support Lua block plugins. rex-reviewer requires Rex Server 1.1.0-preview.4 (API rev 69). Cannot upgrade the live server.",
+  "herdr_reviewer_verdict": "COULD NOT RUN — herdr 0.9.5 has no built-in review integration. 'herdr integration install' and 'herdr --help' show no review plugin.",
+  "pre_declared_test_cases": {
+    "tc1_install": {"test": "Plugin installs on Rex 1.0.1", "result": "NO — API rev 31 < 69 required"},
+    "tc2_diff_display": {"test": "Shows diff of throwaway session changes", "result": "COULD NOT RUN — depends on TC1"},
+    "tc3_comment_feedback": {"test": "Reviewer comment fed back to agent", "result": "COULD NOT RUN — depends on TC1"}
+  },
+  "alternative_approaches_documented": [
+    "Exp 173 showed rex events --json + rex capture -b works for session monitoring on 1.0.1",
+    "A diff-review workflow could be built with git diff + rex split + rex send, but would lack the interactive comment UI",
+    "The rex-reviewer Lua source (~800 lines) is well-structured and could inform a future build once Rex 1.1 is available"
+  ],
+  "verdict": "COULD NOT RUN. Rex 1.0.1 lacks Lua block plugins (API rev 31 vs 69 needed). herdr 0.9.5 has no review integration. All 3 pre-declared test cases blocked by the version gap. Upgrading the live Rex server is not permitted.",
+  "cleanup": {"temp_dir": "/tmp/lab184", "nothing_created": true}
+}

@@ -1,0 +1,36 @@
+{
+  "experiment_id": 183,
+  "model_calls": 0,
+  "test_set": {
+    "total_messages": 12,
+    "true_decisions": 6,
+    "true_non_decisions": 6,
+    "labels": ["D1-D6: decisions with cards", "F1: FYI", "F2: progress", "F3: done", "F4: self-resolve (retry)", "F5: error self-fix", "F6: silent wait"]
+  },
+  "filter_results": {
+    "tp": 6, "fp": 0, "fn": 0, "tn": 6,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "escalated_ids": ["D1","D2","D3","D4","D5","D6"],
+    "suppressed_ids": ["F1","F2","F3","F4","F5","F6"]
+  },
+  "ping_reduction": {
+    "baseline_forward_all": 12,
+    "filter_pings": 6,
+    "pings_saved": 6,
+    "pings_saved_pct": 50.0
+  },
+  "card_validation": {
+    "cards_checked": 6,
+    "cards_valid": 6,
+    "pass_rate": "6/6",
+    "schema_fields_checked": ["question", "options (2-4 items)", "recommended (must be in options)", "default_if_no_reply"]
+  },
+  "vs_prior": {
+    "exp_176": "Waiting-for declarations require the agent to declare what it waits on. This filter goes further: only decisions escalate, with a structured card.",
+    "exp_178": "Status classifier labels sessions as running/done/stuck/needs-input. This filter works on agent messages, not session status, adding card-format validation."
+  },
+  "verdict": "VALIDATED. 100% precision, 100% recall on 12 labelled messages (6 decisions, 6 non-decisions). 50% ping reduction vs forward-all. 6/6 decision cards pass schema validation. Caveat: 12 messages is small and labels are clear-cut; real agent messages would be more ambiguous.",
+  "cleanup": {"temp_dir": "/tmp/lab183"}
+}

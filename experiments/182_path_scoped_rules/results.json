@@ -1,0 +1,43 @@
+{
+  "experiment_id": 182,
+  "model_calls": 2,
+  "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+  "version_check": {
+    "claude_code_version": "2.1.352",
+    "supports_path_scoped_rules": true,
+    "supports_claude_rules_dir": true,
+    "note": "v2.1.352 > v2.1.277 (minimum for AGENTS.md precedence rules)"
+  },
+  "fixture_repo": {
+    "areas": ["src/api (3 rules: API-MODULE header, camelCase, async)", "src/ui (3 rules: UI-COMPONENT header, PascalCase, testId prop)"],
+    "canary": "CANARY-UI-RULE-XQ7 in ui rules only"
+  },
+  "arm_a_monolithic": {
+    "setup": "All 6 rules + canary in one CLAUDE.md",
+    "model_calls": 1,
+    "cost_usd": 0.0874,
+    "output_tokens": 431,
+    "cache_creation_tokens": 19683,
+    "cache_read_tokens": 43597,
+    "api_rules_followed": "3/3",
+    "ui_canary_leaked": false
+  },
+  "arm_b_scoped": {
+    "setup": "Short CLAUDE.md + .claude/rules/api.md (paths: src/api/**) + .claude/rules/ui.md (paths: src/ui/**)",
+    "model_calls": 1,
+    "cost_usd": 0.0879,
+    "output_tokens": 460,
+    "cache_creation_tokens": 19731,
+    "cache_read_tokens": 43395,
+    "api_rules_followed": "3/3",
+    "ui_canary_leaked": false
+  },
+  "comparison": {
+    "cache_creation_delta": "+48 tokens (Arm B slightly larger, 0.24% difference)",
+    "cache_creation_finding": "No measurable token reduction. The system prompt and tool definitions (~19K tokens) dominate cache_creation; the rules text (~200 tokens) is negligible. Path-scoping does not reduce context load in a measurable way.",
+    "rule_adherence": "Both arms followed all 3 API rules (3/3). Both correctly ignored UI rules on an API-only task.",
+    "ui_canary": "Neither arm mentioned CANARY-UI-RULE-XQ7 in its output or in tool calls, confirming both correctly scoped to the API area."
+  },
+  "verdict": "MIXED. Both arms followed all API rules (3/3) and correctly ignored UI rules. Path-scoped rules did NOT reduce cache_creation tokens (19,731 vs 19,683 — within noise). The rules text is too small relative to the system prompt (~19K tokens) to show a measurable difference. The value of path-scoped rules is in organization and maintainability (developer UX), not in token savings at this scale. With hundreds of rules across many areas, the savings might become measurable.",
+  "cleanup": {"temp_dir": "/tmp/lab182"}
+}

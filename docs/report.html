@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 181 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 184 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 181 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 184 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (181 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (184 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-28"
+    "dateModified": "2026-12-29"
   }
   </script>
 </head>
@@ -12635,10 +12635,77 @@
 <h3 id="batch-54-safety">Batch 54 Safety Verification</h3>
 <p>Throwaway dirs: <code>/tmp/lab179/</code>, <code>/tmp/lab180/</code>, <code>/tmp/lab181/</code>. Isolated Rex for Exp 181: <code>/tmp/lab181/server_a.sock</code>, <code>/tmp/lab181/server_b.sock</code>. Host entry <code>test-server-a</code> removed. No existing sessions/processes touched.</p>
 
+<hr>
+
+<h2 id="experiment-182">Experiment 182: Path-Scoped Claude Code Rules vs. One Long CLAUDE.md (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> Path-scoped rules in <code>.claude/rules/*.md</code> with <code>paths:</code> frontmatter load only for matching files (<a href="https://x.com/Ryeeebreadotto/status/2137873432171721150">source</a>).</p>
+
+<p><strong>Status: MEASURED (2 Claude Code calls)</strong></p>
+
+<table><thead><tr><th>Metric</th><th>Arm A (monolithic)</th><th>Arm B (path-scoped)</th></tr></thead><tbody>
+<tr><td>API rules followed</td><td><strong>3/3</strong></td><td><strong>3/3</strong></td></tr>
+<tr><td>UI canary in output</td><td>No</td><td>No</td></tr>
+<tr><td>cache_creation tokens</td><td>19,683</td><td>19,731 (+0.24%)</td></tr>
+<tr><td>Cost</td><td>$0.087</td><td>$0.088</td></tr>
+</tbody></table>
+
+<p><strong>Verdict: MIXED.</strong> Both 3/3 on API rules, neither leaked UI canary. Path-scoped rules did NOT reduce tokens — rules are ~200 tokens vs ~19K system prompt. Value is in organization, not token savings at this scale. N=1.</p>
+
+<hr>
+
+<h2 id="experiment-183">Experiment 183: Decision-Card Escalation Filter (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> Agents ping only for decisions, with structured decision cards (<a href="https://x.com/johnturner/status/2137673312037679171">source 1</a>, <a href="https://x.com/yeemio/status/2137841545168781532">source 2</a>). Builds on Exp 176 and Exp 178.</p>
+
+<p><strong>Status: MEASURED (0 model calls)</strong></p>
+
+<table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>
+<tr><td>Precision</td><td><strong>100%</strong></td></tr>
+<tr><td>Recall</td><td><strong>100%</strong></td></tr>
+<tr><td>Pings saved</td><td><strong>50%</strong> (6/12 suppressed)</td></tr>
+<tr><td>Cards valid</td><td><strong>6/6</strong></td></tr>
+</tbody></table>
+
+<p>12 messages (6 decisions, 6 non-decisions). All decisions escalated with valid cards. All FYIs/progress/done/self-resolve suppressed.</p>
+
+<p><strong>Verdict: VALIDATED.</strong> Perfect classification, 50% ping reduction, 6/6 card validation. N=12, labels are clear-cut.</p>
+
+<hr>
+
+<h2 id="experiment-184">Experiment 184: rex-reviewer (Rex Code Review Plugin) (Landroval)</h2>
+
+<p><strong>Finding:</strong> rex-reviewer: Lua block plugin for Rex showing diffs + line comments + paste review to agent (<a href="https://x.com/germsvel/status/2137590519530488204">source</a>, <a href="https://github.com/germsvel/rex-reviewer">repo</a>).</p>
+
+<p><strong>Status: COULD NOT RUN</strong></p>
+
+<table><thead><tr><th>Requirement</th><th>Needed</th><th>Installed</th></tr></thead><tbody>
+<tr><td>Rex Server</td><td>1.1.0-preview.4</td><td><strong>1.0.1</strong></td></tr>
+<tr><td>API revision</td><td>69</td><td><strong>31</strong></td></tr>
+<tr><td>Lua block plugins</td><td>Required</td><td><strong>Not available</strong></td></tr>
+<tr><td>herdr review</td><td>—</td><td><strong>Not available</strong></td></tr>
+</tbody></table>
+
+<p>All 3 test cases blocked by version gap. Cannot upgrade the live server.</p>
+
+<hr>
+
+<h3 id="batch-55-model-call-tally">Batch 55 Model Call Tally</h3>
+
+<table><thead><tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr></thead><tbody>
+<tr><td>182 (Path-Scoped Rules)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>183 (Decision-Card Filter)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>184 (rex-reviewer)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>2</strong></td><td><strong>0</strong></td><td><strong>2</strong></td></tr>
+</tbody></table>
+
+<h3 id="batch-55-safety">Batch 55 Safety Verification</h3>
+<p>Throwaway dirs: <code>/tmp/lab182/</code>, <code>/tmp/lab183/</code>, <code>/tmp/lab184/</code>. No isolated Rex servers started. No existing sessions/processes touched.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-28</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-29</p>
   </div>
 </footer>
 </body>

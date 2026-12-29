@@ -1,0 +1,27 @@
+{
+  "id": 184,
+  "title": "rex-reviewer (Rex Port of Code Review Plugin) on Isolated Rex",
+  "batch": 55,
+  "date": "2026-12-29",
+  "sources": [
+    "https://x.com/germsvel/status/2137590519530488204",
+    "https://github.com/germsvel/rex-reviewer"
+  ],
+  "claim": "rex-reviewer is a Lua block plugin for Rex that shows git diffs in a split, lets you leave line comments, and pastes the full review into the agent's prompt without submitting — bringing code-review UX to the Rex multiplexer.",
+  "tool_version": "Rex 1.0.1 (API rev 31), herdr 0.9.5",
+  "hypothesis": "rex-reviewer requires Rex Server 1.1.0-preview.4 (API rev 69) with Lua block plugin support. Rex 1.0.1 (API rev 31) on this machine does not support Lua block plugins. The plugin COULD NOT RUN on the installed version. herdr 0.9.5 has no built-in review integration either.",
+  "design": {
+    "type": "capability_check",
+    "model_calls": 0,
+    "description": "Check rex-reviewer's requirements against installed versions. If incompatible, document the gap. Check herdr for equivalent review integration."
+  },
+  "pass_criteria": {
+    "capability_check": "Document exact version requirements, installed versions, and gap",
+    "installation_attempt": "Only if safe; otherwise COULD NOT RUN"
+  },
+  "caveats_predeclared": [
+    "Rex 1.0.1 may not support Lua block plugins required by rex-reviewer",
+    "herdr-reviewr may not exist as a separate integration",
+    "Not upgrading Rex on the live machine"
+  ]
+}

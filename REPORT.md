@@ -7101,3 +7101,142 @@ removed, `test-server-a` host entry removed.
   paths. Inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, global MCP configs,
   or user-level settings.
+
+---
+
+## Experiment 182: Path-Scoped Claude Code Rules vs. One Long CLAUDE.md (Gwaihir & Landroval)
+
+**Finding:** Keep CLAUDE.md short; rules in `.claude/rules/*.md` with a `paths:`
+frontmatter glob load only when Claude reads/edits a matching file
+([source](https://x.com/Ryeeebreadotto/status/2137873432171721150)).
+
+**Setup:** Fixture repo with `src/api/` (3 rules: `// API-MODULE` header, camelCase,
+async) and `src/ui/` (3 rules: `// UI-COMPONENT` header, PascalCase, testId canary
+`CANARY-UI-RULE-XQ7`). Arm A: all 6 rules in one CLAUDE.md. Arm B: short CLAUDE.md
++ `.claude/rules/api.md` and `ui.md` with `paths:` frontmatter. Same API-only task.
+
+**Status: MEASURED (2 real Claude Code calls)**
+
+| Metric | Arm A (monolithic) | Arm B (path-scoped) |
+|---|---|---|
+| API rules followed | **3/3** | **3/3** |
+| UI canary in output | No | No |
+| cache_creation tokens | 19,683 | 19,731 (+0.24%) |
+| Cost USD | $0.087 | $0.088 |
+
+**Verdict: MIXED.** Both arms followed all API rules and correctly ignored UI rules.
+Path-scoped rules did **NOT** reduce `cache_creation` tokens — the difference is
++48 tokens (within noise). The ~200 tokens of rules are negligible vs the ~19K
+system prompt. The value of path-scoped rules is in **organization and maintainability**
+(developer UX), not in token savings at this scale. With hundreds of rules across
+many areas, the savings might become measurable.
+
+**Caveats:** N=1. Claude Code may load rules eagerly regardless of path scope in
+some versions. The UI canary test confirms correct scoping of *output*, but
+doesn't prove the rules weren't loaded into context.
+
+---
+
+## Experiment 183: Decision-Card Escalation Filter (Gwaihir & Landroval)
+
+**Finding:** Agents should ping humans only when a decision is needed, with a
+structured decision card; FYIs, progress, done, and self-resolvable errors should
+not escalate
+([source 1](https://x.com/johnturner/status/2137673312037679171),
+[source 2](https://x.com/yeemio/status/2137841545168781532)).
+
+**Builds on:** Exp 176 (waiting-for declarations) and Exp 178 (status classifier).
+This adds decision-card format validation and an escalation filter.
+
+### Deterministic Filter + Card Validator (0 model calls)
+
+12 labelled messages: 6 decisions (each with a structured card containing question,
+2–4 options, recommended action, default-if-no-reply) and 6 non-decisions (FYI,
+progress, done, self-resolve, error self-fix, silent wait).
+
+**Status: MEASURED (0 model calls, deterministic)**
+
+| Metric | Value |
+|---|---|
+| True positives | 6 |
+| False positives | 0 |
+| False negatives | 0 |
+| True negatives | 6 |
+| **Precision** | **100%** |
+| **Recall** | **100%** |
+| Baseline pings (forward-all) | 12 |
+| Filter pings | 6 |
+| **Pings saved** | **50%** |
+| Cards valid | **6/6** |
+
+Card schema validated: `question`, `options` (2–4 items), `recommended` (must be
+in options), `default_if_no_reply`. All 6 decision cards passed.
+
+**Verdict: VALIDATED.** Perfect precision and recall on 12 messages, 50% ping
+reduction, 6/6 cards valid. Caveat: 12 messages is small and labels are clear-cut;
+real agent messages would be more ambiguous.
+
+---
+
+## Experiment 184: rex-reviewer (Rex Port of Code Review Plugin) (Landroval)
+
+**Finding:** rex-reviewer is a Lua block plugin for Rex that shows git diffs in a
+split, lets you leave line comments, and pastes the full review into the agent's
+prompt
+([source](https://x.com/germsvel/status/2137590519530488204),
+[repo](https://github.com/germsvel/rex-reviewer)).
+
+### Capability Check — COULD NOT RUN
+
+| Requirement | Needed | Installed | Gap |
+|---|---|---|---|
+| Rex Server | 1.1.0-preview.4 | **1.0.1** | 38 API revisions behind |
+| Rex API revision | 69 | **31** | Lua block plugins not supported |
+| Lua block plugins | Required | **Not available** | Core feature missing |
+| herdr review integration | — | **Not available** | No `herdr integration` for review |
+
+**Pre-declared test cases (all blocked):**
+
+| Test | Result | Reason |
+|---|---|---|
+| Plugin installs on Rex 1.0.1 | **NO** | API rev 31 < 69 |
+| Shows diff of throwaway session | **COULD NOT RUN** | Depends on install |
+| Comment fed back to agent | **COULD NOT RUN** | Depends on install |
+
+**Verdict: COULD NOT RUN.** Rex 1.0.1 (API rev 31) lacks Lua block plugins required
+by rex-reviewer (needs 1.1.0-preview.4, API rev 69). herdr 0.9.5 has no built-in
+review integration. Cannot upgrade the live server. The plugin code is well-structured
+(~800 LOC Lua) and could inform future builds once Rex 1.1 is available.
+
+---
+
+### Batch 55 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 182 (Path-Scoped Rules) | 2 | 0 | 2 |
+| 183 (Decision-Card Filter) | 0 | 0 | 0 |
+| 184 (rex-reviewer) | 0 | 0 | 0 |
+| **Total** | **2** | **0** | **2** |
+
+Token/cost summary:
+- Exp 182: 2 Claude Code calls, $0.175 total, ~39K cache_creation tokens
+- Exp 183: 0 model calls
+- Exp 184: 0 model calls
+- Batch 55 total: 2 real Claude Code calls, ~$0.18
+
+---
+
+### Batch 55 Safety Verification
+
+All experiment work used throwaway directories:
+- `/tmp/lab182/` (fixture repos with git init for path-scoped rules)
+- `/tmp/lab183/` (filter output files)
+- `/tmp/lab184/` (empty — experiment could not run)
+
+- No existing Rex sessions, herdr processes, or tmux sessions touched.
+- No isolated Rex server started (Exp 184 did not reach that stage).
+- Temporary workspace trust entries added to `~/.claude.json` for `/tmp/lab182/`
+  paths. Inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, global MCP configs,
+  or user-level settings.
