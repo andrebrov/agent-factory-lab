@@ -1,0 +1,37 @@
+{
+  "experiment_id": 189,
+  "model_calls": 2,
+  "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+  "canary_rule": "Every new function MUST start with the comment line: // LAB-B57-CANARY",
+  "arm_a_no_import": {
+    "model_calls": 1,
+    "cost_usd": 0.0841,
+    "output_tokens": 171,
+    "cache_creation_tokens": 19503,
+    "code_generated": false,
+    "canary_in_output": false,
+    "note": "Agent hit max_turns (2) while trying to use a tool. No code was generated — the agent was still planning/reading files when turns ran out. Cannot assess canary adherence.",
+    "terminal_reason": "max_turns"
+  },
+  "arm_b_with_import": {
+    "model_calls": 1,
+    "cost_usd": 0.0848,
+    "output_tokens": 215,
+    "cache_creation_tokens": 19562,
+    "code_generated": true,
+    "canary_in_code": true,
+    "generated_code": "export function greet(name: string): string {\n  // LAB-B57-CANARY\n  return `Hello, ${name}!`;\n}",
+    "method": "Used Bash tool to append function to utils.ts",
+    "note": "With @AGENTS.md import, the agent followed the canary rule exactly."
+  },
+  "comparison": {
+    "arm_a_followed_rule": "INCONCLUSIVE — no code generated (turn limit)",
+    "arm_b_followed_rule": true,
+    "import_mechanism_works": true,
+    "note": "The @AGENTS.md import demonstrably made the canary rule visible to Claude Code — Arm B followed it. Arm A didn't generate code (turn limit), so we cannot determine whether the AGENTS.md-skip behavior exists on CC 2.1.352. Exp 146 found it NOT REPRODUCED on 2.1.345.",
+    "codex_agents_md": "Codex reads AGENTS.md natively (confirmed in Codex docs and Exp 146). No separate test needed."
+  },
+  "vs_exp_146": "Exp 146 tested 3 arms on CC 2.1.345, found all 3 followed AGENTS.md rules (NOT REPRODUCED). This experiment on CC 2.1.352 confirms @AGENTS.md import works (Arm B followed canary) but Arm A is inconclusive due to turn limit.",
+  "verdict": "MIXED. The @AGENTS.md import mechanism works — Arm B followed the canary rule exactly. Arm A is inconclusive (no code generated due to turn limit), so the AGENTS.md-skip claim remains unconfirmed on CC 2.1.352, consistent with Exp 146's NOT REPRODUCED finding. The @import is a harmless defensive measure.",
+  "cleanup": {"temp_dir": "/tmp/lab-b57-189"}
+}

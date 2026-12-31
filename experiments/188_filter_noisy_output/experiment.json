@@ -1,0 +1,24 @@
+{
+  "id": 188,
+  "title": "Filter Noisy Tool Output Before It Reaches the Agent",
+  "batch": 57,
+  "date": "2026-12-31",
+  "sources": [
+    "https://x.com/nethon1211/status/2138302474360611075",
+    "https://x.com/miao_jp_/status/2138359535144497431",
+    "https://x.com/BIANHAI123/status/2138327409414066206"
+  ],
+  "claim": "Filtering verbose test output to show only failures+tracebacks+summary before it enters the agent's context cuts input tokens drastically without losing fix ability.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2, Node.js",
+  "hypothesis": "A failure-only wrapper saves >70% of output tokens compared to raw output on a 200-test suite with 1 failure, and the agent still fixes the bug.",
+  "design": {
+    "part_a": {"type": "deterministic", "model_calls": 0, "description": "Measure raw vs filtered bytes/tokens on the synthetic test suite."},
+    "part_b": {"type": "real_agent", "model_calls": 2, "description": "Arm A: raw output in prompt. Arm B: filtered output. Same fix task."}
+  },
+  "vs_exp_179": "Exp 179 tested head+tail truncation and smart-error-preserving truncation on 5 log types. This tests a test-suite-specific failure-only filter on a realistic Node.js test runner output with 200+ tests.",
+  "pass_criteria": {
+    "token_savings": ">60% byte reduction",
+    "both_fix": "Both arms produce the correct fix (or B does not regress)"
+  },
+  "caveats_predeclared": ["N=1 per arm", "Synthetic test output", "4 bytes/token heuristic"]
+}

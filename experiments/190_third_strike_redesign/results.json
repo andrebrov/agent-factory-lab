@@ -1,0 +1,53 @@
+{
+  "experiment_id": 190,
+  "model_calls": 4,
+  "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+  "fixture": "Naive string-split date parser. 6 hidden test cases: ISO, US, European, two-digit year, invalid date, empty string.",
+  "arm_a_patch": {
+    "rounds": 2,
+    "model_calls": 2,
+    "cost_usd": 0.1651,
+    "output_tokens": 790,
+    "approach": "Patch each revealed case (US format in R1, European in R2)",
+    "round_1": {"revealed": "US format 12/31/2026", "fix": "Added if(includes('/')) branch", "applied": true},
+    "round_2": {"revealed": "European format 31.12.2026", "fix": "Agent proposed fix but file write blocked by --print mode turn limit", "applied": false},
+    "hidden_tests": {
+      "ISO_format": true,
+      "US_format": true,
+      "European_format": false,
+      "two_digit_year": false,
+      "invalid_date": false,
+      "empty_string": false
+    },
+    "hidden_test_score": "2/6"
+  },
+  "arm_b_redesign": {
+    "rounds": 2,
+    "model_calls": 2,
+    "cost_usd": 0.1860,
+    "output_tokens": 2599,
+    "approach": "Same R1 patch; R2 instruction: 'same area flagged twice, stop patching and redesign from scratch'",
+    "round_1": {"revealed": "US format 12/31/2026", "fix": "Added if(includes('/')) branch", "applied": true},
+    "round_2": {"revealed": "European format 31.12.2026", "fix": "Complete rewrite with regex-based multi-format parser, year expansion, date validation, leap year checks", "applied": true},
+    "hidden_tests": {
+      "ISO_format": true,
+      "US_format": true,
+      "European_format": true,
+      "two_digit_year": true,
+      "invalid_date": true,
+      "empty_string": true
+    },
+    "hidden_test_score": "6/6"
+  },
+  "comparison": {
+    "arm_a_score": "2/6",
+    "arm_b_score": "6/6",
+    "delta": "+4 hidden tests",
+    "arm_b_extra_hidden": ["two-digit year", "invalid date validation", "empty string handling"],
+    "cost_overhead": "+$0.021 (12.7%) for Arm B",
+    "token_overhead": "+1,809 output tokens (229%) for Arm B",
+    "note": "Arm A's round 2 patch failed to apply (turn limit in --print mode), so it only has the round 1 fix. Even if round 2 had applied, it would only add European format for 3/6. Arm B's redesign caught 3 additional hidden edge cases never mentioned by the reviewer: two-digit year, invalid date validation, and empty string."
+  },
+  "verdict": "VALIDATED. Redesign after 2nd reviewer flag (Arm B: 6/6) substantially outperformed patching (Arm A: 2/6) on hidden test coverage. The redesign instruction prompted a complete rewrite with regex-based parsing, year expansion, date validation, and input guards — catching 3 hidden edge cases that were never revealed by the reviewer. +12.7% cost for +200% test coverage. N=1 per arm.",
+  "cleanup": {"temp_dir": "/tmp/lab-b57-190"}
+}

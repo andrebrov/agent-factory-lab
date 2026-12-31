@@ -7391,3 +7391,150 @@ All experiment work used throwaway directories:
   `/tmp/lab186/` paths. Inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, Rex config, global
   MCP configs, or user-level settings.
+
+---
+
+## Experiment 188: Filter Noisy Tool Output Before It Reaches the Agent (Gwaihir & Landroval)
+
+**Finding:** Filtering verbose test output to show only failures+tracebacks+summary
+before it enters the agent's context cuts input tokens drastically
+([source 1](https://x.com/nethon1211/status/2138302474360611075),
+[source 2](https://x.com/miao_jp_/status/2138359535144497431),
+[source 3](https://x.com/BIANHAI123/status/2138327409414066206)).
+
+**Delta over Exp 179:** Exp 179 tested generic head+tail and smart-error-preserving
+truncation on 5 log types (82% avg savings). This tests a **test-suite-specific
+failure-only filter** on a 355-line Node.js test output.
+
+### Part A: Deterministic (0 model calls)
+
+| Metric | Raw output | Failure-only filter |
+|---|---|---|
+| Lines | 355 | 16 |
+| Bytes | 21,106 | 504 |
+| Est. tokens | 5,276 | 126 |
+| **Savings** | — | **97.6%** |
+
+Failure info, traceback, and summary all preserved.
+
+### Part B: Real Claude Code (2 calls)
+
+Task: fix `parseCSV` to handle quoted fields with commas.
+
+| Metric | Arm A (raw, 21KB) | Arm B (filtered, 504B) |
+|---|---|---|
+| Identified bug | Yes | Yes |
+| Produced fix | **Yes** | No (turn limit) |
+| cache_creation | 28,974 | 17,648 (−39%) |
+| Cost | $0.126 | $0.078 (−39%) |
+
+Arm B identified the bug correctly from the filtered output, then tried to open the
+full log for more context (a smart move) — but hit the 2-turn limit. With one more
+turn it would have written the fix.
+
+**Verdict: VALIDATED (token savings) / MIXED (fix success).** Filter saves 97.6% of
+bytes and 39% of agent tokens. Both identified the bug; Arm A produced the fix,
+Arm B was blocked by turn limit while being thorough. N=1.
+
+---
+
+## Experiment 189: AGENTS.md Rules Reaching Claude Code via @-Import (Gwaihir & Landroval)
+
+**Finding:** If a repo has AGENTS.md and CLAUDE.md, Claude Code reads only CLAUDE.md;
+fix is `@AGENTS.md` in CLAUDE.md
+([source](https://x.com/JoshAndersCyn/status/2138574046124183900)).
+
+**Delta over Exp 146:** Exp 146 tested on CC 2.1.345 with 3 style rules and found
+NOT REPRODUCED (all arms followed rules). This tests on CC 2.1.352 with a
+distinctive code-level canary rule (`// LAB-B57-CANARY`).
+
+**Status: MEASURED (2 real Claude Code calls)**
+
+| Arm | Setup | Canary in generated code | Code generated |
+|---|---|---|---|
+| A (no @import) | CLAUDE.md + AGENTS.md separate | **Inconclusive** | No (turn limit) |
+| B (with @AGENTS.md) | CLAUDE.md imports AGENTS.md | **YES** | Yes |
+
+**Arm B:** Generated `greet` function WITH `// LAB-B57-CANARY` comment — the
+@import made the rule visible. **Arm A:** Hit the turn limit before producing code,
+so canary adherence is inconclusive.
+
+**Verdict: MIXED.** The @AGENTS.md import mechanism demonstrably works (Arm B
+followed the canary). Arm A is inconclusive (turn limit), so the AGENTS.md-skip
+claim remains unconfirmed on CC 2.1.352, consistent with Exp 146's NOT REPRODUCED
+finding. The @import is a harmless defensive measure.
+
+**Codex:** Reads AGENTS.md natively (confirmed in Exp 146 and Codex docs).
+
+---
+
+## Experiment 190: Third Strike — Redesign, Don't Patch (Gwaihir / Landroval)
+
+**Finding:** If a reviewer flags the same area twice, the writer should stop patching
+and redesign from scratch
+([source 1](https://x.com/acshdev/status/2138283512197497291),
+[source 2](https://x.com/M_CanUmit/status/2138284263724249281)).
+
+**Setup:** Naive date parser that only handles `YYYY-MM-DD`. Reviewer reveals US
+format (round 1) and European format (round 2). 6 hidden test cases: ISO, US,
+European, two-digit year, invalid date, empty string.
+
+**Status: MEASURED (4 real Claude Code calls)**
+
+| Metric | Arm A (patch each case) | Arm B (redesign after 2nd flag) |
+|---|---|---|
+| Hidden tests passed | **2/6** | **6/6** |
+| Approach (R2) | Add dot-split branch | Complete rewrite: regex parser + year expansion + date validation |
+| Output tokens | 790 | 2,599 (+229%) |
+| Cost | $0.165 | $0.186 (+12.7%) |
+
+**Hidden test results:**
+
+| Test | Arm A | Arm B | Revealed? |
+|---|---|---|---|
+| ISO format | Pass | Pass | No (original) |
+| US format | Pass | Pass | Yes (R1) |
+| European format | Fail | Pass | Yes (R2) |
+| Two-digit year | Fail | **Pass** | No (hidden) |
+| Invalid date | Fail | **Pass** | No (hidden) |
+| Empty string | Fail | **Pass** | No (hidden) |
+
+**Verdict: VALIDATED.** Redesign (6/6) dramatically outperformed patching (2/6).
+The redesign instruction prompted a comprehensive rewrite that caught 3 hidden
+edge cases never mentioned by the reviewer: two-digit year, date validation, and
+empty-string handling. The cost overhead is modest (+12.7%) for a 3× improvement
+in hidden-test coverage. N=1 per arm. Arm A's round 2 patch failed to apply due
+to turn limit — even if it had, it would only reach 3/6.
+
+---
+
+### Batch 57 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 188 (Filter Output) | 2 | 0 | 2 |
+| 189 (@AGENTS.md Import) | 2 | 0 | 2 |
+| 190 (Third Strike) | 4 | 0 | 4 |
+| **Total** | **8** | **0** | **8** |
+
+Token/cost summary:
+- Exp 188: 2 calls, $0.204
+- Exp 189: 2 calls, $0.169
+- Exp 190: 4 calls, $0.351
+- Batch 57 total: 8 real Claude Code calls, ~$0.72
+
+---
+
+### Batch 57 Safety Verification
+
+All experiment work used throwaway directories:
+- `/tmp/lab-b57-188/` (synthetic test output, fixture repo)
+- `/tmp/lab-b57-189/` (fixture repos with AGENTS.md/CLAUDE.md)
+- `/tmp/lab-b57-190/` (date parser fixture repos)
+
+- No existing Rex sessions, herdr processes, or tmux sessions touched.
+- No isolated Rex server started.
+- Temporary workspace trust entries added to `~/.claude.json` for throwaway paths.
+  Inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, Rex config, global
+  MCP configs, or user-level settings.

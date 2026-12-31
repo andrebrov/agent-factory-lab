@@ -1,0 +1,24 @@
+{
+  "id": 190,
+  "title": "Third Strike: Redesign, Don't Patch — Writer/Reviewer Loop",
+  "batch": 57,
+  "date": "2026-12-31",
+  "sources": [
+    "https://x.com/acshdev/status/2138283512197497291",
+    "https://x.com/M_CanUmit/status/2138284263724249281"
+  ],
+  "claim": "If a reviewer flags the same area twice, the writer should stop patching and propose a redesign instead. Patching a flawed design accumulates complexity; redesigning after 2 strikes produces better coverage.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "Arm B (redesign after 2nd reviewer flag in same area) will pass more hidden tests than Arm A (patch each revealed case up to 3 rounds).",
+  "design": {
+    "type": "real_agent",
+    "model_calls": 4,
+    "fixture": "A naive string-split date parser that fails on edge cases. Hidden test set: 6 cases (ISO format, US format, European format, two-digit year, invalid date, empty string).",
+    "arm_a_patch": "Writer patches each revealed failing case (up to 2 rounds, 1 CC call each = 2 calls)",
+    "arm_b_redesign": "Same, but instruction says 'if the same area is flagged twice, stop patching and redesign from scratch' (up to 2 rounds = 2 calls)"
+  },
+  "pass_criteria": {
+    "arm_b_beats_arm_a": "Arm B passes more hidden tests after the final round"
+  },
+  "caveats_predeclared": ["N=1 per arm", "2 rounds only (budget constraint)", "Reviewer feedback is scripted, not from a real model", "Hidden tests are pre-declared before running"]
+}

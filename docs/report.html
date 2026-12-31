@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 187 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 190 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 187 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 190 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (187 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (190 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-30"
+    "dateModified": "2026-12-31"
   }
   </script>
 </head>
@@ -12771,10 +12771,78 @@
 <h3 id="batch-56-safety">Batch 56 Safety Verification</h3>
 <p>Throwaway dirs: <code>/tmp/lab185/</code>, <code>/tmp/lab186/</code>, <code>/tmp/lab187/</code>. No isolated Rex servers started. Exp 187 was read-only audit. No existing sessions/processes touched.</p>
 
+<hr>
+
+<h2 id="experiment-188">Experiment 188: Filter Noisy Tool Output (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> Filter verbose test output to show only failures (<a href="https://x.com/nethon1211/status/2138302474360611075">source 1</a>, <a href="https://x.com/miao_jp_/status/2138359535144497431">source 2</a>, <a href="https://x.com/BIANHAI123/status/2138327409414066206">source 3</a>). Delta over Exp 179 (generic truncation): test-suite-specific failure-only filter.</p>
+
+<h3>Part A: Deterministic (0 model calls)</h3>
+<table><thead><tr><th>Metric</th><th>Raw</th><th>Filtered</th></tr></thead><tbody>
+<tr><td>Lines</td><td>355</td><td>16</td></tr>
+<tr><td>Bytes</td><td>21,106</td><td>504</td></tr>
+<tr><td><strong>Savings</strong></td><td>—</td><td><strong>97.6%</strong></td></tr>
+</tbody></table>
+
+<h3>Part B: Real Claude Code (2 calls)</h3>
+<table><thead><tr><th>Metric</th><th>Arm A (raw)</th><th>Arm B (filtered)</th></tr></thead><tbody>
+<tr><td>Identified bug</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Produced fix</td><td>Yes</td><td>No (turn limit)</td></tr>
+<tr><td>cache_creation</td><td>28,974</td><td>17,648 (−39%)</td></tr>
+<tr><td>Cost</td><td>$0.126</td><td>$0.078 (−39%)</td></tr>
+</tbody></table>
+
+<p><strong>Verdict: VALIDATED (token savings) / MIXED (fix).</strong> 97.6% byte savings, 39% token savings. Arm B identified the bug but hit turn limit while reading full log. N=1.</p>
+
+<hr>
+
+<h2 id="experiment-189">Experiment 189: AGENTS.md Rules via @-Import (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> <code>@AGENTS.md</code> in CLAUDE.md makes AGENTS.md rules visible (<a href="https://x.com/JoshAndersCyn/status/2138574046124183900">source</a>). Delta over Exp 146 (CC 2.1.345): tests on CC 2.1.352 with code-level canary.</p>
+
+<table><thead><tr><th>Arm</th><th>Setup</th><th>Canary in code</th><th>Code generated</th></tr></thead><tbody>
+<tr><td>A (no @import)</td><td>CLAUDE.md + AGENTS.md separate</td><td>Inconclusive</td><td>No (turn limit)</td></tr>
+<tr><td>B (with @AGENTS.md)</td><td>CLAUDE.md imports AGENTS.md</td><td><strong>YES</strong></td><td>Yes</td></tr>
+</tbody></table>
+
+<p><strong>Verdict: MIXED.</strong> @import works (Arm B followed canary). Arm A inconclusive (turn limit). Consistent with Exp 146 NOT REPRODUCED. @import is harmless defensive measure.</p>
+
+<hr>
+
+<h2 id="experiment-190">Experiment 190: Third Strike — Redesign, Don't Patch (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> If reviewer flags same area twice, stop patching, redesign (<a href="https://x.com/acshdev/status/2138283512197497291">source 1</a>, <a href="https://x.com/M_CanUmit/status/2138284263724249281">source 2</a>).</p>
+
+<p>Naive date parser. 6 hidden tests. Reviewer reveals US (R1) + European (R2).</p>
+
+<table><thead><tr><th>Metric</th><th>Arm A (patch)</th><th>Arm B (redesign)</th></tr></thead><tbody>
+<tr><td>Hidden tests</td><td><strong>2/6</strong></td><td><strong>6/6</strong></td></tr>
+<tr><td>Output tokens</td><td>790</td><td>2,599</td></tr>
+<tr><td>Cost</td><td>$0.165</td><td>$0.186 (+12.7%)</td></tr>
+</tbody></table>
+
+<p>Redesign caught 3 hidden edge cases (two-digit year, invalid date, empty string) never mentioned by reviewer. +12.7% cost for 3× coverage.</p>
+
+<p><strong>Verdict: VALIDATED.</strong> Redesign 6/6 vs patch 2/6. N=1.</p>
+
+<hr>
+
+<h3 id="batch-57-model-call-tally">Batch 57 Model Call Tally</h3>
+
+<table><thead><tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr></thead><tbody>
+<tr><td>188 (Filter Output)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>189 (@AGENTS.md)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>190 (Third Strike)</td><td>4</td><td>0</td><td>4</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>8</strong></td><td><strong>0</strong></td><td><strong>8</strong></td></tr>
+</tbody></table>
+
+<h3 id="batch-57-safety">Batch 57 Safety Verification</h3>
+<p>Throwaway dirs: <code>/tmp/lab-b57-188/</code>, <code>/tmp/lab-b57-189/</code>, <code>/tmp/lab-b57-190/</code>. No isolated Rex servers started. No existing sessions/processes touched.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-30</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-31</p>
   </div>
 </footer>
 </body>

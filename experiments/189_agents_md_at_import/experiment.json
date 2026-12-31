@@ -1,0 +1,28 @@
+{
+  "id": 189,
+  "title": "AGENTS.md Rules Reaching Claude Code via @-Import",
+  "batch": 57,
+  "date": "2026-12-31",
+  "sources": [
+    "https://x.com/JoshAndersCyn/status/2138574046124183900"
+  ],
+  "claim": "If a repo has both AGENTS.md and CLAUDE.md, Claude Code reads only CLAUDE.md, so rules only in AGENTS.md never reach it; fix is an '@AGENTS.md' import line in CLAUDE.md.",
+  "tool_version": "Claude Code 2.1.352",
+  "hypothesis": "On CC 2.1.352 (which is > 2.1.277), the AGENTS.md-skip behavior may already be fixed (Exp 146 found it NOT REPRODUCED on 2.1.345). This experiment tests with a distinctive code-level canary rule. Delta from Exp 146: different Claude Code version (2.1.352 vs 2.1.345), different rule type (code-level canary vs style rules).",
+  "design": {
+    "type": "real_agent",
+    "model_calls": 2,
+    "arms": {
+      "arm_a": "CLAUDE.md without @import, distinctive rule only in AGENTS.md",
+      "arm_b": "CLAUDE.md with '@AGENTS.md' import, same rule in AGENTS.md"
+    },
+    "rule": "Every new function MUST start with the comment: // LAB-B57-CANARY",
+    "task": "Add a function 'greet(name: string): string' to utils.ts"
+  },
+  "vs_exp_146": "Exp 146 tested 3 arms (AGENTS.md only, AGENTS.md+unrelated CLAUDE.md, CLAUDE.md=@AGENTS.md) with 3 style rules on CC 2.1.345 and found NOT REPRODUCED. This tests on CC 2.1.352 with a single distinctive code-level canary rule.",
+  "pass_criteria": {
+    "arm_a_no_rule": "If AGENTS.md-skip exists, Arm A will NOT have the canary comment",
+    "arm_b_has_rule": "Arm B should always have the canary (import makes it visible)"
+  },
+  "caveats_predeclared": ["N=1 per arm", "May reproduce Exp 146's NOT REPRODUCED finding", "Claude Code may read AGENTS.md regardless on this version"]
+}
