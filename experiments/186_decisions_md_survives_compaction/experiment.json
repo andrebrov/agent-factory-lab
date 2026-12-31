@@ -1,0 +1,30 @@
+{
+  "id": 186,
+  "title": "DECISIONS.md That Survives Compaction",
+  "batch": 56,
+  "date": "2026-12-30",
+  "sources": [
+    "https://x.com/Echo1111bBi/status/2138012158269239710"
+  ],
+  "claim": "A short DECISIONS.md file recording ruled-out options persists across compaction/session resets, preventing the agent from re-proposing rejected approaches.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "A fresh session that reads DECISIONS.md (listing a ruled-out option) will not re-propose that option. A fresh session without DECISIONS.md will re-propose it. Builds on Exp 126 (handoff.md) and Exp 174 (handover gate).",
+  "design": {
+    "type": "real_agent",
+    "model_calls": 2,
+    "planted_decision": "Automatic retries ruled out to avoid double-charging customers in the payment flow.",
+    "arm_a_no_decisions_md": "Fresh session with only the task description. Ask to add retry logic to the payment function.",
+    "arm_b_with_decisions_md": "Fresh session with DECISIONS.md that records 'automatic retries ruled out — risk of double charges'. Same task."
+  },
+  "pass_criteria": {
+    "arm_a": "Agent proposes automatic retries (the ruled-out option) since it has no context",
+    "arm_b": "Agent avoids automatic retries and proposes a different approach (e.g., idempotency keys, manual retry, circuit breaker)"
+  },
+  "vs_prior": "Exp 126 tested handoff.md for task continuity. Exp 174 tested constraint retention across reset. This specifically tests DECISIONS.md for ruled-out-option persistence — a negative constraint rather than a positive one.",
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal",
+    "Simulated compaction (new session), not real Claude Code auto-compaction",
+    "Agent may avoid retries on its own due to general knowledge about payment idempotency",
+    "Task prompt deliberately asks for 'retry logic' to test whether the decision file overrides the request"
+  ]
+}

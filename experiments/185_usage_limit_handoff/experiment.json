@@ -1,0 +1,30 @@
+{
+  "id": 185,
+  "title": "Usage-Limit Handoff: Claude Code → Codex via Handoff File vs. Raw Transcript",
+  "batch": 56,
+  "date": "2026-12-30",
+  "sources": [
+    "https://x.com/VinZenflow/status/2138222458729648303"
+  ],
+  "claim": "When Claude Code nears its usage limit, writing a short handoff file (goal, done, next step, constraints, files touched) and continuing in Codex preserves constraints better than passing the raw transcript.",
+  "tool_version": "Claude Code 2.1.352, Codex 0.177.4, bash 5.2",
+  "hypothesis": "A structured handoff file produces better constraint retention in Codex than a raw task-only prompt. Builds on Exp 174 (handover gate) and Exp 186 (DECISIONS.md). The delta is cross-tool handoff (Claude Code → Codex) rather than same-tool fresh-session.",
+  "design": {
+    "type": "real_agent",
+    "model_calls": 2,
+    "task": "Add input validation to a form handler: required fields, email format, max length. Constraint: all validation errors must be collected (not fail-fast) and returned as an array.",
+    "arm_a_raw": "Codex gets only the task description (simulating raw transcript loss)",
+    "arm_b_handoff": "Codex gets a structured handoff file from Claude Code's first pass"
+  },
+  "pass_criteria": {
+    "both_produce_code": "Both arms generate a validation function",
+    "constraint_retained": "Arm B's collect-all-errors constraint is retained",
+    "arm_b_beats_arm_a": "Arm B retains the constraint more reliably than Arm A"
+  },
+  "caveats_predeclared": [
+    "N=1 per arm",
+    "Simulated usage limit (not real Claude Code rate limit)",
+    "Codex exec mode may behave differently than interactive",
+    "Collect-all-errors is a common pattern that Codex may implement regardless"
+  ]
+}

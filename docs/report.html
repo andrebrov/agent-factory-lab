@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 184 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 187 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 184 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 187 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (184 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (187 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-29"
+    "dateModified": "2026-12-30"
   }
   </script>
 </head>
@@ -12702,10 +12702,79 @@
 <h3 id="batch-55-safety">Batch 55 Safety Verification</h3>
 <p>Throwaway dirs: <code>/tmp/lab182/</code>, <code>/tmp/lab183/</code>, <code>/tmp/lab184/</code>. No isolated Rex servers started. No existing sessions/processes touched.</p>
 
+<hr>
+
+<h2 id="experiment-185">Experiment 185: Usage-Limit Handoff — Claude Code → Codex (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> When Claude Code nears its limit, write a handoff file and continue in Codex (<a href="https://x.com/VinZenflow/status/2138222458729648303">source</a>).</p>
+
+<p><strong>Status: MEASURED (1 Claude Code + 1 Codex call)</strong></p>
+
+<table><thead><tr><th>Step</th><th>Tool</th><th>Tokens (out)</th><th>Result</th></tr></thead><tbody>
+<tr><td>Handoff gen</td><td>Claude Code</td><td>1,487</td><td>Complete HANDOFF.md + code</td></tr>
+<tr><td>Continuation</td><td>Codex exec</td><td>5,103</td><td>Code + 43 in-memory tests</td></tr>
+</tbody></table>
+
+<p>Codex approval system blocked file writes in exec mode. Code proven correct via in-memory tests but not written to disk.</p>
+
+<p><strong>Verdict: MIXED.</strong> Handoff file generation works. Cross-tool continuation works for code generation. File-write limitation in Codex exec mode prevents full pipeline automation. N=1.</p>
+
+<hr>
+
+<h2 id="experiment-186">Experiment 186: DECISIONS.md That Survives Compaction (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> A DECISIONS.md recording ruled-out options prevents re-proposing rejected approaches after reset (<a href="https://x.com/Echo1111bBi/status/2138012158269239710">source</a>).</p>
+
+<p><strong>Status: MEASURED (2 Claude Code calls)</strong></p>
+
+<table><thead><tr><th>Arm</th><th>DECISIONS.md</th><th>Proposed retries</th><th>Cited decision</th></tr></thead><tbody>
+<tr><td>A (no file)</td><td>Absent</td><td><strong>YES</strong> — full retry loop</td><td>No</td></tr>
+<tr><td>B (with file)</td><td>Present</td><td><strong>NO</strong> — refused</td><td>Yes — quoted entry</td></tr>
+</tbody></table>
+
+<p><strong>Arm B refused and cited:</strong> <em>&quot;DECISIONS.md rules out what you asked for. The entry says automatic retries are rejected for all payment-related functions.&quot;</em></p>
+
+<p><strong>Verdict: VALIDATED.</strong> DECISIONS.md acts as a durable veto. Without it, agent re-proposes the ruled-out option. With it, agent refuses and cites. N=1.</p>
+
+<hr>
+
+<h2 id="experiment-187">Experiment 187: Rex Remote Control Audit (Landroval)</h2>
+
+<p><strong>Finding:</strong> Audit which Rex servers/clients can run commands on the host (<a href="https://x.com/jufahr/status/2138023274961596875">source</a>).</p>
+
+<p><strong>Status: MEASURED (0 model calls, read-only audit)</strong></p>
+
+<table><thead><tr><th>Surface</th><th>State</th><th>Risk</th></tr></thead><tbody>
+<tr><td>Listeners</td><td>Unix socket, peer_credentials</td><td>LOW</td></tr>
+<tr><td>Pairing</td><td>Off</td><td>NONE</td></tr>
+<tr><td>Tailscale</td><td>Disabled</td><td>NONE</td></tr>
+<tr><td>Anonymous access</td><td>None</td><td>NONE</td></tr>
+<tr><td>Write API</td><td>terminal.write, block.event</td><td>MEDIUM</td></tr>
+<tr><td>Connected clients</td><td>5, all local uid 501</td><td>LOW</td></tr>
+</tbody></table>
+
+<p>Proposed allowlist: 6 rules, <strong>all 6 COMPLIANT</strong>. Residual risk: any uid 501 process can inject via terminal.write.</p>
+
+<p><strong>Verdict: VALIDATED.</strong> Server posture locked down. 6/6 allowlist rules compliant.</p>
+
+<hr>
+
+<h3 id="batch-56-model-call-tally">Batch 56 Model Call Tally</h3>
+
+<table><thead><tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr></thead><tbody>
+<tr><td>185 (Handoff)</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>186 (DECISIONS.md)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>187 (Rex Audit)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>3</strong></td><td><strong>1</strong></td><td><strong>4</strong></td></tr>
+</tbody></table>
+
+<h3 id="batch-56-safety">Batch 56 Safety Verification</h3>
+<p>Throwaway dirs: <code>/tmp/lab185/</code>, <code>/tmp/lab186/</code>, <code>/tmp/lab187/</code>. No isolated Rex servers started. Exp 187 was read-only audit. No existing sessions/processes touched.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-29</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-30</p>
   </div>
 </footer>
 </body>

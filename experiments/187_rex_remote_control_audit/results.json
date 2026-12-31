@@ -1,0 +1,80 @@
+{
+  "experiment_id": 187,
+  "model_calls": 0,
+  "audit_date": "2026-12-30",
+  "rex_version": "1.0.1 (API rev 31, built 2026-12-03)",
+  "server_posture": {
+    "pid": 866,
+    "session_count": 3,
+    "exit_empty": false
+  },
+  "attack_surface_audit": {
+    "1_listeners": {
+      "count": 1,
+      "details": [{
+        "endpoint": "unix:///Users/mactower/Library/Application Support/rex/server.sock",
+        "transport": "unix",
+        "admission": "peer_credentials",
+        "primary": true
+      }],
+      "risk": "LOW — Unix socket with peer_credentials admission means only local processes running as the same uid (501) can connect. No TCP/HTTP listeners exposed.",
+      "recommendation": "Current posture is good. If adding a TCP listener in the future, never use --allow-anonymous."
+    },
+    "2_pairing": {
+      "state": "off",
+      "risk": "NONE — Pairing is disabled. No remote devices can pair with this server.",
+      "recommendation": "Keep pairing off unless explicitly needed. If enabled, use server.pairing.open → confirm → close workflow and audit paired devices with server.pairing.remove."
+    },
+    "3_tailscale": {
+      "state": "disabled",
+      "allow_tailnet_members": false,
+      "risk": "NONE — Tailscale is disabled. No tailnet members can reach this server.",
+      "recommendation": "If enabling Tailscale, use --tailscale-advertise-tag for ACL-based access control rather than --tailscale-allow-tailnet-members."
+    },
+    "4_anonymous_access": {
+      "any_anonymous_listener": false,
+      "risk": "NONE — No anonymous listeners. --allow-anonymous is not set.",
+      "recommendation": "Never use --allow-anonymous on a machine with live work."
+    },
+    "5_write_api": {
+      "terminal_write": "com.superlogical.terminal.write — types text into any terminal block as if the user typed it. Available to any connected client.",
+      "block_event": "block.event — sends input events (keypresses, paste) to any block.",
+      "fs_upload": "com.superlogical.fs.upload_begin — receives files from a client.",
+      "risk": "MEDIUM — Any process running as uid 501 that connects to the Unix socket can type into any terminal block, send keypresses, or upload files. This is by design for the Rex multiplexer, but a rogue process could inject commands.",
+      "recommendation": "Restrict which processes connect by using a dedicated user or by moving the socket to a restricted directory. For multi-user setups, use separate Rex instances per user."
+    },
+    "6_connected_clients": {
+      "count": 5,
+      "all_local": true,
+      "all_same_uid": true,
+      "uid": 501,
+      "risk": "LOW — All 5 clients are local processes running as uid 501 (mactower). No remote or anonymous clients.",
+      "recommendation": "Periodically audit connected clients with rex api call client.list to ensure no unexpected connections."
+    }
+  },
+  "config_check": {
+    "init_lua_exists": false,
+    "custom_bindings": 0,
+    "custom_actions": 0,
+    "resume_rules": 8,
+    "resume_rules_note": "Built-in resume rules for claude, codex, copilot — these are read-only patterns, not execution vectors"
+  },
+  "hosts": {
+    "configured": 0,
+    "note": "No remote hosts configured. The server is standalone."
+  },
+  "proposed_allowlist": {
+    "description": "Formal per-server allowlist policy for this Mac Studio",
+    "rules": [
+      {"rule": "LISTENER", "policy": "Unix socket only. No TCP, HTTP, or WebSocket listeners.", "current": "COMPLIANT"},
+      {"rule": "ADMISSION", "policy": "peer_credentials only. Never --allow-anonymous.", "current": "COMPLIANT"},
+      {"rule": "PAIRING", "policy": "Off by default. Enable only for explicit device-pairing sessions, then close.", "current": "COMPLIANT"},
+      {"rule": "TAILSCALE", "policy": "Disabled by default. If enabled, use ACL tags, not --allow-tailnet-members.", "current": "COMPLIANT"},
+      {"rule": "HOSTS", "policy": "No outbound hosts unless explicitly added for a specific workflow.", "current": "COMPLIANT"},
+      {"rule": "INIT_LUA", "policy": "No custom actions that exec arbitrary commands. Audit before config reload.", "current": "COMPLIANT (no init.lua)"}
+    ],
+    "overall": "6/6 COMPLIANT"
+  },
+  "verdict": "VALIDATED. The live Rex server on this Mac Studio has a locked-down posture: Unix socket only, peer_credentials admission, no Tailscale, no pairing, no anonymous access, no remote hosts. All 6 attack surfaces audited, all 6 compliant with the proposed allowlist. The main residual risk is that any local process running as uid 501 can connect and use terminal.write to inject commands — this is inherent to the Unix socket model. Zero configuration changes made.",
+  "cleanup": {"temp_dir": "/tmp/lab187", "nothing_created": true, "nothing_changed": true}
+}

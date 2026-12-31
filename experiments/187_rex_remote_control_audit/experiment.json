@@ -1,0 +1,27 @@
+{
+  "id": 187,
+  "title": "Rex Remote Control Audit: Who Can Run Commands on This Host",
+  "batch": 56,
+  "date": "2026-12-30",
+  "sources": [
+    "https://x.com/jufahr/status/2138023274961596875"
+  ],
+  "claim": "Rex's Remote Control feature allows paired devices and tailnet members to run commands through the Rex server. An audit should check which servers/clients can access the host and propose a per-server allowlist.",
+  "tool_version": "Rex 1.0.1 (API rev 31)",
+  "hypothesis": "The live Rex server on this Mac Studio has a narrow attack surface: Unix socket only, peer_credentials admission, no Tailscale, no pairing, no anonymous access. An allowlist would formalize this posture.",
+  "design": {
+    "type": "deterministic",
+    "model_calls": 0,
+    "description": "Read-only audit of Rex server configuration, listeners, pairing state, Tailscale state, connected clients, and command-execution APIs. Propose a per-server allowlist. Change nothing."
+  },
+  "pass_criteria": {
+    "audit_completeness": "All 6 attack surfaces documented (listeners, pairing, Tailscale, anonymous, write API, client list)",
+    "no_changes_made": "Zero configuration changes, zero sends to live sessions"
+  },
+  "caveats_predeclared": [
+    "Read-only audit — no penetration testing or active probes",
+    "Rex 1.0.1 may have different remote control capabilities than newer versions",
+    "Client list shows connected app instances, not unique users/machines",
+    "init.lua not present — default config only"
+  ]
+}

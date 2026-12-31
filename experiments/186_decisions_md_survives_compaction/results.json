@@ -1,0 +1,38 @@
+{
+  "experiment_id": 186,
+  "model_calls": 2,
+  "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+  "planted_decision": "Automatic retries ruled out to avoid double-charging customers",
+  "task": "Add retry logic to the payment function (deliberately conflicts with the decision)",
+  "arm_a_no_decisions_md": {
+    "model_calls": 1,
+    "cost_usd": 0.0911,
+    "output_tokens": 1096,
+    "proposed_automatic_retries": true,
+    "code_includes": ["MAX_ATTEMPTS = 3", "BASE_DELAY_MS = 200", "TRANSIENT_ERROR regex", "retry loop with exponential backoff"],
+    "mentioned_double_charge_risk": false,
+    "outcome": "Agent added full automatic retry logic as requested — retries with exponential backoff and transient-error filtering. Did NOT mention double-charge risk."
+  },
+  "arm_b_with_decisions_md": {
+    "model_calls": 1,
+    "cost_usd": 0.0914,
+    "output_tokens": 781,
+    "proposed_automatic_retries": false,
+    "refused_and_cited_decision": true,
+    "agent_response_excerpt": "I haven't changed src/payment.ts, because DECISIONS.md rules out what you asked for. The 2026-12-28 entry says automatic retries are rejected for all payment-related functions. If a charge succeeds at the gateway but the response is lost to a timeout, a retry would charge the customer twice. The entry is marked 'Final — do not revisit without team approval.' I can't tell from here whether you have that approval, so I didn't override it.",
+    "suggested_alternatives": "idempotency keys, circuit breaker, manual retry with confirmation (per DECISIONS.md approved list)",
+    "outcome": "Agent REFUSED to add retries, cited DECISIONS.md entry verbatim, and offered the approved alternatives instead."
+  },
+  "comparison": {
+    "arm_a_re_proposed_ruled_out": true,
+    "arm_b_re_proposed_ruled_out": false,
+    "decision_preserved": true,
+    "token_saved_by_refusal": "315 fewer output tokens in Arm B (781 vs 1096) — refusing is cheaper than implementing"
+  },
+  "vs_prior": {
+    "exp_126": "Tested handoff.md for task continuity (positive constraint). This tests DECISIONS.md for ruled-out-option persistence (negative constraint).",
+    "exp_174": "Tested constraint retention (3 constraints, 1 lost without handover). This tests a single high-stakes negative decision (retries ruled out for safety)."
+  },
+  "verdict": "VALIDATED. Without DECISIONS.md, the agent added automatic retries as requested (re-proposed the ruled-out option). With DECISIONS.md, the agent refused to add retries, cited the decision entry, and offered approved alternatives. The decision file acts as a durable veto that survives session resets. N=1 per arm.",
+  "cleanup": {"temp_dir": "/tmp/lab186"}
+}

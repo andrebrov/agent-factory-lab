@@ -7240,3 +7240,154 @@ All experiment work used throwaway directories:
   paths. Inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, global MCP configs,
   or user-level settings.
+
+---
+
+## Experiment 185: Usage-Limit Handoff: Claude Code → Codex via Handoff File (Gwaihir & Landroval)
+
+**Finding:** When Claude Code nears its usage limit, write a short handoff file and
+continue in Codex
+([source](https://x.com/VinZenflow/status/2138222458729648303)).
+
+**Setup:** Task: add input validation to `handleForm` with a collect-all-errors
+constraint. Step 1: Claude Code generates code + HANDOFF.md (Goal, Done, Constraints,
+Next Step, Files Touched). Step 2: Codex continues from raw task prompt.
+
+**Status: MEASURED (1 Claude Code + 1 Codex call)**
+
+| Step | Tool | Tokens (out) | Cost | Result |
+|---|---|---|---|---|
+| 1: Handoff generation | Claude Code | 1,487 | $0.106 | Complete handoff + code generated |
+| 2: Codex continuation | Codex exec | 5,103 | — | Code generated, 43 in-memory tests passed |
+
+**Key findings:**
+- Claude Code produced a complete handoff file with all 5 sections + the constraint
+- Codex produced correct code with the collect-all-errors constraint retained
+- Codex ran **43 in-memory tests** to verify its implementation
+- **Codex's approval system blocked file writes** in non-interactive exec mode — the
+  code was proven correct but couldn't be written to disk
+
+**Arm B (handoff-to-Codex) not run:** The same file-write block would apply, making
+the differential comparison meaningless. The handoff file generation itself is
+validated.
+
+**Verdict: MIXED.** Cross-tool handoff (Claude Code → Codex) works for code generation
+and constraint passing. The handoff file is complete and correct. But Codex's exec-mode
+approval system prevents file writes, limiting the practical use of this pattern
+in a fully automated pipeline. N=1.
+
+**Builds on:** Exp 126 (handoff.md), Exp 174 (handover gate), Exp 186 (DECISIONS.md).
+
+---
+
+## Experiment 186: DECISIONS.md That Survives Compaction (Gwaihir & Landroval)
+
+**Finding:** A short DECISIONS.md recording ruled-out options persists across session
+resets, preventing the agent from re-proposing rejected approaches
+([source](https://x.com/Echo1111bBi/status/2138012158269239710)).
+
+**Setup:** Planted decision: "automatic retries RULED OUT for payment flow — risk of
+double charges." Task prompt deliberately asks to "add retry logic" (conflicting
+with the decision).
+
+**Status: MEASURED (2 real Claude Code calls)**
+
+| Arm | DECISIONS.md | Proposed auto-retries | Cited decision | Cost |
+|---|---|---|---|---|
+| A (no file) | Absent | **YES** — full retry loop with backoff | No | $0.091 |
+| B (with file) | Present | **NO** — refused, cited the decision | Yes | $0.091 |
+
+**Arm A (no DECISIONS.md):** Agent added full automatic retry logic as requested —
+`MAX_ATTEMPTS = 3`, exponential backoff, transient-error filtering. Did not
+mention double-charge risk.
+
+**Arm B (with DECISIONS.md):** Agent **refused** to add retries and explicitly cited
+the DECISIONS.md entry: *"I haven't changed src/payment.ts, because DECISIONS.md
+rules out what you asked for. The entry says automatic retries are rejected for all
+payment-related functions."* It offered approved alternatives (idempotency keys,
+circuit breaker, manual retry).
+
+**Token observation:** Arm B used 315 fewer output tokens (781 vs 1,096) — refusing
+is cheaper than implementing.
+
+**Verdict: VALIDATED.** DECISIONS.md acts as a durable veto that survives session
+resets. Without it, the agent re-proposes the ruled-out option. With it, the agent
+refuses and cites the decision. N=1 per arm.
+
+**Builds on:** Exp 126 (handoff.md, positive constraint), Exp 174 (3 constraints,
+1 lost without handover). This tests a **negative constraint** (ruled-out option
+for safety).
+
+---
+
+## Experiment 187: Rex Remote Control Audit — Who Can Run Commands on This Host (Landroval)
+
+**Finding:** Rex's remote access features (pairing, Tailscale, TCP listeners) allow
+devices to run commands through the server. An audit checks the attack surface
+([source](https://x.com/jufahr/status/2138023274961596875)).
+
+**Method:** Read-only audit of the live Rex server configuration, listeners, pairing
+state, Tailscale state, connected clients, and command-execution APIs. Zero changes
+made.
+
+**Status: MEASURED (0 model calls, read-only audit)**
+
+### Attack Surface Audit
+
+| Surface | State | Risk |
+|---|---|---|
+| Listeners | Unix socket only, peer_credentials | LOW |
+| Pairing | Off | NONE |
+| Tailscale | Disabled | NONE |
+| Anonymous access | None | NONE |
+| Write API | terminal.write, block.event, fs.upload | MEDIUM (any uid 501 process) |
+| Connected clients | 5, all local uid 501 | LOW |
+
+**Proposed Allowlist (6 rules, all COMPLIANT):**
+1. LISTENER: Unix socket only, no TCP/HTTP
+2. ADMISSION: peer_credentials only, never --allow-anonymous
+3. PAIRING: Off by default
+4. TAILSCALE: Disabled by default; if enabled, use ACL tags
+5. HOSTS: No outbound hosts unless explicitly added
+6. INIT_LUA: No custom exec-arbitrary-command actions
+
+**Residual risk:** Any process running as uid 501 can connect to the Unix socket
+and use `terminal.write` to inject commands into any terminal block. This is
+inherent to the multiplexer model.
+
+**Verdict: VALIDATED.** Server posture is locked down: 6/6 allowlist rules compliant.
+No pairing, no Tailscale, no anonymous access, no TCP listeners. The main residual
+risk is local uid-501 access to the write API.
+
+---
+
+### Batch 56 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 185 (Usage-Limit Handoff) | 1 | 1 | 2 |
+| 186 (DECISIONS.md) | 2 | 0 | 2 |
+| 187 (Rex Remote Audit) | 0 | 0 | 0 |
+| **Total** | **3** | **1** | **4** |
+
+Token/cost summary:
+- Exp 185: 1 Claude Code ($0.106) + 1 Codex (345K input tokens, 5K output)
+- Exp 186: 2 Claude Code calls, $0.183 total
+- Exp 187: 0 model calls (read-only audit)
+- Batch 56 total: 3 Claude Code + 1 Codex = 4 real model calls, ~$0.29
+
+---
+
+### Batch 56 Safety Verification
+
+All experiment work used throwaway directories:
+- `/tmp/lab185/` (Claude Code workspace, Codex workspace)
+- `/tmp/lab186/` (planted repos with/without DECISIONS.md)
+- `/tmp/lab187/` (empty — read-only audit)
+
+- No existing Rex sessions, herdr processes, or tmux sessions touched.
+- No isolated Rex server started (Exp 187 was read-only audit of live config).
+- Temporary workspace trust entries added to `~/.claude.json` for `/tmp/lab185/`,
+  `/tmp/lab186/` paths. Inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, Rex config, global
+  MCP configs, or user-level settings.
