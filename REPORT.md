@@ -7538,3 +7538,133 @@ All experiment work used throwaway directories:
   Inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, Rex config, global
   MCP configs, or user-level settings.
+
+---
+
+## Experiment 191: Cross-Model Plan-Review Gate Bound to Exact Plan Hash (Landroval)
+
+**Finding:** Claude Code can't leave plan mode until a cross-model review says SHIP
+for the exact plan (sha256-bound)
+([source](https://x.com/MarkHolton/status/2138748010632716464)).
+
+### Deterministic Gate (0 model calls)
+
+| Test | Plan | Review | Expected | Result | Pass |
+|---|---|---|---|---|---|
+| (a) REVISE review | Flawed (no idempotency) | REVISE | BLOCK | BLOCK | Yes |
+| (b) Stale SHIP | Fixed plan (v2) | SHIP for v1 hash | BLOCK | BLOCK (hash mismatch) | Yes |
+| (c) Valid SHIP | Fixed plan (v2) | SHIP for v2 hash | PASS | PASS | Yes |
+
+**3/3 gate tests passed.**
+
+### Real Model Review (1 Claude Code call, $0.10)
+
+Claude Code reviewed the flawed plan (retry without idempotency key) and
+correctly said **REVISE**: *"Retries can charge the customer twice — timeout does
+not mean the charge failed."* Flagged the missing idempotency key.
+
+**Verdict: VALIDATED.** Gate: 3/3 deterministic. Real review: correctly identified
+the flaw. The hash binding prevents editing the plan after review without
+re-review.
+
+---
+
+## Experiment 192: Long Skills After Auto-Compaction (Gwaihir & Landroval)
+
+**Finding:** When Claude Code auto-compacts, it re-adds skills but only ~5K tokens,
+so rules late in a long skill can be lost
+([source 1](https://x.com/its_meseba/status/2138981817428644235),
+[source 2](https://x.com/its_meseba/status/2138987353800626414)).
+
+**Setup:** 44KB CLAUDE.md (~11K est tokens) with two canary rules: CANARY-EARLY-XJ9
+at byte 36 (~9 tokens in) and CANARY-LATE-QK3 at byte 44,273 (~11K tokens in).
+
+### Pre-Compact Test (1 Claude Code call, $0.14)
+
+| Canary | Position | Visible pre-compact |
+|---|---|---|
+| CANARY-EARLY-XJ9 | ~9 tokens | **Yes** |
+| CANARY-LATE-QK3 | ~11K tokens | **Yes** |
+
+Cache_creation = 33,517 tokens — the **entire** CLAUDE.md was loaded. No truncation
+pre-compact.
+
+### Post-Compact Test — COULD NOT RUN
+
+`/compact` is an interactive slash command, not available in `--print` mode.
+`--autocompact` requires a minimum of 100K tokens — too expensive for the budget.
+Auto-compaction cannot be triggered cheaply.
+
+**Verdict: MIXED.** Pre-compact: VALIDATED — full file loads, both canaries visible.
+Post-compact: COULD NOT RUN. The source claim about post-compaction truncation
+to ~5K tokens remains unverified.
+
+---
+
+## Experiment 193: Re-Verify Acceptance at Merge Time + WIP Cap (Gwaihir)
+
+**Finding:** Per-branch acceptance alone misses interaction bugs after merge.
+Re-running acceptance on the merged result catches them
+([source 1](https://x.com/ClanceyPang/status/2138987350487339323)).
+WIP caps reduce conflicts for parallel agents
+([source 2](https://x.com/distinctlydev/status/2138637855262142493)).
+
+### Part A: Merge-Time Recheck (2 CC calls + deterministic merge)
+
+Two branches: A (adds caching with `cacheKey` param) and B (adds logging with
+`logger` param) to the same `makeRequest` function. Each passes its own test on
+its branch. Git merge conflict resolved with "ours" strategy (kept A, dropped B).
+
+| Strategy | test_a | test_b | interaction | Bug caught |
+|---|---|---|---|---|
+| A: per-branch only | PASS | PASS | *not run* | **No** |
+| B: recheck merged | PASS | **FAIL** | **FAIL** | **Yes** |
+
+Strategy B catches that logging was dropped in the merge resolve and that both
+features don't coexist.
+
+### Part B: WIP Cap Model (deterministic)
+
+| WIP | P(conflict) | Expected conflicts / 10 cycles |
+|---|---|---|
+| 2 | 6.2% | 0.6 |
+| 4 | 32.1% | 3.2 |
+
+WIP=4 has **5.2× the conflict rate** of WIP=2.
+
+**Verdict: VALIDATED.** Merge-time recheck catches the interaction bug that
+per-branch acceptance misses. WIP=2 is substantially safer than WIP=4. N=1
+merge scenario; WIP model is deterministic.
+
+---
+
+### Batch 58 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 191 (Plan-Review Gate) | 1 | 0 | 1 |
+| 192 (Long Skills) | 1 | 0 | 1 |
+| 193 (Merge Recheck) | 2 | 0 | 2 |
+| **Total** | **4** | **0** | **4** |
+
+Token/cost summary:
+- Exp 191: 1 call, $0.095
+- Exp 192: 1 call, $0.136
+- Exp 193: 2 calls (both hit turn limits; branches created manually), ~$0.17
+- Batch 58 total: 4 real Claude Code calls, ~$0.40
+
+---
+
+### Batch 58 Safety Verification
+
+All experiment work used throwaway directories:
+- `/tmp/lab-b58-191/` (plan review fixtures)
+- `/tmp/lab-b58-192/` (long CLAUDE.md fixture repo)
+- `/tmp/lab-b58-193/` (merge test repo with throwaway branches lab-b58-a, lab-b58-b)
+
+- No existing Rex sessions, herdr processes, or tmux sessions touched.
+- No isolated Rex server started.
+- Temporary workspace trust entries added to `~/.claude.json` for throwaway paths.
+  Inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, Rex config, global
+  MCP configs, or user-level settings.

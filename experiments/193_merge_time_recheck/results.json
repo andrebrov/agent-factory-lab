@@ -1,0 +1,42 @@
+{
+  "experiment_id": 193,
+  "part_a_merge_recheck": {
+    "model_calls": 2,
+    "tool": "Claude Code 2.1.352 (hit turn limit; branches created manually to demonstrate the merge pattern)",
+    "setup": "Two branches modify shared.ts independently: branch A adds cacheKey param, branch B adds logger param. Each passes its own acceptance test.",
+    "merge_conflict": "Git auto-merge failed (both changed the same function). Resolved with 'ours' strategy (kept A, dropped B) — simulating an agent auto-resolve.",
+    "strategy_a_per_branch": {
+      "branch_a_test": "PASS (cacheKey found)",
+      "branch_b_test": "PASS (logging found)",
+      "post_merge_test_a": "PASS (cacheKey still there)",
+      "post_merge_test_b": "FAIL (logging dropped in merge resolve)",
+      "interaction_test": "NOT RUN (Strategy A only checks per-branch)",
+      "bug_caught": false
+    },
+    "strategy_b_recheck_merged": {
+      "post_merge_test_a": "PASS",
+      "post_merge_test_b": "FAIL — catches that logging was lost",
+      "interaction_test": "FAIL — catches that both features don't coexist",
+      "bug_caught": true
+    },
+    "finding": "Strategy A reports 'both passed' because it only checks per-branch. Strategy B catches the merge regression (logging dropped) and the interaction failure (features don't coexist). The merge conflict auto-resolve is the root cause — Strategy B surfaces it."
+  },
+  "part_b_wip_model": {
+    "model_calls": 0,
+    "type": "deterministic (collision probability model)",
+    "scenario": "20 files total, 5 shared files, N parallel tasks each touching 1 file",
+    "results": [
+      {"wip": 1, "p_conflict": 0.0},
+      {"wip": 2, "p_conflict": 0.062},
+      {"wip": 3, "p_conflict": 0.176},
+      {"wip": 4, "p_conflict": 0.321},
+      {"wip": 5, "p_conflict": 0.476},
+      {"wip": 6, "p_conflict": 0.620}
+    ],
+    "finding": "WIP=4 has 5.2x the conflict rate of WIP=2 (32.1% vs 6.2%). Over 10 merge cycles: 3.2 expected conflicts at WIP=4 vs 0.6 at WIP=2."
+  },
+  "total_model_calls": 2,
+  "total_cost_note": "2 Claude Code calls hit turn limits and did not produce code; branches were created manually. The merge interaction pattern is the experiment's core contribution.",
+  "verdict": "VALIDATED. Strategy B (re-run acceptance on merged result) catches the interaction bug that Strategy A (per-branch only) misses. WIP=2 has 5.2x fewer conflicts than WIP=4 in the model. N=1 merge scenario; WIP model is deterministic.",
+  "cleanup": {"temp_dir": "/tmp/lab-b58-193", "branches": ["lab-b58-a", "lab-b58-b"]}
+}

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 190 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 193 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 190 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 193 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (190 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (193 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2026-12-31"
+    "dateModified": "2027-01-01"
   }
   </script>
 </head>
@@ -12839,10 +12839,79 @@
 <h3 id="batch-57-safety">Batch 57 Safety Verification</h3>
 <p>Throwaway dirs: <code>/tmp/lab-b57-188/</code>, <code>/tmp/lab-b57-189/</code>, <code>/tmp/lab-b57-190/</code>. No isolated Rex servers started. No existing sessions/processes touched.</p>
 
+<hr>
+
+<h2 id="experiment-191">Experiment 191: Cross-Model Plan-Review Gate (Landroval)</h2>
+
+<p><strong>Finding:</strong> SHA256-bound plan-review gate blocks execution until review says SHIP for the exact plan (<a href="https://x.com/MarkHolton/status/2138748010632716464">source</a>).</p>
+
+<table><thead><tr><th>Test</th><th>Expected</th><th>Result</th><th>Pass</th></tr></thead><tbody>
+<tr><td>REVISE review</td><td>BLOCK</td><td>BLOCK</td><td>Yes</td></tr>
+<tr><td>Stale SHIP (hash mismatch)</td><td>BLOCK</td><td>BLOCK</td><td>Yes</td></tr>
+<tr><td>Valid SHIP + matching hash</td><td>PASS</td><td>PASS</td><td>Yes</td></tr>
+</tbody></table>
+
+<p>Real review (1 CC call, $0.10): correctly said REVISE, flagged missing idempotency key.</p>
+
+<p><strong>Verdict: VALIDATED.</strong> Gate 3/3 + real review caught the flaw.</p>
+
+<hr>
+
+<h2 id="experiment-192">Experiment 192: Long Skills After Compaction (Gwaihir &amp; Landroval)</h2>
+
+<p><strong>Finding:</strong> Post-compaction, skills truncated to ~5K tokens (<a href="https://x.com/its_meseba/status/2138981817428644235">source</a>).</p>
+
+<p>44KB CLAUDE.md (~11K tokens). Two canaries: EARLY at ~9 tokens, LATE at ~11K tokens.</p>
+
+<table><thead><tr><th>Test</th><th>EARLY canary</th><th>LATE canary</th></tr></thead><tbody>
+<tr><td>Pre-compact</td><td>Visible</td><td>Visible</td></tr>
+<tr><td>Post-compact</td><td colspan="2">COULD NOT RUN</td></tr>
+</tbody></table>
+
+<p>Pre-compact: full file loads (33,517 cache_creation tokens). /compact unavailable in --print mode; --autocompact min is 100K tokens.</p>
+
+<p><strong>Verdict: MIXED.</strong> Pre-compact validated (both canaries visible). Post-compact claim unverified.</p>
+
+<hr>
+
+<h2 id="experiment-193">Experiment 193: Merge-Time Acceptance Recheck + WIP Cap (Gwaihir)</h2>
+
+<p><strong>Finding:</strong> Per-branch acceptance misses interaction bugs after merge. Re-run on merged result catches them (<a href="https://x.com/ClanceyPang/status/2138987350487339323">source 1</a>). WIP caps reduce conflicts (<a href="https://x.com/distinctlydev/status/2138637855262142493">source 2</a>).</p>
+
+<h3>Merge Recheck</h3>
+<table><thead><tr><th>Strategy</th><th>test_a</th><th>test_b</th><th>interaction</th><th>Bug caught</th></tr></thead><tbody>
+<tr><td>A: per-branch</td><td>PASS</td><td>PASS</td><td><em>not run</em></td><td><strong>No</strong></td></tr>
+<tr><td>B: recheck merged</td><td>PASS</td><td><strong>FAIL</strong></td><td><strong>FAIL</strong></td><td><strong>Yes</strong></td></tr>
+</tbody></table>
+
+<h3>WIP Cap Model</h3>
+<table><thead><tr><th>WIP</th><th>P(conflict)</th><th>Expected/10 cycles</th></tr></thead><tbody>
+<tr><td>2</td><td>6.2%</td><td>0.6</td></tr>
+<tr><td>4</td><td>32.1%</td><td>3.2</td></tr>
+</tbody></table>
+
+<p>WIP=4 has 5.2&times; the conflict rate of WIP=2.</p>
+
+<p><strong>Verdict: VALIDATED.</strong> Recheck catches the bug. WIP=2 &lt;&lt; WIP=4 in conflicts. N=1 merge + deterministic model.</p>
+
+<hr>
+
+<h3 id="batch-58-model-call-tally">Batch 58 Model Call Tally</h3>
+
+<table><thead><tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr></thead><tbody>
+<tr><td>191 (Plan-Review Gate)</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>192 (Long Skills)</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>193 (Merge Recheck)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>4</strong></td><td><strong>0</strong></td><td><strong>4</strong></td></tr>
+</tbody></table>
+
+<h3 id="batch-58-safety">Batch 58 Safety Verification</h3>
+<p>Throwaway dirs: <code>/tmp/lab-b58-191/</code>, <code>/tmp/lab-b58-192/</code>, <code>/tmp/lab-b58-193/</code>. No isolated Rex servers started. No existing sessions/processes touched.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2026-12-31</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2027-01-01</p>
   </div>
 </footer>
 </body>

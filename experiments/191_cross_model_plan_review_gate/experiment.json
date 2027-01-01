@@ -1,0 +1,33 @@
+{
+  "id": 191,
+  "title": "Cross-Model Plan-Review Gate Bound to Exact Plan Hash",
+  "batch": 58,
+  "date": "2027-01-01",
+  "sources": [
+    "https://x.com/MarkHolton/status/2138748010632716464"
+  ],
+  "claim": "Claude Code and Codex in two panes; Codex writes its review to a file, and Claude can't leave plan mode until that review says SHIP for the exact plan. Prevents flawed plans from reaching code.",
+  "tool_version": "Claude Code 2.1.352, Codex 0.177.4, bash 5.2",
+  "hypothesis": "A sha256-based gate script blocks plan execution when: (a) the review says REVISE, (b) the review is for a stale plan version (hash mismatch), and passes only when (c) the review says SHIP with a matching hash. Without the gate, a flawed plan proceeds unchecked.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "3 pre-declared gate cases: (a) REVISE review blocks, (b) stale SHIP blocks on hash mismatch, (c) valid SHIP + matching hash passes. Plus 1 real Codex call to review a planted flawed plan."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": "1-2",
+      "description": "Codex reviews a planted flawed plan (retry without idempotency key). Check if it flags the flaw."
+    }
+  },
+  "pass_criteria": {
+    "gate_logic": "3/3 deterministic cases pass",
+    "codex_catches_flaw": "Codex review identifies the planted flaw"
+  },
+  "caveats_predeclared": [
+    "N=1 for real Codex review",
+    "Gate is a script wrapper, not a real Claude Code hook (PreToolUse hooks are not scriptable externally)",
+    "Codex exec mode may behave differently than interactive review"
+  ]
+}

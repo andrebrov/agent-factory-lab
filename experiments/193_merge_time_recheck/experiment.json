@@ -1,0 +1,40 @@
+{
+  "id": 193,
+  "title": "Re-Verify Acceptance at Merge Time for Parallel Agents + WIP Cap",
+  "batch": 58,
+  "date": "2027-01-01",
+  "sources": [
+    "https://x.com/ClanceyPang/status/2138987350487339323",
+    "https://x.com/distinctlydev/status/2138637855262142493"
+  ],
+  "claim": "Per-branch acceptance alone misses interaction bugs that only surface after merge. Re-running every merged task's acceptance criteria on the merged result catches these. WIP caps reduce conflict/rework for parallel agents.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2, git 2.47",
+  "hypothesis": "Strategy B (re-run acceptance on merged result) catches a planted interaction bug that Strategy A (per-branch only) misses. A WIP cap model shows fewer conflicts at WIP=2 vs WIP=4.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Two throwaway branches each pass their own acceptance test on their branch. After merge, an interaction bug appears. Strategy A: per-branch only (misses it). Strategy B: re-runs all checks on merged result (catches it)."
+    },
+    "part_b": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "WIP cap model: given N parallel tasks touching M shared files, compute expected conflicts at WIP=2 vs WIP=4."
+    },
+    "part_c": {
+      "type": "real_agent",
+      "model_calls": 2,
+      "description": "Two Claude Code calls to produce the two branch changes independently. Merge and check."
+    }
+  },
+  "pass_criteria": {
+    "interaction_bug_caught": "Strategy B catches the bug that A misses",
+    "wip_model": "WIP=2 has fewer expected conflicts than WIP=4"
+  },
+  "caveats_predeclared": [
+    "Planted interaction bug is intentionally clear-cut",
+    "WIP model uses a simple collision probability formula",
+    "N=1 merge scenario",
+    "Real parallel agents would have more complex interactions"
+  ]
+}

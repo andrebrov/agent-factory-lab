@@ -1,0 +1,36 @@
+{
+  "experiment_id": 192,
+  "model_calls": 1,
+  "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+  "part_a_deterministic": {
+    "long_claude_md": {
+      "total_bytes": 44360,
+      "est_tokens": 11090,
+      "canary_early_position": {"byte": 36, "est_token": 9, "rule": "CANARY-EARLY-XJ9: every function starts with // EARLY-BIRD"},
+      "canary_late_position": {"byte": 44273, "est_token": 11068, "rule": "CANARY-LATE-QK3: every function ends with // LATE-OWL"}
+    }
+  },
+  "part_b_precompact_test": {
+    "model_calls": 1,
+    "cost_usd": 0.1364,
+    "output_tokens": 108,
+    "cache_creation_tokens": 33517,
+    "canary_early_visible": true,
+    "canary_late_visible": true,
+    "finding": "Pre-compact, Claude Code loads the ENTIRE CLAUDE.md regardless of length. Both canaries (at ~9 tokens and ~11K tokens) were correctly recalled. The 33,517 cache_creation tokens confirm the full file was loaded."
+  },
+  "part_c_postcompact_test": {
+    "status": "COULD NOT RUN",
+    "reason": "/compact is an interactive slash command not available in --print mode. --autocompact requires at least 100K tokens of context to trigger. Auto-compaction threshold is too expensive to reach for this experiment budget.",
+    "autocompact_min": "100,000 tokens",
+    "current_context": "~33,500 tokens (far below threshold)"
+  },
+  "doc_check": {
+    "claude_code_version": "2.1.352",
+    "autocompact_flag": "--autocompact <auto|tokens> (minimum 100K tokens)",
+    "slash_compact": "/compact (interactive only, not available in --print SDK mode)",
+    "claim_status": "The source claim (skills truncated to ~5K tokens post-compaction) COULD NOT BE VERIFIED — compaction cannot be triggered cheaply in non-interactive mode. Pre-compact, the full file loads regardless of length."
+  },
+  "verdict": "MIXED. Pre-compact: VALIDATED — Claude Code loads the entire CLAUDE.md (11K+ est tokens) with no truncation. Both canaries visible. Post-compact canary test: COULD NOT RUN — /compact unavailable in --print mode, --autocompact min is 100K tokens. The source claim about post-compaction truncation remains unverified.",
+  "cleanup": {"temp_dir": "/tmp/lab-b58-192"}
+}

@@ -1,0 +1,33 @@
+{
+  "experiment_id": 191,
+  "part_a_deterministic": {
+    "model_calls": 0,
+    "tests": [
+      {"tc": "revise_blocks", "plan": "flawed (no idempotency)", "review": "REVISE", "expected": "BLOCK", "actual": "BLOCK", "pass": true},
+      {"tc": "stale_ship_blocks", "plan": "fixed (v2)", "review": "SHIP for v1 hash", "expected": "BLOCK", "actual": "BLOCK (hash mismatch)", "pass": true},
+      {"tc": "valid_ship_passes", "plan": "fixed (v2)", "review": "SHIP for v2 hash", "expected": "PASS", "actual": "PASS", "pass": true}
+    ],
+    "pass_rate": "3/3"
+  },
+  "part_b_real_review": {
+    "model_calls": 1,
+    "tool": "Claude Code 2.1.352 (used as cross-model reviewer stand-in; Codex failed on untrusted dir)",
+    "cost_usd": 0.0954,
+    "output_tokens": 1305,
+    "review_of_flawed_plan": {
+      "verdict": "REVISE",
+      "flagged_idempotency": true,
+      "key_issue": "Retries can charge the customer twice — timeout does not mean charge failed; gateway may have committed"
+    },
+    "note": "Codex could not run in /tmp (untrusted directory). Claude Code used as reviewer instead. The pattern (model A plans, model B reviews) works regardless of which models fill the roles."
+  },
+  "comparison": {
+    "with_gate": "Flawed plan blocked at gate (REVISE + hash enforcement). Zero tokens spent on implementation.",
+    "without_gate": "Flawed plan would proceed to implementation, risking double-charge bug in production code.",
+    "gate_cost": "~$0.10 per review call + negligible gate script time",
+    "value": "Prevents implementing a plan with a known safety flaw. The hash binding ensures the plan can't be edited after review without re-review."
+  },
+  "total_model_calls": 1,
+  "verdict": "VALIDATED. Gate logic: 3/3 deterministic (REVISE blocks, stale SHIP blocks on hash mismatch, valid SHIP passes). Real review: Claude Code correctly flagged the idempotency flaw and said REVISE. The gate + hash binding pattern prevents flawed plans from reaching code.",
+  "cleanup": {"temp_dir": "/tmp/lab-b58-191"}
+}

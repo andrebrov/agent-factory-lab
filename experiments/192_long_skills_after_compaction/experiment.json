@@ -1,0 +1,35 @@
+{
+  "id": 192,
+  "title": "Long Skills After Auto-Compaction: Rules Near End vs Near Start",
+  "batch": 58,
+  "date": "2027-01-01",
+  "sources": [
+    "https://x.com/its_meseba/status/2138981817428644235",
+    "https://x.com/its_meseba/status/2138987353800626414"
+  ],
+  "claim": "When Claude Code auto-compacts, it re-adds the most recent use of each invoked skill but only ~5,000 tokens. Rules late in a long skill (>5K tokens) can be lost.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "A canary rule placed after 5K tokens in a skill file will be lost after /compact, while the same rule placed in the first 500 tokens will survive. If /compact is too expensive to trigger, the experiment documents the claim against current docs/behavior.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Build a >6K-token CLAUDE.md with two canary rules: CANARY-EARLY near the start and CANARY-LATE near the end. Measure byte positions."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": 2,
+      "description": "Run Claude Code in a throwaway session, invoke /compact, then check which canary is remembered. If /compact is not available or too expensive, document the limitation."
+    }
+  },
+  "pass_criteria": {
+    "early_canary_survives": "CANARY-EARLY is recalled after /compact",
+    "late_canary_lost": "CANARY-LATE is not recalled after /compact (claim holds)"
+  },
+  "caveats_predeclared": [
+    "/compact may not exist as a slash command in CC 2.1.352",
+    "Auto-compaction triggers at ~200K tokens; may be too expensive to trigger naturally",
+    "N=1 if testable",
+    "Skill truncation behavior may have changed since the source post"
+  ]
+}
