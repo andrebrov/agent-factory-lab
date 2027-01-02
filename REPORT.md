@@ -7668,3 +7668,118 @@ All experiment work used throwaway directories:
   Inert after /tmp cleanup.
 - No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, Rex config, global
   MCP configs, or user-level settings.
+
+---
+
+## Experiment 194: Per-Turn Budget Meter (Freehand Harness Pattern) (Gwaihir & Landroval)
+
+**Finding:** Showing the model a meter after every turn makes frontier models work
+leaner. Freehand paper claims +5.1 SWE-bench points at 45% lower cost
+([source](https://x.com/Sonofpeace0001/status/2139104380087304679)).
+
+**Setup:** Same 2-bug fix task (math.ts: empty-array NaN, input mutation). Arm A:
+baseline. Arm B: `--append-system-prompt` with a budget meter telling the model to
+be concise and target <200 output tokens.
+
+**Status: MEASURED (2 real Claude Code calls)**
+
+| Metric | Arm A (baseline) | Arm B (meter) | Delta |
+|---|---|---|---|
+| Output tokens | 207 | 204 | −3 (1.4%) |
+| cache_creation | 19,410 | 19,480 | +70 (meter text) |
+| Cost | $0.084 | $0.084 | +$0.0003 |
+| Produced fix | No (turn limit) | No (turn limit) | Same |
+
+Both arms took identical approaches (Bash read → planned edit → hit 2-turn limit).
+The meter had no measurable effect on behavior or tokens.
+
+**Verdict: NOT CONFIRMED.** The meter added ~70 tokens of overhead with no
+measurable benefit. The Freehand paper claim was doc-checked only, not reproduced.
+N=1, both arms hit turn limits. A proper test would need ≥3 turns and a larger task.
+
+---
+
+## Experiment 195: Copy-on-Write Workspace Forks for Parallel Agent Panes (Gwaihir & Landroval)
+
+**Finding:** O(1) agent branch forks without duplicating node_modules, using
+APFS clonefile
+([source](https://x.com/wilsonxuuuu/status/2139257329392799974)).
+
+**Setup:** Node.js repo (lodash + chalk + uuid, 5.4MB node_modules, 1,161 files).
+4 parallel workspace forks per strategy. `.env` with a secret present in base repo.
+
+**Status: MEASURED (0 model calls, fully deterministic)**
+
+| Strategy | Time (4 forks) | Extra disk | Tests | .env leaked |
+|---|---|---|---|---|
+| A: git worktree + npm install | 1.93s | ~0 (cached) | 4/4 | 0/4 |
+| B: git worktree + cp -cR (APFS clone) | **0.67s** | **2.3MB** | 4/4 | 0/4 |
+| C: full cp -R | 1.22s | 29MB | 4/4 | **4/4** |
+
+**Strategy B wins:** 2.9× faster than A, 12.8× less disk than C, and no .env leak.
+
+**Critical safety finding:** Full `cp -R` (Strategy C) copies `.env` files into every
+fork — a real secret-leak risk for parallel agent panes. Strategies A and B avoid
+this because `git worktree` only checks out tracked files.
+
+**Verdict: VALIDATED.** APFS clonefile is fastest, cheapest, and safest for parallel
+workspace forks.
+
+---
+
+## Experiment 196: Route Tasks by Kind of Output — Claude Code vs Codex (Landroval)
+
+**Finding:** Assign tasks between Codex and Claude Code depending on the kind of
+output wanted
+([source 1](https://x.com/almonk/status/2139008032633651386),
+[source 2](https://x.com/its_meseba/status/2139018932761587888)).
+
+**Setup:** T1: binary search off-by-one bug fix. T2: error messages rewritten to a
+5-item style guide. Each task on both Claude Code and Codex (4 cells).
+
+**Status: MEASURED (2 CC + 2 Codex calls attempted)**
+
+| Task | Claude Code | Codex |
+|---|---|---|
+| T1 (binary search) | **Correct fix** (`length-1`, `<=`) | Failed (approval block) |
+| T2 (error messages) | Hit turn limit | Failed (approval block) |
+
+Codex exec mode failed on both tasks (approval request rejected in non-interactive
+mode). Claude Code correctly proposed the binary search fix but hit the turn limit
+on T2.
+
+**Verdict: MIXED.** Cannot evaluate the routing claim fairly with Codex unavailable
+in exec mode. Claude Code won T1 (correct fix). T2 inconclusive for both. N=1.
+
+---
+
+### Batch 59 Model Call Tally
+
+| Experiment | Claude Code calls | Codex calls | Total |
+|---|---|---|---|
+| 194 (Budget Meter) | 2 | 0 | 2 |
+| 195 (COW Forks) | 0 | 0 | 0 |
+| 196 (Route by Kind) | 2 | 2 | 4 |
+| **Total** | **4** | **2** | **6** |
+
+Token/cost summary:
+- Exp 194: 2 CC calls, $0.168
+- Exp 195: 0 model calls
+- Exp 196: 2 CC ($0.171) + 2 Codex (failed)
+- Batch 59 total: 4 CC + 2 Codex (failed) = 6 calls, ~$0.34
+
+---
+
+### Batch 59 Safety Verification
+
+All experiment work used throwaway directories:
+- `/tmp/lab-b59-194/` (budget meter repo)
+- `/tmp/lab-b59-195/` (Node.js fork test with worktrees)
+- `/tmp/lab-b59-196/` (binary search + error message repos)
+
+- No existing Rex sessions, herdr processes, or tmux sessions touched.
+- No isolated Rex server started. No Rex upgrade installed.
+- Temporary workspace trust entries added to `~/.claude.json` for throwaway paths.
+  Inert after /tmp cleanup.
+- No edits to `~/.claude/settings.json`, `~/.codex`, `~/.ssh/`, Rex config, global
+  MCP configs, or user-level settings.

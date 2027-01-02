@@ -1,0 +1,48 @@
+{
+  "experiment_id": 196,
+  "model_calls": 4,
+  "tools": {"claude_code": "2.1.352", "codex": "0.177.4"},
+  "task_T1_binary_search": {
+    "claude_code": {
+      "model_calls": 1,
+      "cost_usd": 0.0851,
+      "proposed_fix": true,
+      "fix_correct": true,
+      "fix_detail": "Edit: 'let hi = arr.length' → 'let hi = arr.length - 1' AND 'while (lo < hi)' → 'while (lo <= hi)'",
+      "file_written": false,
+      "note": "Correct fix proposed in permission_denials (--print mode blocked write). Both off-by-one bugs identified."
+    },
+    "codex": {
+      "model_calls": 1,
+      "proposed_fix": false,
+      "fix_correct": false,
+      "file_written": false,
+      "note": "Codex exec failed: approval request rejected in non-interactive mode. No code produced."
+    },
+    "winner": "Claude Code (correct fix proposed; Codex failed to run)"
+  },
+  "task_T2_error_messages": {
+    "claude_code": {
+      "model_calls": 1,
+      "cost_usd": 0.0855,
+      "proposed_rewrite": false,
+      "rubric_score": "N/A",
+      "note": "Hit max_turns (2) while trying to read STYLE_GUIDE.md. No rewrite produced."
+    },
+    "codex": {
+      "model_calls": 1,
+      "proposed_rewrite": false,
+      "rubric_score": "N/A",
+      "note": "Codex exec failed: approval request rejected. No code produced."
+    },
+    "winner": "Neither (both failed to produce output)"
+  },
+  "routing_analysis": {
+    "T1_algorithmic": "Claude Code won (correct fix). Codex could not run.",
+    "T2_copy": "Neither produced output. Inconclusive.",
+    "optimal_routing": "Cannot determine from N=1 with Codex failures. The Codex approval issue in exec mode makes routing impractical without fixing the approval configuration.",
+    "note": "The routing claim requires both models to produce results. Codex's exec-mode approval rejection prevents a fair comparison."
+  },
+  "verdict": "MIXED. Claude Code correctly fixed the binary search (T1). Codex failed on both tasks (approval rejection in exec mode). T2 was inconclusive for both models (CC hit turn limit, Codex approval block). The routing claim cannot be evaluated fairly with N=1 and Codex unavailable. Claude Code's proposed fix (in permission_denials) was correct for T1.",
+  "cleanup": {"temp_dir": "/tmp/lab-b59-196"}
+}

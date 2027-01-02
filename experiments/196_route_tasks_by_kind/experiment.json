@@ -1,0 +1,37 @@
+{
+  "id": 196,
+  "title": "Route Tasks by Kind of Output: Claude Code vs Codex",
+  "batch": 59,
+  "date": "2027-01-02",
+  "sources": [
+    "https://x.com/almonk/status/2139008032633651386",
+    "https://x.com/its_meseba/status/2139018932761587888"
+  ],
+  "claim": "Assign tasks between Codex and Claude Code depending on the kind of output wanted. Some tasks suit one model better.",
+  "tool_version": "Claude Code 2.1.352, Codex 0.177.4",
+  "hypothesis": "Claude Code and Codex may perform differently on algorithmic bug-fix tasks vs UI/copy tasks. A fixed routing rule (algorithmic→Codex, copy→Claude) may beat always-one-model.",
+  "design": {
+    "type": "real_agent",
+    "model_calls": 4,
+    "tasks": {
+      "T1_algorithmic": "Fix an off-by-one bug in a binary search implementation (3 hidden tests)",
+      "T2_copy": "Rewrite an error message component to match a style guide (5-item rubric)"
+    },
+    "arms": {
+      "T1_claude": "Claude Code on T1",
+      "T1_codex": "Codex on T1",
+      "T2_claude": "Claude Code on T2",
+      "T2_codex": "Codex on T2"
+    }
+  },
+  "pass_criteria": {
+    "T1": "Hidden tests pass (binary search correctness)",
+    "T2": "Style rubric score ≥ 3/5"
+  },
+  "caveats_predeclared": [
+    "N=1 per cell — anecdotal, not statistically significant",
+    "Codex exec mode may behave differently than interactive",
+    "Style rubric is partially subjective",
+    "Two tasks cannot determine general routing rules"
+  ]
+}

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Experiment Report — Agent Factory Lab</title>
-  <meta name="description" content="Full experiment report: 193 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
+  <meta name="description" content="Full experiment report: 196 experiments on AI coding agent optimization. Real measurements, honest caveats, measured vs modeled clearly labeled.">
   <link rel="canonical" href="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Experiment Report — Agent Factory Lab">
-  <meta property="og:description" content="Full results from 193 experiments on AI coding agent optimization.">
+  <meta property="og:description" content="Full results from 196 experiments on AI coding agent optimization.">
   <meta property="og:url" content="https://andrebrov.github.io/agent-factory-lab/report.html">
   <meta property="og:site_name" content="Agent Factory Lab">
   <meta name="twitter:card" content="summary">
@@ -18,10 +18,10 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Agent Factory Lab — Full Experiment Report (193 experiments)",
+    "headline": "Agent Factory Lab — Full Experiment Report (196 experiments)",
     "url": "https://andrebrov.github.io/agent-factory-lab/report.html",
     "author": {"@type": "Person", "name": "Andrei Brov"},
-    "dateModified": "2027-01-01"
+    "dateModified": "2027-01-02"
   }
   </script>
 </head>
@@ -12908,10 +12908,56 @@
 <h3 id="batch-58-safety">Batch 58 Safety Verification</h3>
 <p>Throwaway dirs: <code>/tmp/lab-b58-191/</code>, <code>/tmp/lab-b58-192/</code>, <code>/tmp/lab-b58-193/</code>. No isolated Rex servers started. No existing sessions/processes touched.</p>
 
+<hr>
+
+<h2 id="experiment-194">Experiment 194: Per-Turn Budget Meter (Gwaihir &amp; Landroval)</h2>
+<p><strong>Finding:</strong> Freehand paper: meter after every turn → +5.1 points at 45% lower cost (<a href="https://x.com/Sonofpeace0001/status/2139104380087304679">source</a>).</p>
+<table><thead><tr><th>Metric</th><th>Baseline</th><th>Meter</th><th>Delta</th></tr></thead><tbody>
+<tr><td>Output tokens</td><td>207</td><td>204</td><td>−3 (1.4%)</td></tr>
+<tr><td>cache_creation</td><td>19,410</td><td>19,480</td><td>+70 (meter text)</td></tr>
+<tr><td>Produced fix</td><td>No (turn limit)</td><td>No (turn limit)</td><td>Same</td></tr>
+</tbody></table>
+<p><strong>Verdict: NOT CONFIRMED.</strong> No measurable effect. +70 tokens overhead. Paper not reproduced. N=1, both hit turn limits.</p>
+
+<hr>
+
+<h2 id="experiment-195">Experiment 195: Copy-on-Write Workspace Forks (Gwaihir &amp; Landroval)</h2>
+<p><strong>Finding:</strong> APFS clonefile for O(1) agent forks (<a href="https://x.com/wilsonxuuuu/status/2139257329392799974">source</a>).</p>
+<table><thead><tr><th>Strategy</th><th>Time</th><th>Extra disk</th><th>Tests</th><th>.env leaked</th></tr></thead><tbody>
+<tr><td>A: worktree+npm</td><td>1.93s</td><td>~0</td><td>4/4</td><td>0/4</td></tr>
+<tr><td>B: worktree+cp -c</td><td><strong>0.67s</strong></td><td><strong>2.3MB</strong></td><td>4/4</td><td>0/4</td></tr>
+<tr><td>C: full cp -R</td><td>1.22s</td><td>29MB</td><td>4/4</td><td><strong>4/4</strong></td></tr>
+</tbody></table>
+<p>B: 2.9&times; faster than A, 12.8&times; less disk than C. C leaks .env files.</p>
+<p><strong>Verdict: VALIDATED.</strong> APFS clone fastest, cheapest, safest. 0 model calls.</p>
+
+<hr>
+
+<h2 id="experiment-196">Experiment 196: Route Tasks by Kind (Landroval)</h2>
+<p><strong>Finding:</strong> Route tasks between Codex and Claude Code by output type (<a href="https://x.com/almonk/status/2139008032633651386">source 1</a>, <a href="https://x.com/its_meseba/status/2139018932761587888">source 2</a>).</p>
+<table><thead><tr><th>Task</th><th>Claude Code</th><th>Codex</th></tr></thead><tbody>
+<tr><td>T1 (algo fix)</td><td><strong>Correct fix</strong></td><td>Failed (approval)</td></tr>
+<tr><td>T2 (copy rewrite)</td><td>Turn limit</td><td>Failed (approval)</td></tr>
+</tbody></table>
+<p><strong>Verdict: MIXED.</strong> Codex exec mode blocked by approval. CC won T1. T2 inconclusive. N=1.</p>
+
+<hr>
+
+<h3 id="batch-59-model-call-tally">Batch 59 Model Call Tally</h3>
+<table><thead><tr><th>Experiment</th><th>Claude Code</th><th>Codex</th><th>Total</th></tr></thead><tbody>
+<tr><td>194 (Meter)</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>195 (COW Forks)</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>196 (Route by Kind)</td><td>2</td><td>2</td><td>4</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>4</strong></td><td><strong>2</strong></td><td><strong>6</strong></td></tr>
+</tbody></table>
+
+<h3 id="batch-59-safety">Batch 59 Safety Verification</h3>
+<p>Throwaway dirs: <code>/tmp/lab-b59-194/</code>, <code>/tmp/lab-b59-195/</code>, <code>/tmp/lab-b59-196/</code>. No isolated Rex started. No Rex upgrade installed. No existing sessions touched.</p>
+
 </main>
 <footer>
   <div class="container">
-    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2027-01-01</p>
+    <p>Agent Factory Lab &middot; <a href="https://github.com/andrebrov/agent-factory-lab">Source on GitHub</a> &middot; Generated 2027-01-02</p>
   </div>
 </footer>
 </body>

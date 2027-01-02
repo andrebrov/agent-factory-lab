@@ -1,0 +1,34 @@
+{
+  "id": 195,
+  "title": "Copy-on-Write Workspace Forks for Parallel Agent Panes",
+  "batch": 59,
+  "date": "2027-01-02",
+  "sources": [
+    "https://x.com/wilsonxuuuu/status/2139257329392799974"
+  ],
+  "claim": "herdr-layerfs mod claims O(1) agent branch forks without duplicating node_modules. APFS clonefile (cp -c) should achieve similar near-zero-extra-disk, near-instant forks vs git worktree + npm install or full cp -R.",
+  "tool_version": "macOS APFS, bash 5.2, Node.js, npm",
+  "hypothesis": "Strategy B (git worktree + cp -cR node_modules) is much faster than A (git worktree + fresh npm install) and uses near-zero extra disk vs C (full cp -R). All 3 run the test suite. .env files are NOT carried into B/C forks.",
+  "design": {
+    "type": "deterministic",
+    "model_calls": 0,
+    "strategies": {
+      "A": "git worktree add + npm install",
+      "B": "git worktree add + cp -cR node_modules (APFS clone)",
+      "C": "full cp -R of entire repo"
+    },
+    "measurements": ["wall_time_seconds", "extra_disk_bytes (df)", "test_suite_passes", "env_file_leaked"]
+  },
+  "pass_criteria": {
+    "B_faster_than_A": "B < A in wall time",
+    "B_less_disk_than_C": "B uses less extra disk than C",
+    "all_run_tests": "All 3 strategies run the test suite successfully",
+    "no_env_leak": ".env not present in B or C forks"
+  },
+  "caveats_predeclared": [
+    "APFS clone bytes show up in du but not in df delta (copy-on-write)",
+    "Small test repo may not show the full benefit of COW",
+    "npm install time depends on cache state",
+    "4 forks per strategy"
+  ]
+}

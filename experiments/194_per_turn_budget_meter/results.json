@@ -1,0 +1,41 @@
+{
+  "experiment_id": 194,
+  "part_a_doc_check": {
+    "model_calls": 0,
+    "claude_code_version": "2.1.352",
+    "append_system_prompt": true,
+    "project_local_hooks": "CC 2.1.352 supports --bare to skip hooks, --append-system-prompt to inject text. Project-local .claude/settings.json supports hooks but they run shell commands, not prompt injection.",
+    "paper_claim": "Freehand harness: +5.1 SWE-bench points at 45% lower cost for frontier models. NOT REPRODUCED here (doc check only, no benchmark run).",
+    "meter_feasibility": "--append-system-prompt successfully injects a budget meter line into the system prompt"
+  },
+  "part_b_real_agent": {
+    "model_calls": 2,
+    "tool": "Claude Code 2.1.352 (claude-sonnet-5-5)",
+    "task": "Fix 2 bugs in math.ts: average returns NaN for empty array, median mutates input",
+    "arm_a_baseline": {
+      "model_calls": 1,
+      "cost_usd": 0.0840,
+      "output_tokens": 207,
+      "cache_creation_tokens": 19410,
+      "produced_fix": false,
+      "note": "Hit max_turns (2) while trying to read math.ts via Bash tool. Would have fixed on next turn."
+    },
+    "arm_b_meter": {
+      "model_calls": 1,
+      "cost_usd": 0.0843,
+      "output_tokens": 204,
+      "cache_creation_tokens": 19480,
+      "produced_fix": false,
+      "note": "Same behavior as Arm A — hit max_turns (2) while reading file via Bash. The meter text added 70 tokens to cache_creation but did not change behavior."
+    },
+    "comparison": {
+      "output_tokens_delta": "-3 tokens (1.4% — within noise)",
+      "cache_creation_delta": "+70 tokens (0.4% — the meter text itself)",
+      "cost_delta": "+$0.0003 (0.4%)",
+      "behavioral_difference": "None observed. Both arms took the same approach (Bash read then planned edit).",
+      "meter_overhead": "70 tokens (~280 bytes) added to system prompt"
+    }
+  },
+  "verdict": "NOT CONFIRMED. The budget meter had no measurable effect on token usage or behavior (both arms took identical approaches and used nearly identical tokens). The meter added ~70 tokens of overhead. The Freehand paper claim (+5.1 points, 45% savings) was not reproduced — only a doc check was done, not a full benchmark. N=1, both arms hit turn limits.",
+  "cleanup": {"temp_dir": "/tmp/lab-b59-194"}
+}

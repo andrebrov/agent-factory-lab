@@ -1,0 +1,35 @@
+{
+  "id": 194,
+  "title": "Per-Turn Budget Meter (Freehand Harness Pattern)",
+  "batch": 59,
+  "date": "2027-01-02",
+  "sources": [
+    "https://x.com/Sonofpeace0001/status/2139104380087304679",
+    "https://x.com/Sonofpeace0001/status/2139104380431249910"
+  ],
+  "claim": "Showing the model a meter after every turn with context used, tokens, cost and elapsed time makes frontier models work leaner. Paper claims +5.1 points at 45% lower cost vs first-party harnesses.",
+  "tool_version": "Claude Code 2.1.352, bash 5.2",
+  "hypothesis": "Adding a budget meter line to the prompt via project-local .claude/settings.json (PostToolUse additionalContext or equivalent) will make the agent use fewer tokens/turns on the same task. The paper claim is a doc check only.",
+  "design": {
+    "part_a": {
+      "type": "deterministic",
+      "model_calls": 0,
+      "description": "Check whether Claude Code 2.1.352 supports PostToolUse/additionalContext hooks for project-local settings. Build the meter format."
+    },
+    "part_b": {
+      "type": "real_agent",
+      "model_calls": 2,
+      "description": "Same bug-fix task. Arm A: baseline (no meter). Arm B: prompt includes a budget meter line. Compare tokens, cost, turns."
+    }
+  },
+  "pass_criteria": {
+    "hook_feasibility": "Document whether CC supports project-local hooks",
+    "meter_effect": "Arm B uses fewer tokens or turns than Arm A (directional only, N=1)"
+  },
+  "caveats_predeclared": [
+    "N=1 per arm — anecdotal",
+    "Paper benchmark not reproduced (doc check only)",
+    "Project-local hooks may not be supported; fallback to prompt-level meter",
+    "Meter info in prompt adds tokens itself, offsetting potential savings"
+  ]
+}
